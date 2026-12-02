@@ -28,6 +28,7 @@ import structlog
 from mcp import types as t
 
 from rgis_mcp import __version__
+from rgis_mcp.catalog.index import IndexService
 from rgis_mcp.config import Config
 from rgis_mcp.context import (
     Elicited,
@@ -176,6 +177,12 @@ class RgisServer:
             config.cache,
             disk_dir=config.effective_disk_cache(transport),
             http_transport=http_transport,
+        )
+        #: The D13 local index (bundled snapshot until a background crawl lands).
+        self.index = IndexService(
+            self.gstore,
+            ttl_s=float(config.cache.ttl_s.index),
+            page_size=config.catalog.index_page_size,
         )
         #: Reported by ``/readyz``; ``degraded`` is set when startup checks fail.
         self.readiness: Literal["ready", "warming", "degraded"] = "ready"
@@ -452,7 +459,13 @@ class RgisServer:
             on_get_prompt=_on_get_prompt,
         )
 
+    def start_background(self) -> None:
+        """Start the index refresh (DESIGN.md D13) when configured; needs a running loop."""
+        if self.config.catalog.index_refresh:
+            self.index.start()
+
     async def serve(self) -> None:
+        self.start_background()
         if self.transport == "stdio":
             from rgis_mcp.transport.stdio import serve_stdio
 
@@ -463,7 +476,8 @@ class RgisServer:
             await serve_http(self)
 
     async def aclose(self) -> None:
-        """Close the upstream HTTP client."""
+        """Stop background work and close the upstream HTTP client."""
+        await self.index.stop()
         await self.gstore.aclose()
 
 

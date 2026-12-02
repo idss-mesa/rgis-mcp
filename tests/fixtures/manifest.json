@@ -86,6 +86,12 @@
   "file": "search/categories_json_200_6a602e79.json"
  },
  {
+  "key": "GET gstore.unm.edu/apps/rgis/search/categories.json?node=Climate",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/categories_json_200_a32aa341.json"
+ },
+ {
   "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?box=-106.70%2C35.05%2C-106.60%2C35.12&limit=2&taxonomy=geoimage&version=3",
   "status": 200,
   "contentType": "application/json",
@@ -98,16 +104,52 @@
   "file": "search/datasets_json_200_ea23875b.json"
  },
  {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?box=-107.196175%2C34.869022%2C-106.149574%2C35.219643&limit=1&query=lidar&taxonomy=geoimage&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_cdce989e.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?box=-107.196175%2C34.869022%2C-106.149574%2C35.219643&limit=1&taxonomy=geoimage&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_b8cd7132.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?dir=desc&folders=004f77d3-2335-40ea-bbec-d2615d8020b7&limit=10&sort=lastupdate&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_7fa46ff7.json"
+ },
+ {
   "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?dir=desc&limit=2&sort=lastupdate&taxonomy=geoimage&version=3",
   "status": 200,
   "contentType": "application/json",
   "file": "search/datasets_json_200_3d3ec860.json"
  },
  {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?dir=desc&limit=5&sort=lastupdate&taxonomy=vector&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_2ef4a01d.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?folders=004f77d3-2335-40ea-bbec-d2615d8020b7&limit=1&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_78663c63.json"
+ },
+ {
   "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?folders=d2b7bf1e-d466-11e7-8325-cf521938ae66&limit=1&taxonomy=vector&version=3",
   "status": 200,
   "contentType": "application/json",
   "file": "search/datasets_json_200_32de629e.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?folders=f74ad567-03ae-41ca-949a-24fe9b43da28&limit=1&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_5d33dfd7.json"
  },
  {
   "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?limit=1&taxonomy=vector&version=3",
@@ -120,6 +162,24 @@
   "status": 200,
   "contentType": "application/json",
   "file": "search/datasets_json_200_b7584dd2.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?limit=10&query=lidar&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_64a935d1.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?limit=100&query=lidar&taxonomy=file&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_3238de2c.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?limit=100&query=lidar&taxonomy=vector&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_60688594.json"
  },
  {
   "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?limit=2&query=lidar&version=3",
@@ -182,6 +242,12 @@
   "file": "gazetteer/nm_counties_json_200_a63086d4.json"
  },
  {
+  "key": "GET gstore.unm.edu/apps/rgis/search/nm_gnis.json?limit=10&query=Espanola",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "gazetteer/nm_gnis_json_200_148d19d0.json"
+ },
+ {
   "key": "GET gstore.unm.edu/apps/rgis/search/nm_gnis.json?limit=3&query=Espanola",
   "status": 200,
   "contentType": "application/json",
@@ -193,6 +259,12 @@
   "contentType": "text/plain",
   "transform": "sanitized (DESIGN.md D11)",
   "file": "gazetteer/nm_places_json_520_b082f1b3.txt"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/nm_quads.json?limit=10&query=Albuquerque",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "gazetteer/nm_quads_json_200_15c06273.json"
  },
  {
   "key": "GET gstore.unm.edu/apps/rgis/search/nm_quads.json?limit=3&query=albuquerque",

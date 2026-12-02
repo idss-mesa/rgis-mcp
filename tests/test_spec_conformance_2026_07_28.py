@@ -19,7 +19,7 @@ from rgis_mcp.config import Config
 from rgis_mcp.context import ToolContext
 from rgis_mcp.errors import InputRequired
 from rgis_mcp.models.common import RgisInput, ToolResultBase
-from rgis_mcp.registry import SURFACES, register_tool, unregister_tool
+from rgis_mcp.registry import SURFACES, get_registered_tools, register_tool, unregister_tool
 from rgis_mcp.server import (
     JSON_SCHEMA_DIALECT,
     META_ENDPOINTS,
@@ -146,7 +146,12 @@ async def test_server_discover(http_server: RgisServer) -> None:
     result = message["result"]
     assert LATEST_PROTOCOL_VERSION in result["supportedVersions"]
     assert {"tools", "resources", "prompts"} <= set(result["capabilities"])
-    assert "rgis_ping" in result["instructions"]
+    text = result["instructions"]
+    assert "rgis_search_datasets" in text and len(text) < 1200
+    # every tool the instructions call available is registered
+    registered = {s.name for s in get_registered_tools(transport="http", raster_enabled=False)}
+    available = re.findall(r"rgis_\w+", text.split("(available now)")[0])
+    assert available and set(available) <= registered
     assert "GSToRE" in result["instructions"]
     assert result["cacheScope"] == "public" and result["ttlMs"] > 0
 
@@ -247,7 +252,11 @@ async def test_resources_and_prompts_over_http(http_server: RgisServer) -> None:
         _, status = await rpc(client, "resources/read", {"uri": "rgis://reference/endpoint-status"})
     assert [r["uri"] for r in resources["result"]["resources"]] == [
         "rgis://guide/agent-workflow",
+        "rgis://reference/counties",
         "rgis://reference/endpoint-status",
+        "rgis://reference/search-parameters",
+        "rgis://reference/themes",
+        "rgis://reference/tribal-areas",
     ]
     assert guide["result"]["contents"][0]["mimeType"] == "text/markdown"
     assert status["result"]["contents"][0]["mimeType"] == "application/json"

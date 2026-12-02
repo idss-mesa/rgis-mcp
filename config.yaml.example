@@ -30,6 +30,8 @@ catalog:
   backend: gstore                               # 'stac' once rgis-stac publishes an API
   # stac_url: https://example.org/stac
   # stac_token: set RGIS_MCP_CATALOG__STAC_TOKEN in the environment instead
+  index_refresh: true                           # background refresh of the vector/file index (D13)
+  index_page_size: 100                          # records per request during that refresh
 
 server:
   transport: stdio                              # or http (stateless Streamable HTTP at /mcp)

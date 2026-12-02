@@ -23,7 +23,14 @@ from tests.helpers import call_ok
 
 def test_resource_list() -> None:
     uris = [str(r.uri) for r in resources.list_resources()]
-    assert uris == ["rgis://guide/agent-workflow", "rgis://reference/endpoint-status"]
+    assert uris == [
+        "rgis://guide/agent-workflow",
+        "rgis://reference/counties",
+        "rgis://reference/endpoint-status",
+        "rgis://reference/search-parameters",
+        "rgis://reference/themes",
+        "rgis://reference/tribal-areas",
+    ]
     assert resources.list_resource_templates() == []
 
 
@@ -216,3 +223,54 @@ def test_snapshot_shape_checks() -> None:
     assert ss._check_categories({"results": [{"id": 1}]}) != []
     assert ss._check_counties({"results": [{"box": [1, 1, 0, 0]}] * 33}) != []
     assert ss._check_counties({"results": []}) != []
+
+
+@pytest.mark.parametrize(
+    ("uri", "key", "count"),
+    [
+        ("rgis://reference/themes", "folders", 365),
+        ("rgis://reference/counties", "counties", 33),
+        ("rgis://reference/tribal-areas", "areas", 38),
+    ],
+)
+async def test_reference_documents(server: RgisServer, uri: str, key: str, count: int) -> None:
+    content = await resources.read_resource(
+        uri, server.tool_context("resources/read"), server=server
+    )
+    doc = json.loads(content.text)
+    assert content.mime_type == "application/json" and len(doc[key]) == count
+    assert doc["retrieved"] and content.ttl_ms == resources.STATIC_TTL_MS
+
+
+async def test_tribal_reference_lists_variants(server: RgisServer) -> None:
+    content = await resources.read_resource(
+        "rgis://reference/tribal-areas", server.tool_context("resources/read"), server=server
+    )
+    doc = json.loads(content.text)
+    ohkay = next(a for a in doc["areas"] if a["short"] == "Ohkay Owingeh")
+    assert "san juan" in ohkay["variants"] and "sovereignty" in doc["note"]
+
+
+async def test_search_parameters_and_index_status(server: RgisServer) -> None:
+    ctx = server.tool_context("resources/read")
+    guide = await resources.read_resource("rgis://reference/search-parameters", ctx, server=server)
+    assert "gstore+filter" in guide.text and guide.mime_type == "text/markdown"
+    status = json.loads(
+        (await resources.read_resource("rgis://reference/endpoint-status", ctx, server=server)).text
+    )
+    assert status["index"]["source"] == "snapshot" and status["index"]["records"] > 1900
+
+
+async def test_server_background_index(make_server: Callable[..., RgisServer]) -> None:
+    on = make_server()
+    on.start_background()
+    assert on.index._task is not None and not on.index._task.done()
+    await on.aclose()
+    assert on.index._task is None
+    off = make_server(
+        config=Config.model_validate(
+            {"catalog": {"index_refresh": False}, "cache": {"enabled": False}}
+        )
+    )
+    off.start_background()
+    assert off.index._task is None

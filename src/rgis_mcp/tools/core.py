@@ -19,12 +19,9 @@ from rgis_mcp.sanitize import sanitize
 
 #: Tools DESIGN.md section 4 plans for v0.1; reported so agents know what is coming.
 PLANNED_TOOLS: tuple[str, ...] = (
-    "rgis_browse_themes",
     "rgis_get_dataset",
     "rgis_preview_features",
     "rgis_render_map",
-    "rgis_resolve_place",
-    "rgis_search_datasets",
 )
 
 
@@ -187,8 +184,9 @@ async def rgis_ping(args: PingIn, ctx: ToolContext) -> PingResult:
     raster = cfg.effective_raster_enabled(ctx.transport)
     listed = [s.name for s in get_registered_tools(transport=ctx.transport, raster_enabled=raster)]
     notes = [
-        "Early build (M2): the GSToRE client, cache, rate limit and breakers are in place; the "
-        "data tools arrive in M3-M5 (DESIGN.md section 8). RGIS needs no account or API key."
+        "Early build (M3): discovery works (rgis_resolve_place, rgis_browse_themes, "
+        "rgis_search_datasets); the dataset, map and feature tools arrive in M4 (DESIGN.md "
+        "section 8). RGIS needs no account or API key."
     ]
     steps = [] if upstream else ["rgis_ping(check_api=true) to confirm GSToRE answers"]
     return PingResult(

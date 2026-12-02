@@ -8,7 +8,7 @@
     uv run python scripts/record_fixtures.py promote        # retry promoting tests/fixtures/_raw
 
 ``record`` sends a fixed list of small GET requests (and one HEAD) to EDAC GSToRE
-(:data:`SCENARIOS`, about 35 requests), each checked against the allow-list with
+(:data:`SCENARIOS`, about 47 requests), each checked against the allow-list with
 :func:`rgis_mcp.gstore.endpoints.check_url` and paced at one request per second
 (DESIGN.md D9). No download body is ever fetched (D4). Run it sparingly.
 
@@ -67,7 +67,7 @@ FIXTURES = ROOT / "tests" / "fixtures"
 RAW = FIXTURES / "_raw"
 MAX_FIXTURE_BYTES = 64 * 1024
 MAX_TOTAL_BYTES = 1024 * 1024
-MAX_REQUESTS = 40
+MAX_REQUESTS = 50
 PACE_S = 1.0
 DESC_CHARS = 400
 #: Root of the theme tree (RESEARCH.md E9).
@@ -76,6 +76,11 @@ ROOT_FOLDER = "d2b7bf1e-d466-11e7-8325-cf521938ae66"
 ABQ_BOX = "-106.70,35.05,-106.60,35.12"
 #: A box inside the sample NAIP tile.
 NAIP_BOX = "-108.5,33.9,-108.4,34.0"
+#: M3 discovery: the Climate theme's two folders and Bernalillo County's box as the tools
+#: send it (6 decimals, from the bundled county snapshot).
+PRISM_FOLDER = "004f77d3-2335-40ea-bbec-d2615d8020b7"
+SCAN_FOLDER = "f74ad567-03ae-41ca-949a-24fe9b43da28"
+BERNALILLO_BOX = "-107.196175,34.869022,-106.149574,35.219643"
 
 #: Patterns that must never appear in a committed fixture (DESIGN.md D11).
 LEAK_PATTERNS: tuple[re.Pattern[str], ...] = (
@@ -131,15 +136,43 @@ SCENARIOS: list[Scenario] = [
     # An unknown gazetteer name: HTTP 520 with leaked internals (E11, E20), sanitized below.
     # (The projected-epsg search of E19 answered 200 on 2026-12-02, so it no longer pins a 520.)
     ("GET", ep.GAZETTEER, {"name": "nm_places"}, {"query": "x", "limit": "1"}),
+    # M3 search shapes, exactly as rgis_search_datasets sends them
+    ("GET", ep.SEARCH_DATASETS, {}, {"query": "lidar", "limit": "10"}),
+    (
+        "GET",
+        ep.SEARCH_DATASETS,
+        {},
+        {"taxonomy": "vector", "sort": "lastupdate", "dir": "desc", "limit": "5"},
+    ),
+    ("GET", ep.SEARCH_DATASETS, {}, {"taxonomy": "geoimage", "box": BERNALILLO_BOX, "limit": "1"}),
+    ("GET", ep.SEARCH_DATASETS, {}, {"query": "lidar", "taxonomy": "vector", "limit": "100"}),
+    ("GET", ep.SEARCH_DATASETS, {}, {"query": "lidar", "taxonomy": "file", "limit": "100"}),
+    (
+        "GET",
+        ep.SEARCH_DATASETS,
+        {},
+        {"query": "lidar", "taxonomy": "geoimage", "box": BERNALILLO_BOX, "limit": "1"},
+    ),
+    (
+        "GET",
+        ep.SEARCH_DATASETS,
+        {},
+        {"folders": PRISM_FOLDER, "sort": "lastupdate", "dir": "desc", "limit": "10"},
+    ),
+    ("GET", ep.SEARCH_DATASETS, {}, {"folders": PRISM_FOLDER, "limit": "1"}),
+    ("GET", ep.SEARCH_DATASETS, {}, {"folders": SCAN_FOLDER, "limit": "1"}),
     # folders and categories
     ("GET", ep.FOLDERS, {}, {}),
     ("GET", ep.CATEGORIES, {}, {}),
+    ("GET", ep.CATEGORIES, {}, {"node": "Climate"}),
     # gazetteers (E11)
     ("GET", ep.GAZETTEER, {"name": "nm_counties"}, {"query": "bernalillo", "limit": "5"}),
     ("GET", ep.GAZETTEER, {"name": "nm_counties"}, {"query": "Dona", "limit": "5"}),
     ("GET", ep.GAZETTEER, {"name": "nm_counties"}, {"query": "Doña", "limit": "5"}),
     ("GET", ep.GAZETTEER, {"name": "nm_quads"}, {"query": "albuquerque", "limit": "3"}),
     ("GET", ep.GAZETTEER, {"name": "nm_gnis"}, {"query": "Espanola", "limit": "3"}),
+    ("GET", ep.GAZETTEER, {"name": "nm_gnis"}, {"query": "Espanola", "limit": "10"}),
+    ("GET", ep.GAZETTEER, {"name": "nm_quads"}, {"query": "Albuquerque", "limit": "10"}),
     # records (E12)
     ("GET", ep.SERVICES, {"uuid": VECTOR_UUID}, {}),
     ("GET", ep.SERVICES, {"uuid": IMAGE_UUID}, {}),

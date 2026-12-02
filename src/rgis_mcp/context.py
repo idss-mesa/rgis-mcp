@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any, Literal
 import structlog
 
 if TYPE_CHECKING:
+    from rgis_mcp.catalog.index import IndexService
     from rgis_mcp.config import Config
     from rgis_mcp.gstore.client import GstoreClient
     from rgis_mcp.server import RgisServer
@@ -92,6 +93,15 @@ class ToolContext:
 
             raise ToolError("internal_error", "No upstream client is configured.")
         return self.server.gstore
+
+    @property
+    def index(self) -> IndexService:
+        """The D13 local index of vector and file records."""
+        if self.server is None:
+            from rgis_mcp.errors import ToolError
+
+            raise ToolError("internal_error", "No catalog index is configured.")
+        return self.server.index
 
 
 def build_tool_context(

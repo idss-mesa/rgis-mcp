@@ -1,0 +1,60 @@
+{
+ "strategy": "index",
+ "total": 6,
+ "complete": true,
+ "resolvedPlace": {
+  "label": "Bernalillo County",
+  "kind": "county",
+  "bbox": [
+   -107.196175,
+   34.869022,
+   -106.149574,
+   35.219643
+  ],
+  "alternatives": []
+ },
+ "appliedFilters": {
+  "data_type": "vector (local index)",
+  "bbox": "[-107.196175, 34.869022, -106.149574, 35.219643] (inside, local)",
+  "sort": "relevance"
+ },
+ "unsupportedFilters": [],
+ "results": [
+  {
+   "uuid": "862eb3f0-61b7-485e-b46e-262f4285ec18",
+   "name": "tl_2008_35001_taz00",
+   "added": "2019-04-16",
+   "fit": 1.0
+  },
+  {
+   "uuid": "3341afeb-b5c6-43d7-96ec-e990b5fe8a49",
+   "name": "tl_2010_35001_roads",
+   "added": "2019-04-17",
+   "fit": 0.9982
+  },
+  {
+   "uuid": "c6e68651-61d4-4e8a-8c69-a1b4c0aa7abb",
+   "name": "tgr01rds00",
+   "added": "2019-04-17",
+   "fit": 0.9982
+  },
+  {
+   "uuid": "b84615de-520f-40a1-8230-719c475c465c",
+   "name": "tl_2010_35001_linearwater",
+   "added": "2019-04-05",
+   "fit": 0.9938
+  },
+  {
+   "uuid": "bd1c1e9e-0498-4a51-9642-20503564a6e0",
+   "name": "tl_2010_35001_areawater",
+   "added": "2019-04-17",
+   "fit": 0.8565
+  },
+  {
+   "uuid": "c4de3e64-4b20-4d0e-8ba2-2beba3928769",
+   "name": "MesaDelSol_TIDD_FGDC",
+   "added": "2023-12-04",
+   "fit": 0.0032
+  }
+ ]
+}

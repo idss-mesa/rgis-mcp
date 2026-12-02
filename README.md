@@ -6,9 +6,9 @@ RGIS is the state's geospatial data clearinghouse, run by the
 [Earth Data Analysis Center (EDAC)](https://edac.unm.edu) at the University of New Mexico:
 <https://rgis.unm.edu>.
 
-> **Status: M0 scaffold (pre-alpha, private).** The architecture, research and project
-> skeleton are in place, and only `rgis_ping` works. The discovery and map tools arrive
-> in milestones M1–M5 ([DESIGN.md §8](DESIGN.md#8-milestones)).
+> **Status: M3 (pre-alpha, private).** Discovery works: `rgis_ping`, `rgis_resolve_place`,
+> `rgis_browse_themes` and `rgis_search_datasets`. The dataset, map and feature tools
+> arrive in M4–M5 ([DESIGN.md §8](DESIGN.md#8-milestones)).
 
 ## What RGIS exposes
 
@@ -38,9 +38,9 @@ in `research/`.
 | Tool | Purpose |
 |---|---|
 | `rgis_ping` | Liveness, capabilities, optional one-request GSToRE check *(available)* |
-| `rgis_resolve_place` | County, USGS quad, GNIS name or tribal area → bbox |
-| `rgis_browse_themes` | Walk the 22-theme / 366-folder RGIS tree |
-| `rgis_search_datasets` | Search by text, theme, data type, place/bbox, date added; cursor paging |
+| `rgis_resolve_place` | State, county, tribal area, USGS quad, GNIS name → bbox; accents handled *(available)* |
+| `rgis_browse_themes` | Walk the 22-theme / 366-folder RGIS tree, or the legacy categories *(available)* |
+| `rgis_search_datasets` | Text, file names, folders, categories, type, format, service, place/bbox (overlap, ranked by fit), dates added, `latest_only`; cursor paging *(available)* |
 | `rgis_get_dataset` | Record, services, downloads (sizes), metadata summary, citation, STAC Item |
 | `rgis_render_map` | WMS GetMap PNG (+ identify) for a dataset and place |
 | `rgis_preview_features` | WFS bbox query → small GeoJSON preview |
@@ -80,7 +80,7 @@ GSToRE runs on shared university infrastructure, so rgis-mcp limits its load:
 - Only metadata requests are retried, and only once, after network errors, 429 or 502–504. Maps, feature pages, size checks and GSToRE's own 520 failure pages are never retried.
 - Responses are cached per endpoint family (10 minutes for search up to 7 days for gazetteers), on disk too under stdio. A stale copy is served when a refresh fails.
 - A circuit breaker pauses an endpoint family for 2 minutes after 3 consecutive failures.
-- It never downloads whole files, and it never crawls the corpus. Its one exception is a small daily index of the roughly 2,000 non-imagery records (DESIGN.md D13).
+- It never downloads whole files, and it never crawls the corpus. Its one exception is a small daily index of the roughly 2,000 non-imagery records (DESIGN.md D13): about 21 requests, one at a time, in the background. It ships with a snapshot, so a fresh install needs no crawl to answer, and `catalog.index_refresh: false` turns the refresh off.
 
 ## Data use and citation
 

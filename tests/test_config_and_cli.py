@@ -54,7 +54,12 @@ def test_unknown_keys_warn(caplog: pytest.LogCaptureFixture) -> None:
 def test_cli_check_is_offline(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--check"]) == 0
     report = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
-    assert report["ok"] is True and report["tools"] == ["rgis_ping"]
+    assert report["ok"] is True and report["tools"] == [
+        "rgis_browse_themes",
+        "rgis_ping",
+        "rgis_resolve_place",
+        "rgis_search_datasets",
+    ]
 
 
 def test_cli_print_config(capsys: pytest.CaptureFixture[str]) -> None:

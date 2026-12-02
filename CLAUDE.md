@@ -30,9 +30,10 @@ rgis-mcp is a Model Context Protocol server for **RGIS**, the New Mexico Resourc
 Done:
 - **M0:** research, design and questions; the skeleton with `rgis_ping`; the GET-only probe; CI.
 - **M1:** the per-call request budget (`call_budget_exceeded`); `rgis://reference/endpoint-status`; breaker, cache and rate-limit state in `rgis_ping`; the `rgis://guide/agent-workflow` skeleton.
-- **M2:** `gstore/client.py` (allow-list on every hop, retries, OGC exception detection, sanitized errors), `cache.py`, `ratelimit.py` and `health.py` (breakers); 34 recorded, scrubbed fixtures served by `tests/fixture_router.py`; the folder, category and county snapshots.
+- **M2:** `gstore/client.py` (allow-list on every hop, retries, OGC exception detection, sanitized errors), `cache.py`, `ratelimit.py` and `health.py` (breakers); recorded, scrubbed fixtures served by `tests/fixture_router.py`; the folder, category and county snapshots.
+- **M3:** `rgis_resolve_place`, `rgis_browse_themes` and `rgis_search_datasets` (strategies `gstore`, `index`, `gstore+filter`); the D13 index with background refresh (`catalog/`); the tribal and index snapshots; the search-parameters, themes, counties and tribal-areas resources.
 
-**Next: M3**, the discovery tools (`rgis_resolve_place`, `rgis_browse_themes`, `rgis_search_datasets`), the D13 index and the tribal snapshot.
+**Next: M4**, access: `rgis_get_dataset`, `rgis_render_map`, `rgis_preview_features`, `gml.py`, D16 Transverse Mercator, the data-policy and ogc-cookbook guides.
 
 ## Commands
 
@@ -48,8 +49,11 @@ python3 scripts/probe_api.py                      # LIVE: <=12 tiny GETs to GSTo
 uv run python scripts/record_fixtures.py check     # offline: fixture rules (size, allow-list, no leaks)
 uv run python scripts/record_fixtures.py record --add  # LIVE: record only new scenarios (1 req/s)
 uv run python scripts/snapshot_static.py check     # offline: bundled snapshots well formed
-uv run python scripts/snapshot_static.py refresh   # LIVE: 3 GETs
+uv run python scripts/snapshot_static.py refresh [folders categories counties tribal index]
+                                                  # LIVE: 1 GET each; index is ~21 GETs over ~8 min
 ```
+
+Golden search outputs (`tests/golden/`) come from the bundled index snapshot; after `snapshot_static.py refresh index`, review and regenerate with `RGIS_UPDATE_GOLDEN=1 uv run pytest tests/test_golden_search.py`.
 
 Tests use `router` (a `FixtureRouter` serving `tests/fixtures/`), `fake` (`FakeTime`) and `make_client` from `tests/conftest.py`. A request with no fixture fails the test. To cover a new upstream response, add a scenario to `SCENARIOS` in `scripts/record_fixtures.py` and run `record --add`; do not hand-write fixtures of real responses.
 
@@ -75,7 +79,9 @@ Tests use `router` (a `FixtureRouter` serving `tests/fixtures/`), `fake` (`FakeT
 |---|---|
 | `server.py` | The only SDK-coupled module. It builds `tools/list` with JSON Schema 2020-12, `_meta` and cache hints; routes `tools/call`, resources and prompts; and owns the one `httpx.AsyncClient`. |
 | `registry.py` | Validates and registers tools, invokes them, applies `fit_to_budget` and encodes or decodes MRTR state. |
-| `tools/*.py` | Tools are `async (args, ctx) -> OutputModel`. The scaffold has only `tools/core.py` (`rgis_ping`). |
+| `tools/*.py` | Tools are `async (args, ctx) -> OutputModel`: `core.py` (`rgis_ping`), `places.py` (`rgis_resolve_place`), `discovery.py` (`rgis_browse_themes`, `rgis_search_datasets`). |
+| `catalog/` | `records.py` (compact `DatasetRecord`, box fit, `latest_only`), `index.py` (D13 index: crawl, `IndexService`, reached as `ctx.index`), `search.py` (strategies, cursors, local filters, fallback). |
+| `places/`, `themes.py`, `textutil.py`, `snapshots.py` | Place resolution (snapshots, quad grid, gazetteers); the folder and category trees; accent folding; the bundled snapshots. |
 | `context.py` | `ToolContext`, with `ctx.server`. |
 | `config.py` | Settings. |
 | `errors.py` | `ToolError`, `RgisApiError` and `map_api_error`. |

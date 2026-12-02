@@ -227,6 +227,15 @@ class CatalogConfig(_Section):
     stac_token: SecretStr | None = Field(
         None, description="Optional bearer token for stac_url (env only; never logged)."
     )
+    index_refresh: bool = Field(
+        True,
+        description="Refresh the local index of vector and file records in the background "
+        "(about 20 requests every cache.ttl_s.index seconds, DESIGN.md D13). Off: the bundled "
+        "snapshot or the disk copy is used as is.",
+    )
+    index_page_size: int = Field(
+        100, ge=50, le=100, description="Records per request when refreshing the local index."
+    )
 
 
 class ServerConfig(_Section):

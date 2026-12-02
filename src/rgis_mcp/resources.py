@@ -1,14 +1,19 @@
 """MCP resources (DESIGN.md section 4).
 
-M1 ships two:
+Static Markdown (``resources_static/``):
 
-* ``rgis://guide/agent-workflow`` (static Markdown, ``resources_static/``): how an agent
-  moves from a question to a dataset. A skeleton until the data tools land.
-* ``rgis://reference/endpoint-status`` (derived JSON): the GSToRE routes and behaviours
-  known to be broken (RESEARCH.md section 2) plus this process's live circuit-breaker,
-  cache and rate-limit state.
+* ``rgis://guide/agent-workflow``: how an agent moves from a question to a dataset.
+* ``rgis://reference/search-parameters``: how each search filter is applied, by strategy.
 
-The other guides, references and the ``rgis://dataset/{uuid}`` templates arrive in M3-M5.
+Derived JSON (no upstream request):
+
+* ``rgis://reference/endpoint-status``: the GSToRE routes and behaviours known to be broken
+  (RESEARCH.md section 2) plus live circuit-breaker, cache, rate-limit and index state.
+* ``rgis://reference/themes``: every folder of the theme tree with its id (bundled snapshot).
+* ``rgis://reference/counties`` and ``rgis://reference/tribal-areas``: the extents
+  ``rgis_resolve_place`` uses without a request.
+
+The data-policy and OGC guides and the ``rgis://dataset/{uuid}`` templates arrive in M4-M5.
 """
 
 from __future__ import annotations
@@ -24,6 +29,10 @@ from mcp import types as t
 
 from rgis_mcp.errors import ToolError
 from rgis_mcp.gstore.endpoints import FORBIDDEN_SUFFIXES
+from rgis_mcp.places.resolve import TRIBAL_ALIASES, counties, tribal_areas
+from rgis_mcp.snapshots import snapshot
+from rgis_mcp.themes import snapshot_tree
+from rgis_mcp.tools.places import TRIBAL_NOTE
 
 if TYPE_CHECKING:
     from rgis_mcp.context import ToolContext
@@ -67,6 +76,15 @@ STATIC: tuple[_Static, ...] = (
         "How to go from a question to an RGIS dataset: check the server, resolve the place, "
         "search, inspect, preview; GSToRE quirks, politeness limits and error codes.",
     ),
+    _Static(
+        "rgis://reference/search-parameters",
+        "search-parameters.md",
+        "text/markdown",
+        "Search parameters",
+        "How rgis_search_datasets applies each filter: the gstore, index and gstore+filter "
+        "strategies, area overlap versus GSToRE's inside-only box, latest_only, sorting, "
+        "cursors and the GSToRE quirks handled.",
+    ),
 )
 
 DERIVED: tuple[_Derived, ...] = (
@@ -76,6 +94,26 @@ DERIVED: tuple[_Derived, ...] = (
         "Endpoint status",
         "GSToRE routes and behaviours known to be broken, plus live circuit-breaker, cache and "
         "rate-limit state of this server. Read it after an upstream_unavailable error.",
+    ),
+    _Derived(
+        "rgis://reference/themes",
+        "application/json",
+        "Theme folders",
+        "Every folder of the RGIS theme tree (22 themes, 366 folders) with its path and id, "
+        "for rgis_search_datasets(folder=...). From the bundled snapshot.",
+    ),
+    _Derived(
+        "rgis://reference/counties",
+        "application/json",
+        "New Mexico counties",
+        "The 33 counties with WGS84 bounding boxes (bundled nm_counties snapshot).",
+    ),
+    _Derived(
+        "rgis://reference/tribal-areas",
+        "application/json",
+        "Tribal areas",
+        "The 38 tribal areas of the 2020 Census AIANNH layer with bounding boxes and the name "
+        "variants rgis_resolve_place accepts; includes a data-sovereignty note.",
     ),
 )
 
@@ -213,7 +251,62 @@ def endpoint_status(ctx: ToolContext) -> dict[str, Any]:
             "maxConcurrency": up.max_concurrency,
             "maxRequestsPerCall": up.max_requests_per_call,
         },
+        "index": ctx.index.status(),
     }
+
+
+def themes_reference() -> dict[str, Any]:
+    tree = snapshot_tree()
+    return {
+        "source": "GSToRE folders.json (bundled snapshot)",
+        "retrieved": tree.retrieved,
+        "folders": [
+            {"path": f.path_text, "id": f.id, "children": len(f.children)}
+            for f in tree.root.walk()
+            if f.path
+        ],
+    }
+
+
+def counties_reference() -> dict[str, Any]:
+    snap = snapshot("counties")
+    return {
+        "source": "GSToRE search/nm_counties.json (bundled snapshot)",
+        "retrieved": snap.retrieved,
+        "counties": [
+            {"name": name, "bbox": list(box)} for name, box in sorted(counties().values())
+        ],
+    }
+
+
+def tribal_reference() -> dict[str, Any]:
+    snap = snapshot("tribal")
+    variants: dict[str, list[str]] = {}
+    for alias, short in TRIBAL_ALIASES.items():
+        variants.setdefault(short, []).append(alias)
+    return {
+        "source": "2020 Census AIANNH for New Mexico via GSToRE WFS (bundled snapshot)",
+        "retrieved": snap.retrieved,
+        "note": TRIBAL_NOTE,
+        "areas": [
+            {
+                "name": a.name,
+                "short": a.short,
+                "kind": "reservation or pueblo" if a.is_main else "trust land or joint use",
+                "geoid": a.geoid,
+                "bbox": list(a.bbox),
+                "variants": sorted(variants.get(a.short, [])) if a.is_main else [],
+            }
+            for a in tribal_areas()
+        ],
+    }
+
+
+_DERIVED_DOCS = {
+    "rgis://reference/themes": themes_reference,
+    "rgis://reference/counties": counties_reference,
+    "rgis://reference/tribal-areas": tribal_reference,
+}
 
 
 async def read_resource(uri: str, ctx: ToolContext, *, server: Any) -> ResourceContent:
@@ -225,6 +318,9 @@ async def read_resource(uri: str, ctx: ToolContext, *, server: Any) -> ResourceC
         text = json.dumps(endpoint_status(ctx), indent=1, ensure_ascii=False)
         # Live state of this process: clients may cache it only briefly.
         return ResourceContent(text, "application/json", STATUS_TTL_MS)
+    if uri in _DERIVED_DOCS:
+        text = json.dumps(_DERIVED_DOCS[uri](), indent=1, ensure_ascii=False)
+        return ResourceContent(text, "application/json", STATIC_TTL_MS)
     known = [s.uri for s in STATIC] + [d.uri for d in DERIVED]
     details: dict[str, Any] = {"uri": uri}
     close = difflib.get_close_matches(uri, known, n=2, cutoff=0.6)

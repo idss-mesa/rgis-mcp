@@ -56,8 +56,11 @@ Sample datasets for E4:
 
 **E5 `search/datasets.json`**
 - Working filters: `query`, `title`, `keywords`, `author`, `folders=<one uuid>` (includes subfolders), `theme`, `subtheme`, `groupname`, `taxonomy=vector|geoimage|file`, `format`, `service`, `box=w,s,e,n` (WGS84), `uuid`, `limit`, `offset`.
-- Sorting: `sort=lastupdate|text` with `dir=asc|desc`. `sort=lastupdate&dir=asc` returns 20180828 first.
-- `start_time` and `end_time` take `YYYYMMDD`. They are documented at `gstore.unm.edu/docs/stable/search.html` and appear to filter on the date added (inferred). `start_time=20260101` cut vector results from 956 to 30, but one agent saw no change, so re-verify before relying on it.
+- Sorting: `sort=lastupdate` with `dir=asc|desc`. `sort=lastupdate&dir=asc` returns 20180828 first. **`sort=text` returns HTTP 400 "Bad sort"** (re-checked 2026-12-02), so there is no upstream title sort.
+- `start_time` and `end_time` take `YYYYMMDD`. They are documented at `gstore.unm.edu/docs/stable/search.html` and filter on `lastupdate` (the date added). Verified 2026-12-02: `start_time=20260101` gives 30 vector records, exactly the vector records in the local index with `lastupdate` ≥ 20260101.
+- **`limit=0` returns `{"total": 0, "results": []}`**, not the count (2026-12-02). Counts must use `limit=1`.
+- `folders=<id>&limit=1` answers in about 0.5 s (Climate: 834 records).
+- A full crawl of the vector and file records at `limit=100`, `sort=lastupdate&dir=desc` took 21 requests and 447 s on 2026-12-02 (5–18 s per page). It saw 950 of 956 vector and all 1,018 file records: paging on tied `lastupdate` values is not perfectly stable.
 - Filters are ANDed.
 - Unfiltered queries take 12–19 s. Filtered ones take 0.2–1.8 s; one probe run saw 0.4 s for `taxonomy=vector&limit=1`.
 - Hit keys include `author, categories, dataone_archive, description, downloads, lastupdate, metadata, name, services, spatial{bbox,epsg}, taxonomy, uuid`.
@@ -79,6 +82,7 @@ Sample datasets for E4:
 - **Accented names fail**: "Española", "Peñasco" and "Doña" return nothing, while "Espanola" and "Dona" work.
 - Stored text is garbled in places ("Ca?ito Reservation").
 - `nm_counties` has no tribal areas. GNIS "Jicarilla Apache Nation Reservation - Civil" is a single point, and "Navajo Nation" returns nothing.
+- GNIS text is `"<name> - <class> - <GNIS id>"` and quad text is `"<name> - <code>"` (`Albuquerque East - 35106-A5`, whose box matches the USGS 7.5' grid exactly).
 
 **E12 `services.json` and `attributes.json`**
 - `datasets/{uuid}.json` is also 404.
@@ -146,5 +150,5 @@ Other EDAC systems (E21):
 | # | Fact |
 |---|---|
 | E24 | **CRS.** `spatial.bbox` is WGS84. `spatial.epsg` is the serving CRS for vectors (inferred): NM911 reports 4326 while its ISO metadata says 26913. It is correct for the NAIP raster (26912). NM State Plane NAD83 zones are East 32112, Central 32113 and West 32114 in metres, plus 2257, 2258 and 2259 in US survey feet; all are Transverse Mercator. EPSG:32113 is refused by WMS and by WFS 1.1.0 SRSNAME. The other zones were not tested and are assumed to behave the same. |
-| E25 | **NM-specific layers exist** for tribal lands (2026 statewide, AIANNH 2020, AITS), PLSS (township and First/Second Division), land grants, NM911, PRISM normals, NAIP and DOQQ. The `PLSSTownship` WFS works, with `TWNSHPLAB` "19S 15W" and `PLSSID` "NM230190S0150W0". NM uses more than one principal meridian (inferred). |
+| E25 | **NM-specific layers exist** for tribal lands (2026 statewide, AIANNH 2020, AITS), PLSS (township and First/Second Division), land grants, NM911, PRISM normals, NAIP and DOQQ. The `PLSSTownship` WFS works, with `TWNSHPLAB` "19S 15W" and `PLSSID` "NM230190S0150W0". NM uses more than one principal meridian (inferred). The AIANNH 2020 layer (`tl_2020_35_aiannh20`, uuid `c8d1a36f-…`) has 38 features: 24 reservations and pueblos, 12 off-reservation trust lands (`LSAD20` OT) and 2 joint-use areas (83). Its fields end in `20` (`NAMELSAD20`); `PROPERTYNAME=NAMELSAD` gives a 520 "Invalid PROPERTYNAME". A GetFeature of all 38 geometries is 2.3 MB and took 1 s (2026-12-02); it is the source of the bundled tribal snapshot. |
 | E26 | **Dates.** RGIS records have no `valid_dates`. `lastupdate` is the publication or ingest date: PRISM 1971–2000 normals show 20180928. True temporal extent has to come from the ISO metadata or from the title. |

@@ -1,0 +1,65 @@
+{
+ "strategy": "index",
+ "total": 22,
+ "complete": true,
+ "resolvedPlace": null,
+ "appliedFilters": {
+  "added_after": "2026-01-01 (local index)",
+  "data_type": "vector (local index)",
+  "bbox": "[-106.249222, 35.040012, -105.71447, 36.002357] (overlaps, local)",
+  "sort": "title"
+ },
+ "unsupportedFilters": [],
+ "results": [
+  {
+   "uuid": "ff3c7426-4508-486e-a670-9119ac6cce69",
+   "name": "Surface_Management_Agency",
+   "added": "2026-01-29"
+  },
+  {
+   "uuid": "87df7aac-7cd7-4737-a72d-c59538ba292f",
+   "name": "BuildingFootprints_DonaAnaUpdate_FGDC",
+   "added": "2026-04-02"
+  },
+  {
+   "uuid": "d8999b92-f22d-4bfe-9421-9966205be371",
+   "name": "City_Council_City_Commission_Districts_2023_FGDC",
+   "added": "2026-02-06"
+  },
+  {
+   "uuid": "8850b25e-e495-46b5-952d-0fa1fa129ada",
+   "name": "NM911_Address_202608",
+   "added": "2026-09-01"
+  },
+  {
+   "uuid": "500d30ed-17c4-4350-aedb-0228f48a9f0d",
+   "name": "NM911_Address_202611",
+   "added": "2026-12-01"
+  },
+  {
+   "uuid": "4a1a791b-9452-4a6e-aaf0-3fd133f5c50a",
+   "name": "NM911_Address_202610",
+   "added": "2026-10-30"
+  },
+  {
+   "uuid": "ade952f1-c0ac-403a-ac03-71addc5c0b25",
+   "name": "NM911_Address_202609",
+   "added": "2026-09-30"
+  },
+  {
+   "uuid": "de5f3d66-bc8b-4376-bd5a-ceae2345f214",
+   "name": "tl_2025_us_aiannh_WGS84",
+   "added": "2026-08-27"
+  },
+  {
+   "uuid": "10dacb39-4410-4b51-876a-c5753f2d9766",
+   "name": "New_Mexico_gross_receipts_tax_July_Dec_2023",
+   "added": "2026-11-03"
+  },
+  {
+   "uuid": "9c374cf7-70a3-434d-af2a-a7f84547315b",
+   "name": "New_Mexico_gross_receipts_tax_July_2026_June_2027",
+   "added": "2026-06-11"
+  }
+ ]
+}

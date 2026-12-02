@@ -1,0 +1,20 @@
+{
+ "strategy": "index",
+ "total": 1,
+ "complete": true,
+ "resolvedPlace": null,
+ "appliedFilters": {
+  "query": "NM911_Address (dataset name, local index)",
+  "data_type": "vector and file (local)",
+  "latest_only": "collapsed 3 older versions (local)",
+  "sort": "relevance"
+ },
+ "unsupportedFilters": [],
+ "results": [
+  {
+   "uuid": "500d30ed-17c4-4350-aedb-0228f48a9f0d",
+   "name": "NM911_Address_202611",
+   "added": "2026-12-01"
+  }
+ ]
+}

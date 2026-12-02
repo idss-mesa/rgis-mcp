@@ -1,7 +1,8 @@
 # rgis-mcp agent workflow
 
-> **Skeleton (M1).** Only `rgis_ping` exists in this build. The data tools named below arrive
-> in M3–M5 (DESIGN.md section 8); this guide fills in as they land.
+> **Early build (M3).** Discovery works: `rgis_ping`, `rgis_resolve_place`,
+> `rgis_browse_themes` and `rgis_search_datasets`. The dataset, map and feature tools
+> arrive in M4 (DESIGN.md section 8).
 
 RGIS is New Mexico's Resource Geographic Information System clearinghouse, run by the Earth
 Data Analysis Center (EDAC) at UNM. rgis-mcp reads it through EDAC GSToRE v3. No account or
@@ -11,11 +12,21 @@ key is needed.
 
 1. **Check the server.** `rgis_ping(check_api=true)` confirms GSToRE answers and shows
    circuit-breaker, cache and rate-limit state.
-2. **Resolve the place** *(M3)*. `rgis_resolve_place(name=...)` turns a county, quad, GNIS
-   place name or tribal area into a bounding box. Accented names (Española, Doña Ana) work.
-3. **Find datasets** *(M3)*. `rgis_browse_themes` walks the theme tree;
-   `rgis_search_datasets` searches with `place` or `bbox`, `data_type`, dates and text.
-   About 98% of records are imagery tiles, so set `data_type=vector` for map layers.
+2. **Resolve the place.** `rgis_resolve_place(name=...)` turns the state, a county, a tribal
+   area, a USGS quad code or name, or a GNIS feature into bounding boxes. Counties, tribal
+   areas and quad codes resolve locally with no request. Accented names (Española, Doña Ana)
+   work. Prefix a kind when a name is ambiguous: `tribal:San Juan` (Ohkay Owingeh) versus
+   `county:San Juan`.
+3. **Find datasets.**
+   - `rgis_browse_themes` walks the 22 themes and 366 folders (`path='Climate/PRISM'`,
+     `with_counts=true`).
+   - `rgis_search_datasets` takes words, a `folder`, legacy `theme`/`subtheme`/`groupname`
+     labels, `data_type`, `format`, `service`, a `place` or `bbox`, `added_after` and
+     `added_before`, and `latest_only`. Results are compact; `view='standard'` adds boxes,
+     services, formats and categories. Page with `next_cursor`.
+   - About 98% of records are imagery tiles. With an area and no `data_type`, search lists
+     vector and file datasets and reports how many imagery tiles lie inside the area.
+   - Read `rgis://reference/search-parameters` for how each filter is applied.
 4. **Inspect one dataset** *(M4)*. `rgis_get_dataset(uuid=...)` returns services, metadata
    summary, fields, download sizes and a citation.
 5. **Look at the data** *(M4)*. `rgis_render_map` returns a small PNG from WMS;
@@ -24,8 +35,11 @@ key is needed.
 ## Things to know
 
 - **Search by area.** GSToRE's own `box=` filter only matches datasets that lie *entirely
-  inside* the box, so statewide layers never match a county. rgis-mcp works around this with
-  a small local index of the non-imagery records (DESIGN.md D13).
+  inside* the box, so statewide layers never match a county. rgis-mcp tests overlap against a
+  local index of the vector and file records (DESIGN.md D13) and ranks results by how well
+  each box fits the area, so county-sized layers come before statewide ones. Use
+  `bbox_match='inside'` for local layers only. Imagery keeps GSToRE's "inside" test, which
+  suits small tiles.
 - **Names.** No GSToRE search parameter matches a dataset's file or layer name; the local
   index does.
 - **Versions and duplicates.** Many layers have monthly or yearly versions, and results can

@@ -143,3 +143,18 @@ async def server(make_server: Callable[..., RgisServer]) -> RgisServer:
 @pytest.fixture
 async def http_server(make_server: Callable[..., RgisServer]) -> RgisServer:
     return make_server(transport="http")
+
+
+@pytest.fixture
+def srv(
+    make_server: Callable[..., RgisServer], router: FixtureRouter, tmp_path: Path
+) -> RgisServer:
+    """A stdio server on the fixture router with a fast (but still enforced) rate limit."""
+    cfg = Config.model_validate(
+        {
+            "cache": {"disk_dir": str(tmp_path / "srv-cache")},
+            "upstream": {"requests_per_second": 5, "burst": 10},
+            "catalog": {"index_refresh": False},
+        }
+    )
+    return make_server(config=cfg, handler=router.handle)

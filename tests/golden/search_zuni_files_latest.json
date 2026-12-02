@@ -1,0 +1,88 @@
+{
+ "strategy": "index",
+ "total": 228,
+ "complete": true,
+ "resolvedPlace": {
+  "label": "Zuni Reservation",
+  "kind": "tribal",
+  "bbox": [
+   -109.04614,
+   34.4412,
+   -108.50445,
+   35.30713
+  ],
+  "alternatives": [
+   "Zuni (all lands in New Mexico)",
+   "Zuni Off-Reservation Trust Land"
+  ]
+ },
+ "appliedFilters": {
+  "data_type": "file (local index)",
+  "bbox": "[-109.04614, 34.4412, -108.50445, 35.30713] (overlaps, local)",
+  "latest_only": "collapsed 790 older versions (local)",
+  "sort": "relevance"
+ },
+ "unsupportedFilters": [],
+ "results": [
+  {
+   "uuid": "29ab1953-4d19-4885-8db6-e99b90c56eda",
+   "name": "NewMexicoPlanInventory",
+   "added": "2023-12-02",
+   "fit": 0.0142
+  },
+  {
+   "uuid": "dd278e80-5dd9-4ae7-9d31-47c33e88d320",
+   "name": "NM_CadNSDI_gdb",
+   "added": "2023-12-01",
+   "fit": 0.0142
+  },
+  {
+   "uuid": "c22719cf-d8f3-4698-b9b3-3b72cb3197ab",
+   "name": "Chamberino_FloodplainManagementStudy",
+   "added": "2023-12-01",
+   "fit": 0.0142
+  },
+  {
+   "uuid": "34bd1fa4-bcc1-4a14-a24d-a20efdf37202",
+   "name": "CooksPeak_DEM",
+   "added": "2023-12-01",
+   "fit": 0.0142
+  },
+  {
+   "uuid": "d773e9a0-6286-4d63-8f05-28a6a01bccf1",
+   "name": "Coyote_ERDC_Inundation_Mapbook",
+   "added": "2023-12-01",
+   "fit": 0.0142
+  },
+  {
+   "uuid": "4b6a3ac6-f6d6-45a7-bdbc-63bbcca3dd02",
+   "name": "Gallinas_ERDC_Inundation_Mapbook",
+   "added": "2023-12-01",
+   "fit": 0.0142
+  },
+  {
+   "uuid": "edcadc52-4a34-4ccd-b9e6-83a46711a86d",
+   "name": "Ocate_ERDC_Inundation_Mapbook",
+   "added": "2023-12-01",
+   "fit": 0.0142
+  },
+  {
+   "uuid": "dbcd6bc3-c148-4dc9-a98d-05ff59997a92",
+   "name": "How_to_Request_Hydrologic_Models",
+   "added": "2023-12-01",
+   "fit": 0.0142
+  },
+  {
+   "uuid": "e6f0b7c8-16d9-43a3-9ed5-83bf99ad6977",
+   "name": "LasVegas_FloodplainManagementStudy",
+   "added": "2023-12-01",
+   "fit": 0.0142
+  },
+  {
+   "uuid": "261e888f-4780-4f68-a665-996a9e781989",
+   "name": "LittlePuercoWash-CatalpaCanyon_FloodplainManagementStudy",
+   "added": "2023-12-01",
+   "fit": 0.0142
+  }
+ ]
+}

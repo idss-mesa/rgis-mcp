@@ -1,0 +1,74 @@
+{
+ "strategy": "index",
+ "total": 410,
+ "complete": true,
+ "resolvedPlace": {
+  "label": "USGS quad 35106-A5-NE",
+  "kind": "quad",
+  "bbox": [
+   -106.5625,
+   35.0625,
+   -106.5,
+   35.125
+  ],
+  "alternatives": []
+ },
+ "appliedFilters": {
+  "data_type": "vector (local index)",
+  "bbox": "[-106.5625, 35.0625, -106.5, 35.125] (overlaps, local)",
+  "sort": "newest"
+ },
+ "unsupportedFilters": [],
+ "results": [
+  {
+   "uuid": "500d30ed-17c4-4350-aedb-0228f48a9f0d",
+   "name": "NM911_Address_202611",
+   "added": "2026-12-01"
+  },
+  {
+   "uuid": "2e56a573-84f2-470a-bcc0-d52084fb95ba",
+   "name": "NM911_RCL_202611",
+   "added": "2026-12-01"
+  },
+  {
+   "uuid": "dd56967a-1d5a-41e5-ac55-d5bfe5d0cb56",
+   "name": "New_Mexico_incorporated_places_November2026",
+   "added": "2026-11-23"
+  },
+  {
+   "uuid": "10dacb39-4410-4b51-876a-c5753f2d9766",
+   "name": "New_Mexico_gross_receipts_tax_July_Dec_2023",
+   "added": "2026-11-03"
+  },
+  {
+   "uuid": "4a1a791b-9452-4a6e-aaf0-3fd133f5c50a",
+   "name": "NM911_Address_202610",
+   "added": "2026-10-30"
+  },
+  {
+   "uuid": "3e59f8b0-d13a-41d4-88ff-108e16115aa7",
+   "name": "NM911_RCL_202610",
+   "added": "2026-10-30"
+  },
+  {
+   "uuid": "ade952f1-c0ac-403a-ac03-71addc5c0b25",
+   "name": "NM911_Address_202609",
+   "added": "2026-09-30"
+  },
+  {
+   "uuid": "1939a52d-4e20-4754-a2b9-6e2647251496",
+   "name": "NM911_RCL_202609",
+   "added": "2026-09-30"
+  },
+  {
+   "uuid": "8850b25e-e495-46b5-952d-0fa1fa129ada",
+   "name": "NM911_Address_202608",
+   "added": "2026-09-01"
+  },
+  {
+   "uuid": "1a68aea0-f278-41ba-a537-79b3668ab210",
+   "name": "NM911_RCL_202608",
+   "added": "2026-09-01"
+  }
+ ]
+}

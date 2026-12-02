@@ -46,7 +46,7 @@ This file records the architecture and every decision, numbered D1, D2 and so on
        crosswalk/ (pure: GSToRE record → DatasetRecord → STAC 1.1 Item; shared with rgis-stac, D8)
 ```
 
-**Package layout.** The M0 scaffold has the modules marked ✅. The rest are planned.
+**Package layout.** Modules marked ✅ exist; the rest are planned. M3 put discovery in `catalog/` (records, the D13 index, search planning), `places/`, `themes.py` and `tools/{places,discovery}.py` instead of the `index/`, `backends/` and per-tool files first sketched here. `catalog/search.py` is the GSToRE implementation behind `rgis_search_datasets`; the D14 `CatalogBackend` Protocol is extracted from it when the `stac` backend arrives (v0.4), not before.
 
 ```
 src/rgis_mcp/
@@ -55,15 +55,15 @@ src/rgis_mcp/
   models/        common.py ✅  inputs.py  outputs.py
   gstore/        endpoints.py ✅  client.py ✅  cache.py ✅  ratelimit.py ✅  health.py ✅
                  search.py  folders.py  gazetteer.py  records.py  metadata.py  downloads.py
-  index/         nonimagery.py  (D13)   snapshot/ (bundled JSON)
-  places/        resolve.py  accents.py  tm.py (pure Transverse Mercator, D16)  quadgrid.py
+  catalog/       records.py ✅  index.py ✅ (D13)  search.py ✅      textutil.py ✅  snapshots.py ✅  themes.py ✅
+  places/        resolve.py ✅  quads.py ✅  tm.py (pure Transverse Mercator, D16; M4)
   access/        ogc_capabilities.py  wms.py  wfs.py  gml.py  wcs.py (v0.3)
-  backends/      base.py  gstore.py  stac_api.py (v0.4)
+  backends/      base.py  stac_api.py (v0.4; the CatalogBackend Protocol, D14)
   crosswalk/     record.py  stac.py  citation.py        # stdlib + pydantic only
-  resources_static/  agent-workflow.md ✅ (skeleton)  data-policy.md  ogc-cookbook.md  search-parameters.md
+  resources_static/  agent-workflow.md ✅  search-parameters.md ✅  data-policy.md  ogc-cookbook.md
                      folders.snapshot.json ✅  categories.snapshot.json ✅  counties.snapshot.json ✅
-                     tribal.snapshot.json (M3)
-  tools/         core.py ✅  places.py  themes.py  search.py  datasets.py  maps.py  features.py  raster.py
+                     tribal.snapshot.json ✅  index.snapshot.json.gz ✅ (D13 fallback)
+  tools/         core.py ✅  places.py ✅  discovery.py ✅  datasets.py  maps.py  features.py  raster.py
   transport/     stdio.py ✅  streamable_http.py ✅  healthz.py ✅
 ```
 
@@ -109,6 +109,7 @@ src/rgis_mcp/
   - It is not charged to `max_requests_per_call`.
   - A tool call never waits for it. When the index is missing or stale, the call uses the last good index or the bundled snapshot and says so in a note.
 - This amends the template's "no harvesting" rule. It is the smallest crawl that makes place search correct, and it is disclosed to EDAC (Q3).
+- As built (M3, `catalog/index.py`): pages of `catalog.index_page_size` (100) sorted `lastupdate desc`; a crawl is discarded when it sees fewer than 95% of a taxonomy's total, when a page has no usable total (a `total: 0` from a briefly failing GSToRE included), or when a taxonomy shrinks below half the current index. Each taxonomy fetches at most `ceil(total / page_size) + 3` pages (40 at most); `index_page_size` is 50 to 100. After a failure the retry waits 1 h, then 2 h, 4 h and so on, up to the TTL. The index is kept on disk under stdio (cache family `index`). The background task starts in `serve()`, never in tests or `--check`, and is switched off with `catalog.index_refresh=false`. The bundled snapshot (`index.snapshot.json.gz`, about 100 KB, rebuilt by `snapshot_static.py refresh index`) holds 1,968 records from 2026-12-02.
 
 **D14 `CatalogBackend` seam**
 - The interface is a Protocol: `search(q) -> SearchPage`, `get_record(uuid) -> DatasetRecord` and `health()`, plus `capabilities: frozenset[Capability]`.
@@ -124,7 +125,7 @@ src/rgis_mcp/
 
 **D17 places**
 - Accent folding (ñ→n and so on) before any gazetteer call.
-- `kind=county|quad|gnis|tribal`. Tribal areas come from a bundled snapshot of extents (Tribal Lands 2026 / AIANNH) with name variants (Ohkay Owingeh / San Juan; Kewa / Santo Domingo), because no gazetteer has them.
+- `kind=county|quad|gnis|tribal`. Tribal areas come from a bundled snapshot of extents with name variants (Ohkay Owingeh / San Juan; Kewa / Santo Domingo; Diné / Navajo; and others), because no gazetteer has them. As built (M3), the extents are the 38 features of the 2020 Census AIANNH layer on RGIS; a reservation with trust lands also gets an "all lands in New Mexico" candidate.
 - A deterministic USGS quad-grid fallback.
 - `rgis://guide/data-policy` carries a tribal data-sovereignty note (CARE principles; IAD and pueblo originators).
 - PLSS (`kind=plss`, "T10N R3E S12") arrives in v0.2.
@@ -136,9 +137,9 @@ Tools of v0.1 (M3–M5), in the order an agent uses them:
 | Tool | Surface | Backing | Key inputs → output |
 |---|---|---|---|
 | `rgis_ping` ✅ | core | none; with `check_api`, one search | → version, protocol, transport, listed and planned tools, the GSToRE base, an optional upstream check, and breaker, cache (with oldest entry age) and rate-limit state. |
-| `rgis_resolve_place` | places | the gazetteers (allow-listed names only), tribal and county snapshots, the quad grid | `name`, `kind`, `limit≤10`, `pad_km` → candidates `{label, kind, bbox, quadCode?, gnisId?, featureClass?, textGarbled?}` |
-| `rgis_browse_themes` | discovery | `folders.json` (24 h); `scheme=categories` | `path` or `folder_id`, `depth 1–2`, `with_counts` (≤6 searches) → node and children `{id, name, path, hasChildren, datasetCount?}` |
-| `rgis_search_datasets` | discovery | `CatalogBackend.search`, with the D13 index for vector and file | see the list below this table |
+| `rgis_resolve_place` ✅ | places | local first (state, county and tribal snapshots, the quad grid; no request), then the `nm_gnis` and `nm_quads` gazetteers (always `limit=10`) | `name` (a `kind:` prefix allowed), `kind`, `limit≤10`, `pad_km` → candidates `{label, kind, bbox, confidence, source, isPoint, quadCode?, gnisId?, featureClass?, textGarbled?}` |
+| `rgis_browse_themes` ✅ | discovery | `folders.json` (24 h, snapshot fallback); `scheme=categories` (`categories.json?node=`) | `path` or `folder_id`, `depth 1–2`, `with_counts` (≤6 searches, `limit=1`) → node and children `{id, name, path, hasChildren, datasetCount?, children?}` |
+| `rgis_search_datasets` ✅ | discovery | GSToRE search, the D13 index, or both (strategy per call) | see the list below this table |
 | `rgis_get_dataset` | metadata | `services.json` (fallback `search?uuid=`) | see the list below this table |
 | `rgis_render_map` | maps | WMS 1.1.1 GetMap in EPSG:4326; GetFeatureInfo for vector | `uuid`, `bbox` or `place`, `width/height 64–1024`, `transparent`, `point?` → a PNG `ImageContent` plus `{layer, bbox, identify?[≤5]}` |
 | `rgis_preview_features` | features | WFS 1.0.0 GetFeature (BBOX, MAXFEATURES, PROPERTYNAME), GML2 converted to GeoJSON | `uuid`, `bbox` or `place` (span ≤1°), `limit 1–50`, `properties?`, `include_geometry`, `coord_precision`, `where?` (client-side, D5) → FeatureCollection plus `{returned, truncated, warnings}`; 64 KB cap |
@@ -154,9 +155,21 @@ Tools of v0.1 (M3–M5), in the order an agent uses them:
   - ordering: `sort=newest|oldest|title`
   - paging: `latest_only`, `limit 1–50`, `cursor`
   - output: `view=compact|standard`
-- Output: `{total, returned, nextCursor?, results[], appliedFilters, unsupportedFilters, resolvedPlace?, hints[], attribution}`.
+  - area matching: `bbox_match=overlaps|inside` (M3 addition)
+  - sort also takes `relevance` (the default with words or an area; an area ranks by box fit)
+- Output: `{total, returned, nextCursor?, complete, results[], strategy, appliedFilters, unsupportedFilters, resolvedPlace?, index?, hints[], attribution}`.
+- Strategies (M3): `gstore` (pass-through, paged upstream), `index` (areas, `latest_only` and dataset names over the D13 index, 0 requests besides one imagery count), and `gstore+filter` (text or folder filters with an area, `latest_only` or title sort: up to 4 pages of 100 GSToRE matches, filtered locally, `complete=false` past that). GSToRE search failures fall back to the index with word matching. `rgis://reference/search-parameters` documents each filter.
+- As built after the M3 review:
+  - A `query` replaces full-text search only when it is an exact dataset name, or a name prefix of at least 6 characters containing `_`. Tokens such as `co2` or `30m` stay full text, and names containing them are listed as a hint.
+  - `latest_only` and `sort='title'` without `data_type` cover vector and file data only, and report `data_type` in `unsupportedFilters`.
+  - Point places (GNIS features) are searched as a box 2 km around the point (`pad_km` overrides).
+  - Cursor state is re-validated like fresh input; a forged cursor gets `invalid_argument`.
+  - `gstore+filter` keeps `newest`/`oldest` upstream so the pages fetched are the right slice. It stays within the call budget and returns what it has, with `complete=false`, if the budget runs out.
+  - `total` is absent when `complete=false`.
+  - Category paths use ` > ` because labels contain `/`; folder paths with `/` in a name resolve by longest match.
+- A cursor carries the normalized filters and the resolved area, so later pages make no place lookup.
 - A compact result is about 60–90 tokens.
-- A bbox outside New Mexico produces a warning, not an error, because PRISM has CONUS boxes.
+- A bbox outside New Mexico produces a hint, not an error, because PRISM has CONUS boxes.
 
 `rgis_get_dataset` details:
 - `include ⊆ {metadata, fields, sizes}`:
@@ -169,7 +182,7 @@ Tools of v0.1 (M3–M5), in the order an agent uses them:
 
 **Resources**
 - `rgis://guide/agent-workflow`, `rgis://guide/data-policy` and `rgis://guide/ogc-cookbook`.
-- `rgis://reference/themes`, `/categories`, `/counties`, `/search-parameters`, `/endpoint-status` (known-broken routes plus live breaker state) and `/stac-profile`.
+- `rgis://reference/themes` ✅, `/counties` ✅, `/tribal-areas` ✅ (M3 addition), `/search-parameters` ✅, `/endpoint-status` ✅ (known-broken routes plus live breaker, cache, rate-limit and index state), `/categories` and `/stac-profile`.
 - Templates: `rgis://dataset/{uuid}`, `/metadata`, `/fields` and `/stac`.
 
 **Prompts**
@@ -268,7 +281,7 @@ The same checklist applies to rgis-stac when it ships.
 | **M0** ✅ | Research dossier and evidence, RESEARCH.md, this file, questions for EDAC, a package skeleton ported from ameriflux-mcp (`rgis_ping`), the GET-only probe (live run 10/10 on 2026-12-02, `research/2026-12-02-probe.json`), the CI workflow, and the private repo `idss-mesa/rgis-mcp`. | first green CI run (2026-12-02) |
 | M1 ✅ | Core hardening: the `call_budget_exceeded` plumbing, the endpoint-status resource, `rgis_ping` breaker and cache state, the agent-workflow guide skeleton. | conformance plus coverage ≥85% |
 | M2 ✅ | GSToRE client: allow-list on every hop, the shared bucket, TTL cache with single-flight, breakers, the sanitizer in every path, `record_fixtures.py` with about 30 scrubbed fixtures (including the 520, 404 and truncated-v2 bodies), `snapshot_static.py`. | the fixture check plus the leak grep |
-| M3 | Discovery: `rgis_resolve_place` (accents, tribal, quad grid), `rgis_browse_themes`, `rgis_search_datasets` (cursor, compact view, place, sort, added range, `latest_only`), the D13 index, the themes, counties and search-parameters resources. | golden search tests |
+| M3 ✅ | Discovery: `rgis_resolve_place` (accents, tribal, quad grid), `rgis_browse_themes`, `rgis_search_datasets` (cursor, compact view, place, sort, added range, `latest_only`), the D13 index, the themes, counties and search-parameters resources. | golden search tests |
 | M4 | Access: capability resolution, `gml.py`, `rgis_render_map`, `rgis_preview_features`, `rgis_get_dataset` (metadata, fields, sizes, citation, licence), D16 Transverse Mercator, the data-policy and ogc-cookbook guides, `rgis_find_data_for_place`. | an end-to-end agent flow on fixtures |
 | M5 | Crosswalk and STAC: `crosswalk/stac.py`, golden and schema tests, `as_stac`, the stac-profile resource, a nightly `live.yml` (≤12 requests). Tag **v0.1.0** after 3 green nightly runs. | v0.1.0 private tag |
 | v0.2 | Docs site, Dockerfile, `server.json`, release workflow, install script. **Go public only after Q9 has been sent to EDAC and acknowledged, or about 30 days have passed.** Then open the featuring PRs (§7). Also: the disk cache, WFS 1.1.0 paging, opt-in hits counts, the `dataset.geojson` fallback, the PLSS resolver and the remaining prompts. | public, featured |

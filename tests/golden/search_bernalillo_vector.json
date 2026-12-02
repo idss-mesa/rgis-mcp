@@ -1,0 +1,84 @@
+{
+ "strategy": "index",
+ "total": 473,
+ "complete": true,
+ "resolvedPlace": {
+  "label": "Bernalillo County",
+  "kind": "county",
+  "bbox": [
+   -107.196175,
+   34.869022,
+   -106.149574,
+   35.219643
+  ],
+  "alternatives": []
+ },
+ "appliedFilters": {
+  "data_type": "vector (local index)",
+  "bbox": "[-107.196175, 34.869022, -106.149574, 35.219643] (overlaps, local)",
+  "sort": "relevance"
+ },
+ "unsupportedFilters": [],
+ "results": [
+  {
+   "uuid": "862eb3f0-61b7-485e-b46e-262f4285ec18",
+   "name": "tl_2008_35001_taz00",
+   "added": "2019-04-16",
+   "fit": 1.0
+  },
+  {
+   "uuid": "3341afeb-b5c6-43d7-96ec-e990b5fe8a49",
+   "name": "tl_2010_35001_roads",
+   "added": "2019-04-17",
+   "fit": 0.9982
+  },
+  {
+   "uuid": "c6e68651-61d4-4e8a-8c69-a1b4c0aa7abb",
+   "name": "tgr01rds00",
+   "added": "2019-04-17",
+   "fit": 0.9982
+  },
+  {
+   "uuid": "b84615de-520f-40a1-8230-719c475c465c",
+   "name": "tl_2010_35001_linearwater",
+   "added": "2019-04-05",
+   "fit": 0.9938
+  },
+  {
+   "uuid": "bd1c1e9e-0498-4a51-9642-20503564a6e0",
+   "name": "tl_2010_35001_areawater",
+   "added": "2019-04-17",
+   "fit": 0.8565
+  },
+  {
+   "uuid": "4623f19f-fc23-4e22-a335-018582762fe0",
+   "name": "ortho_1-1_1n_s_nm001_2014_1",
+   "added": "2019-09-11",
+   "fit": 0.6771
+  },
+  {
+   "uuid": "15cc3a12-2277-4755-92d3-c794742e928e",
+   "name": "ortho_1-1_1n_s_nm001_2011_1",
+   "added": "2019-02-27",
+   "fit": 0.6771
+  },
+  {
+   "uuid": "1ab8492a-611c-4323-bf08-8c966978a0af",
+   "name": "ortho_1-1_1n_s_nm001_2016_1",
+   "added": "2019-02-26",
+   "fit": 0.6771
+  },
+  {
+   "uuid": "0ab9f1ef-a551-4951-8278-fecf570d46b5",
+   "name": "ortho_1-1_1n_nm001_2009_1",
+   "added": "2019-09-11",
+   "fit": 0.5604
+  },
+  {
+   "uuid": "f2519e9f-6814-4b06-b8be-d043f66b10b3",
+   "name": "MRCOG_2008_Ortho_index",
+   "added": "2023-12-01",
+   "fit": 0.3628
+  }
+ ]
+}
