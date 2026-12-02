@@ -1,0 +1,35 @@
+# rgis-mcp configuration (copy to config.yaml and pass --config config.yaml).
+# Every key can also be set as RGIS_MCP_<SECTION>__<FIELD>, e.g. RGIS_MCP_UPSTREAM__REQUESTS_PER_SECOND.
+# Precedence: CLI flag > environment > this file > defaults. No secrets are needed.
+
+upstream:
+  base_url: https://gstore.unm.edu/apps/rgis/   # or https://rgis.unm.edu/gstore/ (same backend)
+  # Politeness settings below are enforced from M2 (GSToRE client); the scaffold reads them only.
+  requests_per_second: 1.0                      # shared by every tool; be kind to EDAC
+  burst: 3
+  max_concurrency: 2
+  max_requests_per_call: 8
+
+cache:                                          # M2
+  enabled: true
+  # disk_dir: ~/.cache/rgis-mcp                 # default on stdio; none over http
+
+limits:
+  default_limit: 10
+  max_limit: 50
+  max_features: 50
+  max_map_pixels: 1024
+
+raster:                                         # v0.3, stdio only
+  enabled: false
+
+catalog:
+  backend: gstore                               # 'stac' once rgis-stac publishes an API
+  # stac_url: https://example.org/stac
+  # stac_token: set RGIS_MCP_CATALOG__STAC_TOKEN in the environment instead
+
+server:
+  transport: stdio                              # or http (stateless Streamable HTTP at /mcp)
+  bind_address: 127.0.0.1
+  bind_port: 8080
+  log_level: info

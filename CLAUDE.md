@@ -1,0 +1,84 @@
+# CLAUDE.md — rgis-mcp
+
+rgis-mcp is a Model Context Protocol server for **RGIS**, the New Mexico Resource Geographic Information System clearinghouse run by EDAC at UNM.
+
+**Upstream API:** EDAC **GSToRE v3** at `https://gstore.unm.edu/apps/rgis/`. It is keyless and read-only, and also proxied at `https://rgis.unm.edu/gstore/`.
+
+**Protocol:** MCP **2026-07-28**, stateless core.
+
+**Repository:** <https://github.com/idss-mesa/rgis-mcp>. It stays private through the v0.1.0 tag and goes public in v0.2, together with the docs site, and only after EDAC has been sent Q9 (DESIGN.md §8).
+
+**Stack:**
+- Python 3.11+
+- `mcp>=2.3,<3` with the low-level `Server`
+- pydantic v2, httpx, structlog, defusedxml
+- **No GDAL, pyproj or shapely.**
+
+**Where things are recorded:**
+- `DESIGN.md`: every decision (D1–D18), the tool surface, milestones and featuring checklists.
+- `RESEARCH.md`: the verified GSToRE facts (E1–E26).
+- `research/`: the raw 2026-12-02 dossier and evidence, both redacted, plus `questions.md` for EDAC.
+
+**Read DESIGN.md and RESEARCH.md before changing behaviour.**
+
+**Template:** `idss-mesa/ameriflux-mcp` v0.1.0 (local clone at `../idss-mesa/ameriflux-mcp`). The registry, adapter, config, errors, logging, transports and their tests were ported from it (see NOTICE). Check there first when porting more (the cache, rate limiter, fixture router, record_fixtures, the docs site, release).
+
+**Sibling:** `../rgis-stac`, the future STAC catalog. It shares the crosswalk contract (DESIGN.md §6).
+
+## Status
+
+M0 scaffold is done:
+- research, design and questions
+- the skeleton, with `rgis_ping` only
+- the GET-only probe
+- the CI workflow
+
+**Next: M1, then M2, which brings the GSToRE client, cache, rate limit, breakers and recorded fixtures.**
+
+## Commands
+
+```bash
+uv sync --all-extras
+uv run pytest                                     # hermetic: httpx.MockTransport, no network; coverage >= 85
+uv run ruff check src tests scripts && uv run ruff format --check src tests scripts
+uv run mypy --strict src
+uv run rgis-mcp --check                           # offline JSON self-report
+uv run rgis-mcp --print-config
+python3 scripts/probe_api.py --selftest           # offline guard checks
+python3 scripts/probe_api.py                      # LIVE: <=12 tiny GETs to GSToRE; run sparingly
+```
+
+## Fixed decisions (do not re-litigate)
+
+- Tool prefix `rgis_`. Inputs are snake_case and also accept camelCase. Outputs are camelCase. Every tool has an `outputSchema`. Descriptions are at most 600 characters and end with "Next: …".
+- **Upstream traffic is GET/HEAD only.** It is limited to the allow-list in `gstore/endpoints.py`, checked on every hop. Tools never accept URLs (D1, D2).
+- **Always send `version=3` on search** (D3). **Never fetch download bodies** (D4). **Never use WFS FILTER or FEATUREID** (D5). Layer names come from GetCapabilities (D7).
+- **Never echo upstream HTML.** Every upstream-derived string passes through `sanitize()`. The leak markers in `sanitize.LEAK_MARKERS` and internal IPs must never appear in output, logs, fixtures or committed files (D11). Tests assert that `sanitize()` removes them. CI greps committed files for UNM internal addresses, Elasticsearch exception names, concrete `/geodata/<dir>/` paths and local scratch paths.
+- **Politeness:**
+  - one shared 1 request/s bucket, burst 3, 2 in flight;
+  - at most 8 upstream requests per tool call;
+  - no corpus crawling, except the D13 non-imagery index of about 20 requests a day.
+- WCS raster is off by default, stdio-only and v0.3 (D12). The crosswalk is pure: stdlib and pydantic only (D8).
+- Licence status is "unverified" until EDAC answers Q1 (D10).
+- Config uses `RGIS_MCP_<SECTION>__<FIELD>`. Precedence is flag > env > YAML > defaults. `.env` is not auto-loaded.
+- MIT, Copyright (c) 2026 The Regents of the University of New Mexico.
+- Nothing is pushed, published, sent to EDAC or made public without the owner's confirmation.
+
+## Code map
+
+| Module | Role |
+|---|---|
+| `server.py` | The only SDK-coupled module. It builds `tools/list` with JSON Schema 2020-12, `_meta` and cache hints; routes `tools/call`, resources and prompts; and owns the one `httpx.AsyncClient`. |
+| `registry.py` | Validates and registers tools, invokes them, applies `fit_to_budget` and encodes or decodes MRTR state. |
+| `tools/*.py` | Tools are `async (args, ctx) -> OutputModel`. The scaffold has only `tools/core.py` (`rgis_ping`). |
+| `context.py` | `ToolContext`, with `ctx.server`. |
+| `config.py` | Settings. |
+| `errors.py` | `ToolError`, `RgisApiError` and `map_api_error`. |
+| `sanitize.py` | Strips leaks from upstream text. |
+| `gstore/endpoints.py` | Route templates, the allow-list and `check_url`. |
+| `transport/` | stdio and stateless Streamable HTTP, plus `/healthz` and `/readyz`. |
+
+**Tests:**
+- `conftest.py` builds servers with a `MockTransport` that fails on any unexpected request.
+- `tests/helpers/asgi.py` drives the real HTTP app.
+- `test_spec_conformance_2026_07_28.py` is the protocol gate.

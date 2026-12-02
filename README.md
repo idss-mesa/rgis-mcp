@@ -1,0 +1,102 @@
+# rgis-mcp
+
+A [Model Context Protocol](https://modelcontextprotocol.io) server (MCP **2026-07-28**,
+stateless core) for **RGIS**, the New Mexico Resource Geographic Information System.
+RGIS is the state's geospatial data clearinghouse, run by the
+[Earth Data Analysis Center (EDAC)](https://edac.unm.edu) at the University of New Mexico:
+<https://rgis.unm.edu>.
+
+> **Status: M0 scaffold (pre-alpha, private).** The architecture, research and project
+> skeleton are in place, and only `rgis_ping` works. The discovery and map tools arrive
+> in milestones M1–M5 ([DESIGN.md §8](DESIGN.md#8-milestones)).
+
+## What RGIS exposes
+
+RGIS has a **public, keyless** data API: EDAC's **GSToRE v3** REST service at
+`https://gstore.unm.edu/apps/rgis/`. The RGIS6 map viewer uses it, and the same API is
+also reverse-proxied at `https://rgis.unm.edu/gstore/`. On 2026-12-02 it held **91,619**
+records:
+
+- 89,645 imagery tiles (`geoimage`)
+- 956 vector layers
+- 1,018 other files
+
+Each dataset has its own OGC services:
+
+- **WMS** (MapServer 6.0.3)
+- **WFS** 1.0.0/1.1.0 (GML output)
+- **WCS** for rasters
+
+FGDC and ISO 19115 metadata are also available. There is no STAC, OGC API, CSW or
+CKAN catalog of the corpus. The sibling project `rgis-stac` will build one.
+
+RESEARCH.md has the verified facts and quirks. The full multi-agent evidence trail is
+in `research/`.
+
+## Planned tool surface (v0.1)
+
+| Tool | Purpose |
+|---|---|
+| `rgis_ping` | Liveness, capabilities, optional one-request GSToRE check *(available)* |
+| `rgis_resolve_place` | County, USGS quad, GNIS name or tribal area → bbox |
+| `rgis_browse_themes` | Walk the 22-theme / 366-folder RGIS tree |
+| `rgis_search_datasets` | Search by text, theme, data type, place/bbox, date added; cursor paging |
+| `rgis_get_dataset` | Record, services, downloads (sizes), metadata summary, citation, STAC Item |
+| `rgis_render_map` | WMS GetMap PNG (+ identify) for a dataset and place |
+| `rgis_preview_features` | WFS bbox query → small GeoJSON preview |
+
+In addition:
+
+- **Resources:** `rgis://guide/*`, `rgis://reference/*` and `rgis://dataset/{uuid}`.
+- **Prompt:** `rgis_find_data_for_place`.
+- **WCS raster subsetting** (`rgis_get_raster_subset`) is planned for v0.3. It will be stdio-only and off by default.
+
+## Quick start (development)
+
+```bash
+uv sync --all-extras
+uv run rgis-mcp --check            # offline self-check (JSON report)
+uv run rgis-mcp                    # stdio server
+uv run rgis-mcp --transport http   # stateless Streamable HTTP on 127.0.0.1:8080/mcp
+uv run pytest
+python3 scripts/probe_api.py       # ≤12 small GET requests to GSToRE; --selftest is offline
+```
+
+Claude Code (stdio):
+
+```bash
+claude mcp add rgis -- uv --directory /path/to/rgis-mcp run rgis-mcp
+```
+
+Configuration uses `RGIS_MCP_<SECTION>__<FIELD>` environment variables or a YAML file
+(`--config`). See `config.yaml.example`. No account, key or secret is needed.
+
+## Being a good neighbour to EDAC
+
+GSToRE runs on shared university infrastructure, so rgis-mcp is designed to limit its load. The rate limiter and cache arrive in M2 with the data tools:
+
+- It sends GET and HEAD requests only, and only to `gstore.unm.edu/apps/rgis/` and `rgis.unm.edu/gstore/`.
+- All tools will share one rate limit of 1 request/s, and each tool call will make at most 8 upstream requests.
+- Responses will be cached.
+- It never downloads whole files, and it never crawls the corpus. Its one exception is a small daily index of the roughly 2,000 non-imagery records (DESIGN.md D13).
+
+## Data use and citation
+
+RGIS data come from many originators: federal, state, tribal and local agencies. Cite
+**EDAC/RGIS** and each dataset's originator.
+
+RGIS terms of use have not been verified. rgis.unm.edu has no terms of use, and the GSToRE Terms of Service page (`gstore.unm.edu/docs/tos.html`) says "Coming soon". Per-dataset FGDC
+metadata carries use constraints and disclaimers, and `rgis_get_dataset` will surface
+them.
+
+Tribal datasets carry data-sovereignty considerations (CARE principles).
+
+## Related
+
+- [`idss-mesa/rgis-stac`](https://github.com/idss-mesa/rgis-stac) (planned): STAC catalog of the RGIS corpus.
+- Sibling servers: [`ameriflux-mcp`](https://github.com/idss-mesa/ameriflux-mcp) (template), `neon-mcp`, `edi-mcp`, `gbif-mcp`.
+- IDSS-MESA: <https://idss-mesa.github.io>.
+
+## Licence
+
+MIT, Copyright (c) 2026 The Regents of the University of New Mexico. See LICENSE and NOTICE.

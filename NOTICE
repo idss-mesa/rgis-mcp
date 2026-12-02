@@ -1,0 +1,28 @@
+rgis-mcp
+Copyright (c) 2026 The Regents of the University of New Mexico
+Licensed under the MIT License (see LICENSE).
+
+This file credits third-party code and data that rgis-mcp ports, derives from or
+vendors. Each entry is added by the milestone that brings the material into the
+repository.
+
+Current contents
+----------------
+
+1. idss-mesa/ameriflux-mcp (https://github.com/idss-mesa/ameriflux-mcp), MIT,
+   Copyright (c) 2026 The Regents of the University of New Mexico. The MCP adapter
+   (src/rgis_mcp/server.py), tool registry (registry.py), configuration loader
+   (config.py), logging (logging.py), error model (errors.py), per-call context
+   (context.py), result envelope (models/common.py), the stdio and stateless
+   Streamable HTTP transports (transport/) and their tests are adapted from it. It in
+   turn descends from idss-mesa/edi-mcp and idss-mesa/neon-mcp (same licence and
+   copyright holder).
+
+Data
+----
+
+No RGIS data is vendored yet. RGIS datasets are published by the Earth Data Analysis
+Center (EDAC), University of New Mexico, on behalf of many originators; their terms of
+use are unverified and vary by dataset (research/questions.md Q1). Snapshots planned
+for M3 (the theme folder tree, county and tribal-area extents) will be listed here with
+their source URLs and fetch dates before they are committed.

@@ -1,0 +1,17 @@
+"""Server instructions returned by ``server/discover`` (kept under 1 200 characters)."""
+
+from __future__ import annotations
+
+SERVER_INSTRUCTIONS = (
+    "rgis-mcp exposes RGIS, New Mexico's Resource Geographic Information System clearinghouse "
+    "run by the Earth Data Analysis Center (EDAC) at UNM: about 92,000 public datasets "
+    "(boundaries, transportation, hydrology, geology, climate, aerial imagery) served by EDAC "
+    "GSToRE v3 with per-dataset WMS/WFS/WCS. No account or key is needed. This build is a "
+    "scaffold: only rgis_ping is available. Planned flow: rgis_resolve_place -> "
+    "rgis_browse_themes or rgis_search_datasets -> rgis_get_dataset -> rgis_render_map or "
+    "rgis_preview_features. Datasets are identified by uuid. About 98% of records are imagery "
+    "tiles; filter by data_type for vector layers. Cite EDAC/RGIS and each dataset's originator; "
+    "licence terms are unverified and vary by agency. rgis-mcp never downloads whole files "
+    "and is designed to keep its load on EDAC small (rate limiting and caching arrive with "
+    "the data tools)."
+)

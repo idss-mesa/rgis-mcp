@@ -1,0 +1,280 @@
+# rgis-mcp — design
+
+rgis-mcp is a server for MCP **2026-07-28** (the stateless core). It gives LLM agents access to New Mexico's RGIS clearinghouse, which EDAC serves through GSToRE v3.
+
+This file records the architecture and every decision, numbered D1, D2 and so on. The verified facts it relies on are in RESEARCH.md and are cited as `[E#]`.
+
+**Template:** `idss-mesa/ameriflux-mcp` at v0.1.0 (2026-10-24), which descends from edi-mcp and neon-mcp. Where this file is silent, that repository's DESIGN.md applies.
+
+## 1. Goals and non-goals
+
+**Goals**
+- An agent can answer "what GIS data does New Mexico have for X in place Y?" and get a few well-chosen datasets with citations.
+- It can show a map of any dataset for a place.
+- It can preview a vector layer's features and attributes.
+- It can explain where to get the full data.
+- The server works today against the live GSToRE, with no account or key.
+- Later it can switch its catalog to **rgis-stac** without changing its tool names or schemas.
+- It is a good neighbour to EDAC's shared, legacy infrastructure.
+
+**Non-goals for v0.1**
+- Downloading whole files.
+- Harvesting the full corpus. That is rgis-stac's job, and EDAC must approve it.
+- Writing anything upstream.
+- Covering `rgisarchive`, `epscor`, `elseweb` or EDAC's ArcGIS Online services.
+- GDAL, pyproj or shapely dependencies.
+
+## 2. Architecture
+
+```
+ MCP client ──stdio / Streamable HTTP (/mcp, stateless)──► server.py (only SDK-coupled module)
+                                                              │
+                                     registry.py (validate, invoke, budget)   resources.py  prompts.py
+                                                              │
+                     tools/{core,places,themes,search,datasets,maps,features,raster}.py
+                         │                    │                                    │
+              backends/ (CatalogBackend D14)  index/ (non-imagery index D13)   access/ (OGC: WMS, WFS, WCS)
+                 gstore.py │ stac_api.py           │                               │
+                         └────────────────────────┴───────────────┬───────────────┘
+                                                 gstore/ client.py  (allow-list per hop, GET/HEAD,
+                                                   endpoints.py      shared 1 rps bucket, ≤8 req/call,
+                                                   cache.py          TTL + single-flight + stale-if-error,
+                                                   health.py         per-family circuit breakers,
+                                                   sanitize.py       leak scrubbing)
+                                                              │
+                                     https://gstore.unm.edu/apps/rgis/   (or the rgis.unm.edu/gstore/ proxy)
+       crosswalk/ (pure: GSToRE record → DatasetRecord → STAC 1.1 Item; shared with rgis-stac, D8)
+```
+
+**Package layout.** The M0 scaffold has the modules marked ✅. The rest are planned.
+
+```
+src/rgis_mcp/
+  __init__.py ✅ __main__.py ✅ server.py ✅ registry.py ✅ config.py ✅ context.py ✅
+  errors.py ✅ sanitize.py ✅ logging.py ✅ instructions.py ✅ resources.py ✅ prompts.py ✅
+  models/        common.py ✅  inputs.py  outputs.py
+  gstore/        endpoints.py ✅  client.py  cache.py  ratelimit.py  health.py
+                 search.py  folders.py  gazetteer.py  records.py  metadata.py  downloads.py
+  index/         nonimagery.py  (D13)   snapshot/ (bundled JSON)
+  places/        resolve.py  accents.py  tm.py (pure Transverse Mercator, D16)  quadgrid.py
+  access/        ogc_capabilities.py  wms.py  wfs.py  gml.py  wcs.py (v0.3)
+  backends/      base.py  gstore.py  stac_api.py (v0.4)
+  crosswalk/     record.py  stac.py  citation.py        # stdlib + pydantic only
+  resources_static/  agent-workflow.md  data-policy.md  ogc-cookbook.md  search-parameters.md
+                     folders.snapshot.json  categories.snapshot.json  counties.snapshot.json
+                     tribal.snapshot.json
+  tools/         core.py ✅  places.py  themes.py  search.py  datasets.py  maps.py  features.py  raster.py
+  transport/     stdio.py ✅  streamable_http.py ✅  healthz.py ✅
+```
+
+## 3. Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| D1 | **Keyless and read-only.** Only GET and HEAD, over https, to the allow-list `gstore.unm.edu/apps/rgis/` and `rgis.unm.edu/gstore/`. The allow-list is checked on every redirect hop. `scripts/probe_api.py` and the tests enforce this. | [E1] No account is needed, and a write could never be justified. |
+| D2 | **Tools take a uuid, a place name or an enum, never a URL.** Route templates live only in `gstore/endpoints.py`. | This prevents SSRF and keeps the upstream surface auditable. |
+| D3 | **Always send `version=3`** on search. | [E5] v2 truncates its JSON. |
+| D4 | **Never fetch download bodies.** At most 4 HEAD requests per call, for sizes. A timeout reports the size as "unknown". | [E18] Downloads are zips of up to 23.7 GB. |
+| D5 | **Never use WFS `FILTER` or `FEATUREID`.** Use only bbox, MAXFEATURES and PROPERTYNAME. Attribute equality (`where`) is applied client-side to the returned page and flagged as partial. | [E16] Those parameters are broken. |
+| D6 | **WFS 1.0.0 with lon/lat by default.** 1.1.0 STARTINDEX paging comes in v0.2, guarded by an axis-order fixture. | [E16] 1.1.0 returns lat/lon. |
+| D7 | **Layer, typename and coverage ids come from GetCapabilities**, cached for 24 h, never from the raw `name`. | [E14] Names that start with a digit get a `g_` prefix. |
+| D8 | **The crosswalk is pure and extractable.** `crosswalk/` imports only stdlib and pydantic, and an import-boundary test enforces this. It moves to an `rgis-crosswalk` package in rgis-stac in v0.4. | It is a shared contract with rgis-stac (§6). |
+| D9 | **Politeness budgets.** See the list below this table. | [E5, E12, E13] GSToRE is legacy and slow, and it is shared university infrastructure. |
+| D10 | **Licence status is "unverified"** until EDAC confirms it. Search results carry a generic EDAC/RGIS citation. `rgis_get_dataset` carries the per-dataset FGDC block (`origin`, `useconst`, `datacred`), always with the `distliab` disclaimer. | [E13, E23] |
+| D11 | **Upstream HTML is never echoed.** `sanitize()` runs on every upstream-derived string in messages, logs and fixtures. Tests assert the leak markers are gone, and CI greps the tree. | [E20] |
+| D12 | **WCS raster subsetting (`rgis_get_raster_subset`) is v0.3, off by default and stdio-only.** It writes into a confined directory. | [E17] WCS is partly broken, and it writes files. |
+| D13 | **A local index of the non-imagery records**, refreshed every 24 h, with a bundled snapshot as fallback. See the details below this table. | [E6, E7, E8] |
+| D14 | **`CatalogBackend` seam.** See the details below this table. | It future-proofs the server for rgis-stac without changing tool names or schemas. |
+| D15 | **Scope:** v0.1 uses the `rgis` app only. `rgisarchive` might become search-only later (Q4). `epscor`, `elseweb`, edacarc20 ArcGIS and ArcGIS Online are out of scope and recorded as candidates for later adapters. | [E21] |
+| D16 | **Coordinates.** See the details below this table. | [E19, E24] |
+| D17 | **Places.** See the details below this table. | [E11, E25] |
+| D18 | **SDK and template.** `mcp>=2.3,<3` with the low-level `mcp.server.Server`. Neither FastMCP nor the 1.x decorators are used. The stateless core: no sessions, no SSE stream, no sampling, roots or logging capability. Conventions, all from ameriflux-mcp: tool prefix `rgis_`, snake_case inputs (camelCase accepted), camelCase outputs, `extra=forbid`, descriptions of at most 600 characters ending in a "Next:" sentence, `outputSchema` on every tool, and the result envelope `{resolved, notes, nextSteps, source}`. | The house template and the MCP 2026-07-28 conformance suite. |
+
+**D9 budgets**
+- One shared token bucket for both hosts: 1 request/s, burst 3, at most 2 requests in flight.
+- At most 8 upstream requests per tool call (`call_budget_exceeded`). The D13 background index refresh is exempt from this cap, but it does draw from the shared bucket.
+- Retry once, with jitter, on idempotent metadata GETs only. Never retry a 520 or GetMap. Honour `Retry-After`.
+- Per-family timeouts (§5).
+- User-Agent `rgis-mcp/<v> (+https://github.com/idss-mesa/rgis-mcp)`.
+
+**D13 local index of the non-imagery records**
+- It covers about 1,974 records (`vector` plus `file`). Refreshing it takes about 20 pages at `limit=100`, paced at 1 request/s.
+- The index fixes three problems:
+  - the inside-only `box` semantics, because overlap can be tested locally;
+  - name and filename lookup;
+  - de-duplication and `latest_only`.
+- Imagery (about 89.6k tiles) keeps using upstream `box=`, where "inside" is the right semantics for small tiles.
+- The refresh runs outside any tool call: once at startup, then as a background task every `cache.ttl_s.index` seconds (24 h).
+  - It keeps one request in flight and takes tokens from the shared bucket, so tool calls still get tokens.
+  - It is not charged to `max_requests_per_call`.
+  - A tool call never waits for it. When the index is missing or stale, the call uses the last good index or the bundled snapshot and says so in a note.
+- This amends the template's "no harvesting" rule. It is the smallest crawl that makes place search correct, and it is disclosed to EDAC (Q3).
+
+**D14 `CatalogBackend` seam**
+- The interface is a Protocol: `search(q) -> SearchPage`, `get_record(uuid) -> DatasetRecord` and `health()`, plus `capabilities: frozenset[Capability]`.
+- A filter the active backend cannot honour is returned in `unsupportedFilters`, never silently dropped.
+- Backends: `gstore` now; `stac` (an rgis-stac STAC API) in v0.4.
+- Item-level access (WMS, WFS, WCS, metadata XML, HEAD) **always** goes to GSToRE.
+
+**D16 coordinates**
+- Agents give WGS84 lon/lat.
+- UTM 13N (EPSG 26913) and NM State Plane NAD83 (32112, 32113 and 32114 in metres; 2257, 2258 and 2259 in US survey feet) are converted by a small pure-Python Transverse Mercator routine.
+- NAD27 input (4267, 267xx) is rejected with an explanation.
+- Only 4326 is ever sent to search `box`.
+
+**D17 places**
+- Accent folding (ñ→n and so on) before any gazetteer call.
+- `kind=county|quad|gnis|tribal`. Tribal areas come from a bundled snapshot of extents (Tribal Lands 2026 / AIANNH) with name variants (Ohkay Owingeh / San Juan; Kewa / Santo Domingo), because no gazetteer has them.
+- A deterministic USGS quad-grid fallback.
+- `rgis://guide/data-policy` carries a tribal data-sovereignty note (CARE principles; IAD and pueblo originators).
+- PLSS (`kind=plss`, "T10N R3E S12") arrives in v0.2.
+
+## 4. Tool, resource and prompt surface
+
+Tools of v0.1 (M3–M5), in the order an agent uses them:
+
+| Tool | Surface | Backing | Key inputs → output |
+|---|---|---|---|
+| `rgis_ping` ✅ | core | none; with `check_api`, one search | → version, protocol, transport, listed and planned tools, the GSToRE base, an optional upstream check. M2 adds breaker state and cache age. |
+| `rgis_resolve_place` | places | the gazetteers (allow-listed names only), tribal and county snapshots, the quad grid | `name`, `kind`, `limit≤10`, `pad_km` → candidates `{label, kind, bbox, quadCode?, gnisId?, featureClass?, textGarbled?}` |
+| `rgis_browse_themes` | discovery | `folders.json` (24 h); `scheme=categories` | `path` or `folder_id`, `depth 1–2`, `with_counts` (≤6 searches) → node and children `{id, name, path, hasChildren, datasetCount?}` |
+| `rgis_search_datasets` | discovery | `CatalogBackend.search`, with the D13 index for vector and file | see the list below this table |
+| `rgis_get_dataset` | metadata | `services.json` (fallback `search?uuid=`) | see the list below this table |
+| `rgis_render_map` | maps | WMS 1.1.1 GetMap in EPSG:4326; GetFeatureInfo for vector | `uuid`, `bbox` or `place`, `width/height 64–1024`, `transparent`, `point?` → a PNG `ImageContent` plus `{layer, bbox, identify?[≤5]}` |
+| `rgis_preview_features` | features | WFS 1.0.0 GetFeature (BBOX, MAXFEATURES, PROPERTYNAME), GML2 converted to GeoJSON | `uuid`, `bbox` or `place` (span ≤1°), `limit 1–50`, `properties?`, `include_geometry`, `coord_precision`, `where?` (client-side, D5) → FeatureCollection plus `{returned, truncated, warnings}`; 64 KB cap |
+| `rgis_get_raster_subset` (v0.3) | raster | WCS 1.0.0 GetCoverage; FORMAT from DescribeCoverage | `uuid`, `bbox` or `place`, `max_pixels`, `bands?` → `{path, size, crs, bytes}`. Stdio only, off by default (D12). |
+
+`rgis_search_datasets` details:
+- Inputs:
+  - text: `query`, `title`, `keywords`, `author`
+  - catalog: `folder`, `theme`, `subtheme`, `groupname`
+  - type and format: `data_type=vector|imagery|file`, `format`, `service`
+  - place: `bbox` or `place`
+  - dates: `added_after`, `added_before`
+  - ordering: `sort=newest|oldest|title`
+  - paging: `latest_only`, `limit 1–50`, `cursor`
+  - output: `view=compact|standard`
+- Output: `{total, returned, nextCursor?, results[], appliedFilters, unsupportedFilters, resolvedPlace?, hints[], attribution}`.
+- A compact result is about 60–90 tokens.
+- A bbox outside New Mexico produces a warning, not an error, because PRISM has CONUS boxes.
+
+`rgis_get_dataset` details:
+- `include ⊆ {metadata, fields, sizes}`:
+  - `metadata` is an ISO, then FGDC, then GSTORE summary;
+  - `fields` comes from `attributes.json`;
+  - `sizes` uses at most 4 HEAD requests.
+- `as_stac=true` returns a STAC 1.1 Item.
+- The output includes `citation` and `licence {status: "unverified", useConstraints, disclaimer, originators}`.
+- Service endpoints are derived from the taxonomy when `services[]` is empty: vector gives WMS and WFS, geoimage gives WMS and WCS [E12].
+
+**Resources**
+- `rgis://guide/agent-workflow`, `rgis://guide/data-policy` and `rgis://guide/ogc-cookbook`.
+- `rgis://reference/themes`, `/categories`, `/counties`, `/search-parameters`, `/endpoint-status` (known-broken routes plus live breaker state) and `/stac-profile`.
+- Templates: `rgis://dataset/{uuid}`, `/metadata`, `/fields` and `/stac`.
+
+**Prompts**
+- `rgis_find_data_for_place(place, topic)` in v0.1.
+- In v0.2: `rgis_sample_vector_data`, `rgis_imagery_for_area` and `rgis_cite_datasets`.
+
+## 5. Network policy, caching, resilience
+
+| Family | Timeout | Cache TTL | Fallback |
+|---|---|---|---|
+| search | 30 s | 10 min | D13 index for vector and file |
+| folders, categories | 20 s | 24 h | bundled snapshot (flagged stale) |
+| gazetteer | 20 s | 7 d | county and tribal snapshots, quad grid |
+| records (services, attributes) | 45 s | 6 h | `search?uuid=` |
+| metadata XML | 45 s | 24 h | omit, with a note |
+| WMS | 25 s | 10 min (PNG LRU) | none |
+| WFS | 25 s | 15 min | v0.2: `dataset.geojson?limit` (no bbox), then download links |
+| WCS (v0.3) | 25 s | none | return the GetCoverage URL and the original size |
+| downloads HEAD | 10 s | 6 h | size "unknown" |
+
+**Resilience**
+- Single-flight on concurrent identical requests.
+- Stale-if-error for up to 7 days.
+- One circuit breaker per family: it opens after 3 consecutive failures, cools down for 120 s, and is reported by `rgis_ping` and `rgis://reference/endpoint-status`.
+
+The config's `ogc` timeout covers WMS, WFS and WCS.
+
+**Config:** `RGIS_MCP_<SECTION>__<FIELD>` with sections `upstream`, `cache`, `limits`, `raster`, `catalog` and `server`. Precedence is flag > env > YAML > defaults. `.env` is not auto-loaded. The only reserved secret is `catalog.stac_token`.
+
+## 6. Relationship to rgis-stac
+
+**Shared contract**
+- `crosswalk/stac.py` maps a GSToRE record to a STAC 1.1 Item. It is pure (D8), golden-tested against fixtures, schema-validated (core plus `proj`), and published as `rgis://reference/stac-profile`.
+- Golden fixtures: NM911 vector, a NAIP geoimage, PRISM normals with a CONUS bbox, a quarter-quad, a `file` record, and a record with `services: []`.
+
+**Mapping**
+- `id` is the uuid.
+- `bbox` and `geometry` come from `spatial.bbox` (WGS84).
+- **`datetime`** comes from the ISO temporal extent or a year or range parsed from the title, giving `start_datetime`/`end_datetime`. `lastupdate` is used only as a last resort, flagged by `rgis:datetime_source` [E26].
+- `updated` is the metadata-modified date.
+- **`proj:code` is never taken from `spatial.epsg` for vectors.** The server emits `rgis:serving_epsg` instead and sets `proj:code` from the ISO or FGDC CRS during rgis-stac enrichment [E24].
+- Assets:
+  - `original`
+  - `derived-{fmt}`, typed `application/zip` with `rgis:inner_format`
+  - `metadata-iso`, `metadata-fgdc`, `metadata-gstore`
+  - `attributes` (vector only)
+- Links:
+  - `wms` (the web-map-links extension)
+  - `rgis:wfs` and `rgis:wcs`, which use namespaced rels
+  - `describedby`
+
+**Collections**
+- Build them from **folder membership**, not category triples, because the categories are noisy [E10].
+- Imagery series come from title patterns (inferred).
+
+**Ownership**
+- rgis-stac owns the full harvest (about 920 pages, incremental by `start_time`, ≤1 request/s, **after EDAC agrees**), enrichment, Collections, the `rgis` extension schema and hosting.
+- rgis-mcp owns the agent surface, live OGC access, places, guards and caching.
+
+**Switch (v0.4)**
+- Set `RGIS_MCP_CATALOG__BACKEND=stac` and `RGIS_MCP_CATALOG__STAC_URL`.
+- Only `search` and `get_record` swap.
+- A parity suite asserts that both backends agree on id, bbox, asset keys and link rels for the same uuid.
+
+## 7. Featuring (both routes; prepare at v0.1, submit when the repo goes public)
+
+**A. idss-mesa.github.io** (the neon-mcp precedent)
+1. Make the repo public and deploy the docs site at `https://idss-mesa.github.io/rgis-mcp/`. It is an OKF v0.2 Zensical site with `docs/llms.txt`, `docs/llms-full.txt` and `about/ai-agents.md`. Start from ameriflux-mcp's `docs/`, `zensical.toml` and `.github/workflows/docs.yml`.
+2. Open a PR to `idss-mesa/idss-mesa.github.io` that adds:
+   - `okf/concepts/rgis-mcp.md` (type "Software Repository", modelled on `okf/concepts/neon-mcp.md`)
+   - a bullet in `okf/index.md`
+   - an entry in `SUBSITES` in `scripts/gen_agent_surface.py`
+   - `Sitemap: https://idss-mesa.github.io/rgis-mcp/sitemap.xml` in `robots.txt`
+   - a dated `okf/log.md` entry
+
+   Then run `python3 scripts/gen_agent_surface.py`. Never hand-edit the generated files, and never add `verified:`.
+
+**B. MESA docs** (`idss-mesa/docs`; this is the site whose `llms.txt` the owner pointed to)
+1. Add `docs/servers/rgis-mcp.md` (type "MCP Server") alongside the installer-bundled servers.
+2. Decide whether to add an `install.sh` flag and pre-install it in the MESA images (CLI, JupyterLab, RStudio Geospatial).
+3. Regenerate the docs `llms.txt`.
+
+**C. Optional:** `server.json` as `io.github.idss-mesa/rgis-mcp`, published with `mcp-publisher` after PyPI.
+
+The same checklist applies to rgis-stac when it ships.
+
+## 8. Milestones
+
+| M | Scope | Exit check |
+|---|---|---|
+| **M0** | Research dossier and evidence, RESEARCH.md, this file, questions for EDAC, a package skeleton ported from ameriflux-mcp (`rgis_ping`), the GET-only probe (live run 10/10 on 2026-12-02, `research/2026-12-02-probe.json`), the CI workflow, and the private repo `idss-mesa/rgis-mcp`. | first green CI run |
+| M1 | Core hardening: the `call_budget_exceeded` plumbing, the endpoint-status resource, `rgis_ping` breaker and cache state, the agent-workflow guide skeleton. | conformance plus coverage ≥85% |
+| M2 | GSToRE client: allow-list on every hop, the shared bucket, TTL cache with single-flight, breakers, the sanitizer in every path, `record_fixtures.py` with about 30 scrubbed fixtures (including the 520, 404 and truncated-v2 bodies), `snapshot_static.py`. | the fixture check plus the leak grep |
+| M3 | Discovery: `rgis_resolve_place` (accents, tribal, quad grid), `rgis_browse_themes`, `rgis_search_datasets` (cursor, compact view, place, sort, added range, `latest_only`), the D13 index, the themes, counties and search-parameters resources. | golden search tests |
+| M4 | Access: capability resolution, `gml.py`, `rgis_render_map`, `rgis_preview_features`, `rgis_get_dataset` (metadata, fields, sizes, citation, licence), D16 Transverse Mercator, the data-policy and ogc-cookbook guides, `rgis_find_data_for_place`. | an end-to-end agent flow on fixtures |
+| M5 | Crosswalk and STAC: `crosswalk/stac.py`, golden and schema tests, `as_stac`, the stac-profile resource, a nightly `live.yml` (≤12 requests). Tag **v0.1.0** after 3 green nightly runs. | v0.1.0 private tag |
+| v0.2 | Docs site, Dockerfile, `server.json`, release workflow, install script. **Go public only after Q9 has been sent to EDAC and acknowledged, or about 30 days have passed.** Then open the featuring PRs (§7). Also: the disk cache, WFS 1.1.0 paging, opt-in hits counts, the `dataset.geojson` fallback, the PLSS resolver and the remaining prompts. | public, featured |
+| v0.3 | `rgis_get_raster_subset` (D12); a search-only `rgisarchive` if Q4 says yes. | |
+| v0.4 | Move the crosswalk to `rgis-crosswalk`; add `StacApiCatalog`, the parity suite and the backend switch. | rgis-stac API live |
+
+## 9. Risks
+
+- **Legacy, possibly unmaintained upstream.** It runs Apache 2.2, MapServer 6.0.3 and Elasticsearch 1.x, and the deployed code is ahead of the public `edac/GSToRE` repo (last push 2021). Mitigation: routes live in one module, nightly drift tests, snapshots.
+- **Latency.** Records can take 29 s and metadata 17 s; unfiltered search takes 12–19 s. Mitigation: caching, the D13 index, compact views, opt-in includes.
+- **Partial corpus health** [E12, E17, E18]. Errors degrade per dataset, never per call.
+- **Noisy metadata** [E10, E24, E26].
+- **Undefined licence** [E23] and **tribal data sovereignty** [E25]. Mitigation: unverified-licence labelling, originator citation and the data-policy guide.
+- **EDAC may re-plan RGIS.** An "RGIS Survey October 2025" exists [E21]. Mitigation: talk to EDAC early (`research/questions.md`).

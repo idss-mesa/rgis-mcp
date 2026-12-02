@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+title: "rgis-mcp: a Model Context Protocol server for New Mexico RGIS"
+message: "If you use this software, please cite it as below. Cite RGIS data separately (EDAC/RGIS and each dataset's originator)."
+type: software
+authors:
+  - given-names: Tyson L.
+    family-names: Swetnam
+    affiliation: "University of New Mexico"
+    email: tswetnam@unm.edu
+  - name: "IDSS / MESA contributors, University of New Mexico"
+repository-code: "https://github.com/idss-mesa/rgis-mcp"
+license: MIT
+version: 0.0.1
+keywords:
+  - mcp
+  - rgis
+  - new-mexico
+  - gis
+  - edac
+  - gstore
