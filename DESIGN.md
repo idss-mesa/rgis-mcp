@@ -260,7 +260,7 @@ The same checklist applies to rgis-stac when it ships.
 
 | M | Scope | Exit check |
 |---|---|---|
-| **M0** | Research dossier and evidence, RESEARCH.md, this file, questions for EDAC, a package skeleton ported from ameriflux-mcp (`rgis_ping`), the GET-only probe (live run 10/10 on 2026-12-02, `research/2026-12-02-probe.json`), the CI workflow, and the private repo `idss-mesa/rgis-mcp`. | first green CI run |
+| **M0** ✅ | Research dossier and evidence, RESEARCH.md, this file, questions for EDAC, a package skeleton ported from ameriflux-mcp (`rgis_ping`), the GET-only probe (live run 10/10 on 2026-12-02, `research/2026-12-02-probe.json`), the CI workflow, and the private repo `idss-mesa/rgis-mcp`. | first green CI run (2026-12-02) |
 | M1 | Core hardening: the `call_budget_exceeded` plumbing, the endpoint-status resource, `rgis_ping` breaker and cache state, the agent-workflow guide skeleton. | conformance plus coverage ≥85% |
 | M2 | GSToRE client: allow-list on every hop, the shared bucket, TTL cache with single-flight, breakers, the sanitizer in every path, `record_fixtures.py` with about 30 scrubbed fixtures (including the 520, 404 and truncated-v2 bodies), `snapshot_static.py`. | the fixture check plus the leak grep |
 | M3 | Discovery: `rgis_resolve_place` (accents, tribal, quad grid), `rgis_browse_themes`, `rgis_search_datasets` (cursor, compact view, place, sort, added range, `latest_only`), the D13 index, the themes, counties and search-parameters resources. | golden search tests |
