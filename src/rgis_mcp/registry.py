@@ -28,6 +28,7 @@ from rgis_mcp.errors import RgisApiError, ToolError, map_api_error
 from rgis_mcp.gstore.endpoints import EndpointRefused
 from rgis_mcp.logging import registered_secrets
 from rgis_mcp.models.common import RgisInput, ToolResultBase
+from rgis_mcp.sanitize import sanitize
 
 if TYPE_CHECKING:
     from rgis_mcp.context import ToolContext, UpstreamStats
@@ -223,7 +224,8 @@ async def invoke(
         raise map_api_error(exc, secrets=registered_secrets()) from None
     except EndpointRefused as exc:
         raise ToolError(
-            "upstream_forbidden", f"Request refused by the endpoint allow-list: {exc}"
+            "upstream_forbidden",
+            f"Request refused by the endpoint allow-list: {sanitize(str(exc))}",
         ) from None
 
     if not isinstance(result, spec.output_model):

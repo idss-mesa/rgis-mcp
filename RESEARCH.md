@@ -74,7 +74,8 @@ Sample datasets for E4:
 
 **E11 Gazetteers**
 - `epsg` is ignored and `dir` is inverted.
-- **Any other gazetteer name returns a 520 that leaks Elasticsearch internals.**
+- With no `query`, `nm_counties.json?limit=40` returns all 33 counties with their boxes (re-checked 2026-12-02; this is the county snapshot's source).
+- **Any other gazetteer name returns a 520 that leaks Elasticsearch internals.** Re-recorded on 2026-12-02 (`nm_places`); the fixture is stored sanitized.
 - **Accented names fail**: "Española", "Peñasco" and "Doña" return nothing, while "Espanola" and "Dona" work.
 - Stored text is garbled in places ("Ca?ito Reservation").
 - `nm_counties` has no tribal areas. GNIS "Jicarilla Apache Nation Reservation - Civil" is a single point, and "Navajo Nation" returns nothing.
@@ -110,6 +111,7 @@ Sample datasets for E4:
 
 **E18 Downloads**
 - An unknown uuid gives 500.
+- A HEAD on the sample NAIP tile's `.original.sid` reported 23,714,807,719 bytes (`application/x-zip-compressed`): that is the 23.7 GB upper end.
 - A HEAD on a derived file can stall for more than 30 s.
 - `datasets/{uuid}/dataset.{geojson|json|csv}?limit=` streams features. It works on some datasets and fails with 400, 404 or 500 on many legacy ones. It has no bbox filter, and without `limit` it dumps the whole dataset.
 
@@ -117,7 +119,7 @@ Sample datasets for E4:
 - `search/tileindexes.json` returns a 520 that leaks internals.
 - `search/collections.json` is always `total:0`.
 - `search/features.json`, `features.json`, `statistics`, `schema`, `facets`, `prov` and `dc` time out or return a stub, 404 or 500.
-- The search `epsg` parameter with a projected CRS (26913, 32113) returns a 520. Send only 4326.
+- The search `epsg` parameter with a projected CRS (26913, 32113) returned a 520 in the research run. On 2026-12-02 `epsg=26913` with a WGS84 `box` answered 200 (426 hits), so the 520 may need projected coordinates in `box`. Either way, send only 4326.
 
 ## 3. Other EDAC / RGIS systems (not used by v0.1)
 

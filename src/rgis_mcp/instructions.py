@@ -12,6 +12,6 @@ SERVER_INSTRUCTIONS = (
     "rgis_preview_features. Datasets are identified by uuid. About 98% of records are imagery "
     "tiles; filter by data_type for vector layers. Cite EDAC/RGIS and each dataset's originator; "
     "licence terms are unverified and vary by agency. rgis-mcp never downloads whole files "
-    "and is designed to keep its load on EDAC small (rate limiting and caching arrive with "
-    "the data tools)."
+    "and keeps its load on EDAC small: one shared 1 request/s limit, at most 8 upstream "
+    "requests per call, and caching."
 )

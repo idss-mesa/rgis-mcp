@@ -4,14 +4,17 @@
 
 upstream:
   base_url: https://gstore.unm.edu/apps/rgis/   # or https://rgis.unm.edu/gstore/ (same backend)
-  # Politeness settings below are enforced from M2 (GSToRE client); the scaffold reads them only.
   requests_per_second: 1.0                      # shared by every tool; be kind to EDAC
   burst: 3
   max_concurrency: 2
-  max_requests_per_call: 8
+  max_requests_per_call: 8                      # call_budget_exceeded past this
+  max_attempts: 2                               # metadata GETs only: network errors, 429, 502-504
+  breaker_failures: 3                           # consecutive failures that pause a family
+  breaker_cooldown_s: 120
 
-cache:                                          # M2
+cache:
   enabled: true
+  stale_if_error_s: 604800                      # serve an expired copy for up to 7 days on failure
   # disk_dir: ~/.cache/rgis-mcp                 # default on stdio; none over http
 
 limits:

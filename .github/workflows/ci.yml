@@ -31,6 +31,8 @@ jobs:
       - run: uv run ruff format --check src tests scripts
       - run: uv run mypy --strict src
       - run: uv run python scripts/probe_api.py --selftest
+      - run: uv run python scripts/record_fixtures.py check
+      - run: uv run python scripts/snapshot_static.py check
       - run: uv run rgis-mcp --check
       - run: uv run pytest -q --cov=rgis_mcp --cov-report=term
 
@@ -45,8 +47,8 @@ jobs:
           # Looks for real leaks: UNM internal addresses, ES exception text, concrete server
           # paths. Prose naming "/geodata/" is fine. Allowed: the scrubbers and their tests.
           # tests/test_*.py hold synthetic leak strings on purpose; recorded fixtures are checked.
-          if git grep -nE '129\.24\.[0-9]+\.[0-9]+|[A-Za-z]+(Transport|SearchParse|SearchPhaseExecution|QueryParsing)Exception|/geodata/[A-Za-z0-9_-]{3,}/|/tmp/claude-|/home/[a-z]+/' -- \
-              ':!src/rgis_mcp/sanitize.py' ':!scripts/probe_api.py' ':!tests/test_*.py' ':!.github/workflows/ci.yml'; then
+          if git grep -nE '129\.24\.[0-9]+\.[0-9]+|[A-Za-z]+(Transport|SearchParse|SearchPhaseExecution|QueryParsing)Exception|/geodata/[A-Za-z0-9_-]{3,}/|/tmp/claude-|/home/[a-z]+/|shardFailures|No mapping found for|Parse Failure \[' -- \
+              ':!src/rgis_mcp/sanitize.py' ':!scripts/probe_api.py' ':!tests/test_*.py' ':!tests/*/test_*.py' ':!.github/workflows/ci.yml'; then
             echo "::error::upstream internals found in the tree (DESIGN.md D11)"
             exit 1
           fi

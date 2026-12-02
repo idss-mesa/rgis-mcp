@@ -27,13 +27,12 @@ rgis-mcp is a Model Context Protocol server for **RGIS**, the New Mexico Resourc
 
 ## Status
 
-M0 scaffold is done:
-- research, design and questions
-- the skeleton, with `rgis_ping` only
-- the GET-only probe
-- the CI workflow
+Done:
+- **M0:** research, design and questions; the skeleton with `rgis_ping`; the GET-only probe; CI.
+- **M1:** the per-call request budget (`call_budget_exceeded`); `rgis://reference/endpoint-status`; breaker, cache and rate-limit state in `rgis_ping`; the `rgis://guide/agent-workflow` skeleton.
+- **M2:** `gstore/client.py` (allow-list on every hop, retries, OGC exception detection, sanitized errors), `cache.py`, `ratelimit.py` and `health.py` (breakers); 34 recorded, scrubbed fixtures served by `tests/fixture_router.py`; the folder, category and county snapshots.
 
-**Next: M1, then M2, which brings the GSToRE client, cache, rate limit, breakers and recorded fixtures.**
+**Next: M3**, the discovery tools (`rgis_resolve_place`, `rgis_browse_themes`, `rgis_search_datasets`), the D13 index and the tribal snapshot.
 
 ## Commands
 
@@ -46,7 +45,13 @@ uv run rgis-mcp --check                           # offline JSON self-report
 uv run rgis-mcp --print-config
 python3 scripts/probe_api.py --selftest           # offline guard checks
 python3 scripts/probe_api.py                      # LIVE: <=12 tiny GETs to GSToRE; run sparingly
+uv run python scripts/record_fixtures.py check     # offline: fixture rules (size, allow-list, no leaks)
+uv run python scripts/record_fixtures.py record --add  # LIVE: record only new scenarios (1 req/s)
+uv run python scripts/snapshot_static.py check     # offline: bundled snapshots well formed
+uv run python scripts/snapshot_static.py refresh   # LIVE: 3 GETs
 ```
+
+Tests use `router` (a `FixtureRouter` serving `tests/fixtures/`), `fake` (`FakeTime`) and `make_client` from `tests/conftest.py`. A request with no fixture fails the test. To cover a new upstream response, add a scenario to `SCENARIOS` in `scripts/record_fixtures.py` and run `record --add`; do not hand-write fixtures of real responses.
 
 ## Fixed decisions (do not re-litigate)
 
@@ -76,6 +81,9 @@ python3 scripts/probe_api.py                      # LIVE: <=12 tiny GETs to GSTo
 | `errors.py` | `ToolError`, `RgisApiError` and `map_api_error`. |
 | `sanitize.py` | Strips leaks from upstream text. |
 | `gstore/endpoints.py` | Route templates, the allow-list and `check_url`. |
+| `gstore/client.py` | `GstoreClient`, the only way upstream: `get_json`, `get_text`, `get_bytes` and `head` (cached per family), the call budget, retries, redirects and breakers. Reached as `ctx.gstore`. |
+| `gstore/cache.py`, `ratelimit.py`, `health.py` | TTL cache (single-flight, stale-if-error, disk on stdio); the shared token bucket; the per-family circuit breakers. |
+| `resources.py`, `resources_static/` | The agent-workflow guide, the endpoint-status reference and the bundled snapshots. |
 | `transport/` | stdio and stateless Streamable HTTP, plus `/healthz` and `/readyz`. |
 
 **Tests:**

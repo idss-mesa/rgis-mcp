@@ -243,7 +243,15 @@ async def test_resources_and_prompts_over_http(http_server: RgisServer) -> None:
         _, resources = await rpc(client, "resources/list")
         _, prompts = await rpc(client, "prompts/list")
         _, missing = await rpc(client, "resources/read", {"uri": "rgis://guide/nope"})
-    assert resources["result"]["resources"] == []
+        _, guide = await rpc(client, "resources/read", {"uri": "rgis://guide/agent-workflow"})
+        _, status = await rpc(client, "resources/read", {"uri": "rgis://reference/endpoint-status"})
+    assert [r["uri"] for r in resources["result"]["resources"]] == [
+        "rgis://guide/agent-workflow",
+        "rgis://reference/endpoint-status",
+    ]
+    assert guide["result"]["contents"][0]["mimeType"] == "text/markdown"
+    assert status["result"]["contents"][0]["mimeType"] == "application/json"
+    assert status["result"]["ttlMs"] == 60_000
     assert prompts["result"]["prompts"] == []
     assert missing["error"]["code"] == -32602 and missing["error"]["data"]["code"] == "not_found"
 

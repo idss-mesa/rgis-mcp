@@ -73,11 +73,13 @@ Configuration uses `RGIS_MCP_<SECTION>__<FIELD>` environment variables or a YAML
 
 ## Being a good neighbour to EDAC
 
-GSToRE runs on shared university infrastructure, so rgis-mcp is designed to limit its load. The rate limiter and cache arrive in M2 with the data tools:
+GSToRE runs on shared university infrastructure, so rgis-mcp limits its load:
 
 - It sends GET and HEAD requests only, and only to `gstore.unm.edu/apps/rgis/` and `rgis.unm.edu/gstore/`.
-- All tools will share one rate limit of 1 request/s, and each tool call will make at most 8 upstream requests.
-- Responses will be cached.
+- All tools share one rate limit of 1 request/s (burst 3, 2 in flight), and each tool call makes at most 8 upstream requests.
+- Only metadata requests are retried, and only once, after network errors, 429 or 502–504. Maps, feature pages, size checks and GSToRE's own 520 failure pages are never retried.
+- Responses are cached per endpoint family (10 minutes for search up to 7 days for gazetteers), on disk too under stdio. A stale copy is served when a refresh fails.
+- A circuit breaker pauses an endpoint family for 2 minutes after 3 consecutive failures.
 - It never downloads whole files, and it never crawls the corpus. Its one exception is a small daily index of the roughly 2,000 non-imagery records (DESIGN.md D13).
 
 ## Data use and citation

@@ -36,6 +36,7 @@ from rgis_mcp.context import (
     current_request_id,
 )
 from rgis_mcp.errors import InputRequired, ToolError
+from rgis_mcp.gstore.client import GstoreClient
 from rgis_mcp.registry import (
     REQUEST_STATE_VERSION,
     ToolSpec,
@@ -68,15 +69,6 @@ SERVER_DESCRIPTION = (
     "Search and preview New Mexico RGIS geospatial data (EDAC GSToRE v3): find datasets by place "
     "and theme, read metadata and citations, render WMS maps and preview WFS features."
 )
-USER_AGENT = f"rgis-mcp/{__version__} (+https://github.com/idss-mesa/rgis-mcp)"
-
-
-def user_agent(suffix: str | None = None) -> str:
-    """The User-Agent sent upstream; ``upstream.user_agent_suffix`` is appended (one line)."""
-    suffix = " ".join((suffix or "").split())
-    return f"{USER_AGENT} {suffix}" if suffix else USER_AGENT
-
-
 log = structlog.get_logger("rgis_mcp.server")
 
 
@@ -177,15 +169,13 @@ class RgisServer:
     ) -> None:
         self.config = config
         self.transport: Literal["stdio", "http"] = transport
-        #: The one upstream HTTP client; ``http_transport`` lets tests swap in a mock. M2
-        #: wraps it in the GSToRE client (allow-list per hop, rate limit, cache, breakers).
-        self.http = httpx.AsyncClient(
-            transport=http_transport,
-            follow_redirects=False,
-            headers={"User-Agent": user_agent(config.upstream.user_agent_suffix)},
-            timeout=httpx.Timeout(
-                config.upstream.search_timeout_s, connect=config.upstream.connect_timeout_s
-            ),
+        #: The one upstream client (allow-list per hop, shared rate limit, per-call budget,
+        #: cache, breakers); ``http_transport`` lets tests swap in a mock.
+        self.gstore = GstoreClient(
+            config.upstream,
+            config.cache,
+            disk_dir=config.effective_disk_cache(transport),
+            http_transport=http_transport,
         )
         #: Reported by ``/readyz``; ``degraded`` is set when startup checks fail.
         self.readiness: Literal["ready", "warming", "degraded"] = "ready"
@@ -277,7 +267,7 @@ class RgisServer:
         request_id: str | None = None,
     ) -> CallOutcome:
         """Run one tool call in-process (the adapter, tests and ``--check`` use this)."""
-        stats = UpstreamStats()
+        stats = UpstreamStats(max_requests=self.config.upstream.max_requests_per_call)
         started = time.monotonic()
         outcome: CallOutcome
         try:
@@ -474,7 +464,7 @@ class RgisServer:
 
     async def aclose(self) -> None:
         """Close the upstream HTTP client."""
-        await self.http.aclose()
+        await self.gstore.aclose()
 
 
 def create_server(

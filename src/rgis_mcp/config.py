@@ -95,6 +95,29 @@ class UpstreamConfig(_Section):
     max_response_bytes: int = Field(
         8 * 1024 * 1024, ge=1024, description="Largest upstream body read into memory."
     )
+    max_attempts: int = Field(
+        2,
+        ge=1,
+        le=4,
+        description="Tries per metadata request (search, folders, gazetteer, records, metadata) "
+        "for network errors, 429 and 502-504; maps, features and HEADs are tried once.",
+    )
+    backoff_base_s: float = Field(1.0, ge=0, le=30, description="First retry delay (doubles).")
+    max_wait_s: float = Field(
+        30.0,
+        gt=0,
+        le=300,
+        description="Longest a call waits for the rate limiter before failing rate_limited.",
+    )
+    max_redirects: int = Field(
+        2, ge=0, le=5, description="Redirect hops followed; each is allow-list checked."
+    )
+    breaker_failures: int = Field(
+        3, ge=1, le=20, description="Consecutive failures that open a family's circuit breaker."
+    )
+    breaker_cooldown_s: float = Field(
+        120.0, gt=0, le=3600, description="How long an open breaker refuses requests."
+    )
 
     @field_validator("base_url", mode="after")
     @classmethod

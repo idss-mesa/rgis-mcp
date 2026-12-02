@@ -1,0 +1,212 @@
+[
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/00000000-0000-4000-8000-000000000000/services.json",
+  "status": 404,
+  "contentType": "text/plain",
+  "transform": "sanitized (DESIGN.md D11)",
+  "file": "records/services_json_404_4615759e.txt"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/1019ba94-2978-4978-b584-668cde3f5f0d/attributes.json",
+  "status": 404,
+  "contentType": "text/plain",
+  "transform": "sanitized (DESIGN.md D11)",
+  "file": "records/attributes_json_404_e443ebb1.txt"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/1019ba94-2978-4978-b584-668cde3f5f0d/services.json",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "records/services_json_200_f234de4b.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/1019ba94-2978-4978-b584-668cde3f5f0d/services/ogc/wms?BBOX=-108.5%2C33.9%2C-108.4%2C34.0&FORMAT=image%2Fpng&HEIGHT=64&LAYERS=ortho_1-1_hm_s_nm003_2024_1&REQUEST=GetMap&SERVICE=WMS&SRS=EPSG%3A4326&STYLES=&VERSION=1.1.1&WIDTH=64",
+  "status": 200,
+  "contentType": "image/png",
+  "file": "wms/wms_GetMap_200_fb564f8a.png"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/1019ba94-2978-4978-b584-668cde3f5f0d/services/ogc/wms?REQUEST=GetCapabilities&SERVICE=WMS&VERSION=1.1.1",
+  "status": 200,
+  "contentType": "application/xml",
+  "file": "wms/wms_GetCapabilities_200_e4b93bc6.xml"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/attributes.json",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "records/attributes_json_200_234dc9b3.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/metadata/FGDC-STD-001-1998.xml",
+  "status": 200,
+  "contentType": "application/xml",
+  "file": "metadata/FGDC_STD_001_1998_xml_200_e7bb52a4.xml"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services.json",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "records/services_json_200_a1d650fa.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services/ogc/wfs?BBOX=-106.70%2C35.05%2C-106.60%2C35.12&MAXFEATURES=2&REQUEST=GetFeature&SERVICE=WFS&TYPENAME=NM911_Address_202611&VERSION=1.0.0",
+  "status": 200,
+  "contentType": "application/xml",
+  "file": "wfs/wfs_GetFeature_200_1beb9df0.xml"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services/ogc/wfs?COUNT=1&REQUEST=GetFeature&SERVICE=WFS&TYPENAMES=NM911_Address_202611&VERSION=2.0.0",
+  "status": 200,
+  "contentType": "application/xml",
+  "file": "wfs/wfs_GetFeature_200_f3b7dec4.xml"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services/ogc/wfs?REQUEST=DescribeFeatureType&SERVICE=WFS&TYPENAME=NM911_Address_202611&VERSION=1.0.0",
+  "status": 200,
+  "contentType": "application/xml",
+  "file": "wfs/wfs_DescribeFeatureType_200_814a35e7.xml"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services/ogc/wfs?REQUEST=GetCapabilities&SERVICE=WFS&VERSION=1.0.0",
+  "status": 200,
+  "contentType": "application/xml",
+  "file": "wfs/wfs_GetCapabilities_200_83f81e4f.xml"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/folders.json",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "folders/folders_json_200_2f0b90ae.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/categories.json",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/categories_json_200_6a602e79.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?box=-106.70%2C35.05%2C-106.60%2C35.12&limit=2&taxonomy=geoimage&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_907ea8f4.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?box=-106.70%2C35.05%2C-106.60%2C35.12&limit=5&title=New+Mexico+Address+Points&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_ea23875b.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?dir=desc&limit=2&sort=lastupdate&taxonomy=geoimage&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_3d3ec860.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?folders=d2b7bf1e-d466-11e7-8325-cf521938ae66&limit=1&taxonomy=vector&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_32de629e.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?limit=1&taxonomy=vector&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_e2a1a69e.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?limit=1&uuid=500d30ed-17c4-4350-aedb-0228f48a9f0d&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_b7584dd2.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?limit=2&query=lidar&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_b046b2a9.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?limit=2&start_time=20260101&taxonomy=vector&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_fa27bcd2.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?limit=2&taxonomy=file&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_5eb06f74.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?limit=2&title=AIANNH&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_6b7549e0.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?limit=3&title=County+Boundaries&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_1171f03b.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?limit=5&offset=5&taxonomy=vector&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_c36d0cf0.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?limit=5&taxonomy=vector&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_700fc066.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/nm_counties.json?limit=5&query=Do%C3%B1a",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "gazetteer/nm_counties_json_200_6e27d9c9.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/nm_counties.json?limit=5&query=Dona",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "gazetteer/nm_counties_json_200_c0eab467.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/nm_counties.json?limit=5&query=bernalillo",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "gazetteer/nm_counties_json_200_a63086d4.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/nm_gnis.json?limit=3&query=Espanola",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "gazetteer/nm_gnis_json_200_8e5692de.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/nm_places.json?limit=1&query=x",
+  "status": 520,
+  "contentType": "text/plain",
+  "transform": "sanitized (DESIGN.md D11)",
+  "file": "gazetteer/nm_places_json_520_b082f1b3.txt"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/search/nm_quads.json?limit=3&query=albuquerque",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "gazetteer/nm_quads_json_200_907faa7e.json"
+ },
+ {
+  "key": "HEAD gstore.unm.edu/apps/rgis/datasets/1019ba94-2978-4978-b584-668cde3f5f0d/ortho_1-1_hm_s_nm003_2024_1.original.sid",
+  "status": 200,
+  "contentType": "application/x-zip-compressed",
+  "headers": {
+   "content-length": "23714807719",
+   "last-modified": "Wed, 02 Apr 2025 17:28:54 GMT"
+  }
+ }
+]

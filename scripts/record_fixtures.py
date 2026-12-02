@@ -1,0 +1,509 @@
+#!/usr/bin/env python3
+"""Maintainer tool for the hermetic GSToRE fixtures in ``tests/fixtures/``.
+
+    uv run python scripts/record_fixtures.py check          # CI: the rules below
+    uv run python scripts/record_fixtures.py list           # print the scenarios (no network)
+    uv run python scripts/record_fixtures.py record         # LIVE: re-record everything
+    uv run python scripts/record_fixtures.py record --add   # LIVE: only scenarios not recorded
+    uv run python scripts/record_fixtures.py promote        # retry promoting tests/fixtures/_raw
+
+``record`` sends a fixed list of small GET requests (and one HEAD) to EDAC GSToRE
+(:data:`SCENARIOS`, about 35 requests), each checked against the allow-list with
+:func:`rgis_mcp.gstore.endpoints.check_url` and paced at one request per second
+(DESIGN.md D9). No download body is ever fetched (D4). Run it sparingly.
+
+Before anything is written, each response is transformed:
+
+* error bodies (HTTP 4xx/5xx) pass through :func:`rgis_mcp.sanitize.sanitize`, which
+  strips HTML and every upstream internal (DESIGN.md D11);
+* JSON is re-serialized compactly, and search-hit ``description`` text is cut to
+  :data:`DESC_CHARS` characters;
+* binary bodies (WMS PNGs) are stored as they came.
+
+Recordings land in ``tests/fixtures/_raw/`` (gitignored) and replace the committed set
+only if ``check`` passes on them.
+
+Rules checked: every manifest file present and referenced; no file without a manifest
+entry; each fixture <= 64 KiB and all <= 1 MiB; every key an allow-listed GET or HEAD;
+**no upstream leak** in any fixture (internal addresses, Elasticsearch exception names,
+server paths, the markers in ``sanitize.LEAK_MARKERS``).
+
+Adapted from ``idss-mesa/ameriflux-mcp`` ``scripts/record_fixtures.py`` (MIT; see NOTICE).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import re
+import shutil
+import sys
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "src"))
+
+from rgis_mcp.gstore import endpoints as ep  # noqa: E402
+from rgis_mcp.gstore.client import user_agent  # noqa: E402
+from rgis_mcp.sanitize import LEAK_MARKERS, sanitize  # noqa: E402
+from tests.fixture_router import (  # noqa: E402
+    BASE,
+    IMAGE_LAYER,
+    IMAGE_UUID,
+    MISSING_UUID,
+    VECTOR_TYPENAME,
+    VECTOR_UUID,
+    canonical_key,
+    load_manifest,
+)
+
+FIXTURES = ROOT / "tests" / "fixtures"
+RAW = FIXTURES / "_raw"
+MAX_FIXTURE_BYTES = 64 * 1024
+MAX_TOTAL_BYTES = 1024 * 1024
+MAX_REQUESTS = 40
+PACE_S = 1.0
+DESC_CHARS = 400
+#: Root of the theme tree (RESEARCH.md E9).
+ROOT_FOLDER = "d2b7bf1e-d466-11e7-8325-cf521938ae66"
+#: A small box inside Albuquerque (WGS84), used to pin the box-inside semantics (E6).
+ABQ_BOX = "-106.70,35.05,-106.60,35.12"
+#: A box inside the sample NAIP tile.
+NAIP_BOX = "-108.5,33.9,-108.4,34.0"
+
+#: Patterns that must never appear in a committed fixture (DESIGN.md D11).
+LEAK_PATTERNS: tuple[re.Pattern[str], ...] = (
+    *(re.compile(re.escape(m)) for m in LEAK_MARKERS),
+    re.compile(r"129\.24\.\d{1,3}\.\d{1,3}"),
+    re.compile(r"inet\["),
+    re.compile(
+        r"[A-Za-z]{0,60}(?:Transport|SearchParse|SearchPhaseExecution|QueryParsing)Exception"
+    ),
+    re.compile(r"org\.elasticsearch"),
+    re.compile(r"Parse Failure|all shards failed|search/phase/"),
+    re.compile(r"\[[A-Za-z0-9_-]{22}\]\["),  # an Elasticsearch node id before an index
+)
+
+Scenario = tuple[str, ep.Route, dict[str, str], dict[str, str]]
+
+
+def _wms(**kw: str) -> dict[str, str]:
+    return {"SERVICE": "WMS", "VERSION": "1.1.1", **kw}
+
+
+def _wfs(version: str = "1.0.0", **kw: str) -> dict[str, str]:
+    return {"SERVICE": "WFS", "VERSION": version, **kw}
+
+
+#: (method, route, route parts, query) of every recorded request. Some are recorded on
+#: purpose to pin GSToRE's failure modes (RESEARCH.md section 2).
+SCENARIOS: list[Scenario] = [
+    # search (version=3 is the route's fixed parameter, D3)
+    ("GET", ep.SEARCH_DATASETS, {}, {"taxonomy": "vector", "limit": "1"}),
+    ("GET", ep.SEARCH_DATASETS, {}, {"taxonomy": "vector", "limit": "5"}),
+    ("GET", ep.SEARCH_DATASETS, {}, {"taxonomy": "vector", "limit": "5", "offset": "5"}),
+    (
+        "GET",
+        ep.SEARCH_DATASETS,
+        {},
+        {"taxonomy": "geoimage", "limit": "2", "sort": "lastupdate", "dir": "desc"},
+    ),
+    ("GET", ep.SEARCH_DATASETS, {}, {"taxonomy": "file", "limit": "2"}),
+    ("GET", ep.SEARCH_DATASETS, {}, {"title": "County Boundaries", "limit": "3"}),
+    ("GET", ep.SEARCH_DATASETS, {}, {"title": "AIANNH", "limit": "2"}),  # duplicates (E8)
+    ("GET", ep.SEARCH_DATASETS, {}, {"uuid": VECTOR_UUID, "limit": "1"}),
+    ("GET", ep.SEARCH_DATASETS, {}, {"query": "lidar", "limit": "2"}),
+    ("GET", ep.SEARCH_DATASETS, {}, {"box": ABQ_BOX, "taxonomy": "geoimage", "limit": "2"}),
+    (
+        "GET",
+        ep.SEARCH_DATASETS,
+        {},
+        {"title": "New Mexico Address Points", "box": ABQ_BOX, "limit": "5"},
+    ),  # 0 hits: box means "inside" (E6)
+    ("GET", ep.SEARCH_DATASETS, {}, {"taxonomy": "vector", "start_time": "20260101", "limit": "2"}),
+    ("GET", ep.SEARCH_DATASETS, {}, {"folders": ROOT_FOLDER, "taxonomy": "vector", "limit": "1"}),
+    # An unknown gazetteer name: HTTP 520 with leaked internals (E11, E20), sanitized below.
+    # (The projected-epsg search of E19 answered 200 on 2026-12-02, so it no longer pins a 520.)
+    ("GET", ep.GAZETTEER, {"name": "nm_places"}, {"query": "x", "limit": "1"}),
+    # folders and categories
+    ("GET", ep.FOLDERS, {}, {}),
+    ("GET", ep.CATEGORIES, {}, {}),
+    # gazetteers (E11)
+    ("GET", ep.GAZETTEER, {"name": "nm_counties"}, {"query": "bernalillo", "limit": "5"}),
+    ("GET", ep.GAZETTEER, {"name": "nm_counties"}, {"query": "Dona", "limit": "5"}),
+    ("GET", ep.GAZETTEER, {"name": "nm_counties"}, {"query": "Doña", "limit": "5"}),
+    ("GET", ep.GAZETTEER, {"name": "nm_quads"}, {"query": "albuquerque", "limit": "3"}),
+    ("GET", ep.GAZETTEER, {"name": "nm_gnis"}, {"query": "Espanola", "limit": "3"}),
+    # records (E12)
+    ("GET", ep.SERVICES, {"uuid": VECTOR_UUID}, {}),
+    ("GET", ep.SERVICES, {"uuid": IMAGE_UUID}, {}),
+    ("GET", ep.SERVICES, {"uuid": MISSING_UUID}, {}),  # HTML 404
+    ("GET", ep.ATTRIBUTES, {"uuid": VECTOR_UUID}, {}),
+    ("GET", ep.ATTRIBUTES, {"uuid": IMAGE_UUID}, {}),  # HTML 404 for imagery
+    # metadata (E13): FGDC (the ISO document is 76 KB)
+    ("GET", ep.METADATA, {"uuid": VECTOR_UUID, "standard": "FGDC-STD-001-1998", "fmt": "xml"}, {}),
+    # WMS (E14)
+    ("GET", ep.WMS, {"uuid": IMAGE_UUID}, _wms(REQUEST="GetCapabilities")),
+    (
+        "GET",
+        ep.WMS,
+        {"uuid": IMAGE_UUID},
+        _wms(
+            REQUEST="GetMap",
+            LAYERS=IMAGE_LAYER,
+            STYLES="",
+            SRS="EPSG:4326",
+            BBOX=NAIP_BOX,
+            WIDTH="64",
+            HEIGHT="64",
+            FORMAT="image/png",
+        ),
+    ),
+    # WFS (E16)
+    ("GET", ep.WFS, {"uuid": VECTOR_UUID}, _wfs(REQUEST="GetCapabilities")),
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": VECTOR_UUID},
+        _wfs(REQUEST="DescribeFeatureType", TYPENAME=VECTOR_TYPENAME),
+    ),
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": VECTOR_UUID},
+        _wfs(REQUEST="GetFeature", TYPENAME=VECTOR_TYPENAME, MAXFEATURES="2", BBOX=ABQ_BOX),
+    ),
+    # HTTP 200 ExceptionReport (E15)
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": VECTOR_UUID},
+        _wfs("2.0.0", REQUEST="GetFeature", TYPENAMES=VECTOR_TYPENAME, COUNT="1"),
+    ),
+]
+
+EXTENSIONS = {
+    "application/json": "json",
+    "text/html": "html",
+    "text/plain": "txt",
+    "text/xml": "xml",
+    "application/xml": "xml",
+    "application/vnd.ogc.wms_xml": "xml",
+    "application/vnd.ogc.se_xml": "xml",
+    "image/png": "png",
+}
+BINARY = frozenset({"image/png"})
+HEAD_HEADERS = ("content-length", "last-modified")
+
+
+# ---------------------------------------------------------------------- scenarios
+
+
+def scenario_url(route: ep.Route, parts: dict[str, str]) -> str:
+    return BASE + route.path(**parts)
+
+
+def scenario_request(scenario: Scenario) -> httpx.Request:
+    method, route, parts, query = scenario
+    params = [*route.fixed_params, *query.items()]
+    return httpx.Request(method, scenario_url(route, parts), params=params)
+
+
+def scenario_keys() -> Iterator[str]:
+    for scenario in SCENARIOS:
+        request = scenario_request(scenario)
+        yield canonical_key(request.method, request.url)
+
+
+# ---------------------------------------------------------------------- transforms
+
+
+def leaks(text: str) -> list[str]:
+    return [p.pattern for p in LEAK_PATTERNS if p.search(text)]
+
+
+def _cut_descriptions(payload: Any) -> bool:
+    cut = False
+    rows = payload.get("results") if isinstance(payload, dict) else None
+    for row in rows if isinstance(rows, list) else []:
+        desc = row.get("description") if isinstance(row, dict) else None
+        if isinstance(desc, str) and len(desc) > DESC_CHARS:
+            row["description"] = desc[:DESC_CHARS].rstrip() + "…"
+            cut = True
+    return cut
+
+
+def transform(status: int, content_type: str | None, body: bytes) -> tuple[bytes, str | None]:
+    """Make one response safe and small; returns (body, description of what changed)."""
+    if content_type in BINARY:
+        return body, None
+    text = body.decode("utf-8", "replace")
+    if status >= 400:
+        return sanitize(text).encode("utf-8"), "sanitized (DESIGN.md D11)"
+    if content_type == "application/json":
+        try:
+            payload = json.loads(text)
+        except ValueError:
+            return body, None  # stored as it came (pins non-JSON answers)
+        note = (
+            f"descriptions cut to {DESC_CHARS} characters" if _cut_descriptions(payload) else None
+        )
+        return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode(), note
+    return body, None
+
+
+# ---------------------------------------------------------------------- check
+
+
+def _allowed(key: str) -> bool:
+    method, _, rest = key.partition(" ")
+    if method not in ("GET", "HEAD"):
+        return False
+    try:
+        ep.check_url(method, "https://" + rest)
+    except ep.EndpointRefused:
+        return False
+    return True
+
+
+def check(directory: Path = FIXTURES) -> list[str]:
+    problems: list[str] = []
+    manifest_path = directory / "manifest.json"
+    if not manifest_path.exists():
+        return [f"{manifest_path.name}: missing"]
+    entries = json.loads(manifest_path.read_text(encoding="utf-8"))
+    referenced: set[str] = set()
+    for entry in entries:
+        if not _allowed(entry["key"]):
+            problems.append(f"manifest: not an allow-listed GET/HEAD: {entry['key'][:90]}")
+        if entry.get("file"):
+            referenced.add(entry["file"])
+            if not (directory / entry["file"]).exists():
+                problems.append(f"manifest: {entry['file']} is missing")
+    manifest_text = manifest_path.read_text(encoding="utf-8")
+    for pattern in leaks(manifest_text):
+        problems.append(f"manifest.json: upstream leak /{pattern}/")
+    total = 0
+    for path in sorted(p for p in directory.rglob("*") if p.is_file()):
+        rel = path.relative_to(directory)
+        if "_raw" in rel.parts and directory == FIXTURES:
+            continue
+        size = path.stat().st_size
+        total += size
+        name = str(rel)
+        if size > MAX_FIXTURE_BYTES:
+            problems.append(f"{name}: {size} bytes > {MAX_FIXTURE_BYTES}")
+        if path.suffix != ".png":
+            for pattern in leaks(path.read_text(encoding="utf-8", errors="replace")):
+                problems.append(f"{name}: upstream leak /{pattern}/")
+        if path.name != "manifest.json" and name not in referenced:
+            problems.append(f"{name}: not referenced by the manifest")
+    if total > MAX_TOTAL_BYTES:
+        problems.append(f"fixtures total {total} bytes > {MAX_TOTAL_BYTES}")
+    return problems
+
+
+# ---------------------------------------------------------------------- recording
+
+
+def _folder(path: str) -> str:
+    rel = path.split("/apps/rgis/", 1)[-1]
+    if rel.startswith("search/nm_"):
+        return "gazetteer"
+    if rel.startswith("search/"):
+        return "search"
+    if rel.startswith("folders"):
+        return "folders"
+    if "/services/ogc/" in rel:
+        return rel.rsplit("/", 1)[-1]
+    if "/metadata/" in rel:
+        return "metadata"
+    if rel.endswith(("services.json", "attributes.json")):
+        return "records"
+    return "downloads"
+
+
+def fixture_name(key: str, status: int, content_type: str | None) -> str:
+    """``<family>/<readable slug>_<status>_<hash>.<ext>``."""
+    rest = key.split(" ", 1)[1]
+    path, _, query = rest.partition("?")
+    tail = path.rsplit("/", 1)[-1]
+    operation = re.search(r"(?i)(?:^|&)request=([A-Za-z]+)", query)
+    label = f"{tail}_{operation.group(1) if operation else ''}"
+    slug = re.sub(r"[^A-Za-z0-9]+", "_", label).strip("_")[-50:]
+    digest = hashlib.sha1(key.encode(), usedforsecurity=False).hexdigest()[:8]
+    ext = EXTENSIONS.get(content_type or "", "txt")
+    return f"{_folder(path)}/{slug or 'root'}_{status}_{digest}.{ext}"
+
+
+def _find_download(payload: Any, uuid: str) -> str | None:
+    """A download URL of ``uuid`` from a services.json body (never fetched, only HEAD)."""
+    stack = [payload]
+    prefix = f"{BASE}datasets/{uuid}/"
+    while stack:
+        item = stack.pop()
+        if isinstance(item, dict):
+            stack.extend(item.values())
+        elif isinstance(item, list):
+            stack.extend(item)
+        elif isinstance(item, str) and item.startswith(prefix) and ".original." in item:
+            return item
+    return None
+
+
+async def _record(out: Path, skip: frozenset[str] = frozenset()) -> dict[str, dict[str, Any]]:
+    entries: dict[str, dict[str, Any]] = {}
+    sent = 0
+    async with httpx.AsyncClient(
+        headers={"User-Agent": user_agent("fixture-recorder")},
+        timeout=httpx.Timeout(60.0, connect=15.0),
+        follow_redirects=False,
+    ) as client:
+        queue: list[httpx.Request] = [scenario_request(s) for s in SCENARIOS]
+        image_services_key = canonical_key(
+            "GET", httpx.URL(scenario_url(ep.SERVICES, {"uuid": IMAGE_UUID}))
+        )
+        while queue:
+            request = queue.pop(0)
+            key = canonical_key(request.method, request.url)
+            if key in skip:
+                continue
+            ep.check_url(request.method, str(request.url))  # raises EndpointRefused
+            if sent >= MAX_REQUESTS:
+                raise SystemExit(f"request budget of {MAX_REQUESTS} exhausted")
+            sent += 1
+            response = await client.send(request)
+            await asyncio.sleep(PACE_S)
+            content_type = (response.headers.get("content-type") or "").split(";")[0].strip()
+            entry: dict[str, Any] = {
+                "key": key,
+                "status": response.status_code,
+                "contentType": content_type or None,
+            }
+            if request.method == "HEAD":
+                entry["headers"] = {
+                    h: response.headers[h] for h in HEAD_HEADERS if h in response.headers
+                }
+            body, note = transform(response.status_code, content_type or None, response.content)
+            if note:
+                entry["transform"] = note
+            if body:
+                name = fixture_name(key, response.status_code, content_type or None)
+                target = out / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(body)
+                entry["file"] = name
+            entries[key] = entry
+            print(f"  {response.status_code} {key[:140]}")
+            if key == image_services_key and response.status_code == 200:
+                link = _find_download(response.json(), IMAGE_UUID)
+                if link:
+                    queue.append(httpx.Request("HEAD", link))
+                else:
+                    print("  (no original download link found; HEAD scenario skipped)")
+    return entries
+
+
+def _write_manifest(directory: Path, entries: dict[str, dict[str, Any]]) -> None:
+    (directory / "manifest.json").write_text(
+        json.dumps([entries[k] for k in sorted(entries)], indent=1, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+
+
+def _promote(entries: dict[str, dict[str, Any]], *, merge: bool) -> int:
+    staged = FIXTURES.parent / "_staged_fixtures"
+    if staged.exists():
+        shutil.rmtree(staged)
+    if merge:
+        shutil.copytree(FIXTURES, staged, ignore=shutil.ignore_patterns("_raw"))
+        entries = {**load_manifest(), **entries}
+    else:
+        staged.mkdir()
+    for child in RAW.rglob("*"):
+        if child.is_file():
+            target = staged / child.relative_to(RAW)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(child, target)
+    _write_manifest(staged, entries)
+    problems = check(staged)
+    if problems:
+        for problem in problems:
+            print("FIXTURE:", problem)
+        print(f"{len(problems)} problem(s); recordings left in {RAW} and NOT promoted")
+        shutil.rmtree(staged)
+        return 1
+    if FIXTURES.exists():
+        shutil.rmtree(FIXTURES)
+    shutil.move(str(staged), FIXTURES)
+    print(f"promoted {len(entries)} recordings to {FIXTURES}")
+    return 0
+
+
+def record(add: bool) -> int:
+    skip = frozenset(load_manifest()) if add else frozenset()
+    if RAW.exists():
+        shutil.rmtree(RAW)
+    RAW.mkdir(parents=True)
+    print(f"recording (GET/HEAD only, {PACE_S:.0f} request/s):")
+    entries = asyncio.run(_record(RAW, skip))
+    _write_manifest(RAW, entries)  # kept, so a failed promotion can be retried offline
+    if not entries:
+        shutil.rmtree(RAW)
+        print("nothing to record")
+        return 0
+    code = _promote(entries, merge=add)
+    if code == 0 and RAW.exists():
+        shutil.rmtree(RAW)
+    return code
+
+
+def promote(add: bool) -> int:
+    """Promote ``tests/fixtures/_raw`` again (after fixing a check failure), no network."""
+    raw_manifest = RAW / "manifest.json"
+    if not raw_manifest.exists():
+        print(f"{raw_manifest} is missing; record first")
+        return 1
+    entries = load_manifest(raw_manifest)
+    code = _promote(entries, merge=add)
+    if code == 0 and RAW.exists():
+        shutil.rmtree(RAW)
+    return code
+
+
+def list_scenarios() -> int:
+    for key in scenario_keys():
+        print(key)
+    return 0
+
+
+COMMANDS: dict[str, Callable[[list[str]], int]] = {
+    "check": lambda _a: _report(check()),
+    "list": lambda _a: list_scenarios(),
+    "record": lambda a: record("--add" in a),
+    "promote": lambda a: promote("--add" in a),
+}
+
+
+def _report(problems: list[str]) -> int:
+    for problem in problems:
+        print("FIXTURE:", problem)
+    print(f"{len(problems)} problem(s)")
+    return 1 if problems else 0
+
+
+def main(argv: list[str]) -> int:
+    if not argv or argv[0] in ("-h", "--help") or argv[0] not in COMMANDS:
+        print(__doc__)
+        return 0 if not argv or argv[0] in ("-h", "--help") else 2
+    return COMMANDS[argv[0]](argv[1:])
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

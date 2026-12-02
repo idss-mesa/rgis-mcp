@@ -228,3 +228,4 @@ probe.json
 
 # Zensical build output
 site/
+tests/_staged_fixtures/

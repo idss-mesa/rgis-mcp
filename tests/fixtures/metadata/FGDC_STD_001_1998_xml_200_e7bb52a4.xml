@@ -1,0 +1,997 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:noNamespaceSchemaLocation="http://www.fgdc.gov/metadata/fgdc-std-001-1998.xsd">
+   <idinfo>
+      <citation>
+         <citeinfo>
+            <origin>New Mexico 911 (NM911) Program</origin>
+            <pubdate>20261201</pubdate>
+            <title>New Mexico Address Points - November 2026</title>
+            <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services/ogc/wms?SERVICE=wms&amp;REQUEST=GetCapabilities&amp;VERSION=1.1.1</onlink>
+            <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services/ogc/wfs?SERVICE=wfs&amp;REQUEST=GetCapabilities&amp;VERSION=1.0.0</onlink>
+            <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.shp</onlink>
+            <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.original.zip</onlink>
+            <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.gml</onlink>
+            <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.kml</onlink>
+            <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.geojson</onlink>
+            <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.json</onlink>
+            <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.csv</onlink>
+            <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.xls</onlink>
+            <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/metadata/FGDC-STD-001-1998.xml</onlink>
+            <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/metadata/FGDC-STD-001-1998.html</onlink>
+            <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/metadata/ISO-19115:2003.xml</onlink>
+            <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/metadata/ISO-19115:2003.html</onlink>
+         </citeinfo>
+      </citation>
+      <descript>
+         <abstract>New Mexico Address Point data are an aggregated resource for address points across the state. These data are contributed by local governments for NM911 Program purposes.</abstract>
+         <purpose>New Mexico Address Point dataset was developed and maintained by the New Mexico 911 (NM911) Program to provide an accurate spatial reference for New Mexico E-911 telecommunicators.</purpose>
+      </descript>
+      <timeperd>
+         <timeinfo>
+            <sngdate>
+               <caldate>20261130</caldate>
+            </sngdate>
+         </timeinfo>
+         <current>publication date</current>
+      </timeperd>
+      <status>
+         <progress>In work</progress>
+         <update>Monthly</update>
+      </status>
+      <spdom>
+         <bounding>
+            <westbc>-109.030163026</westbc>
+            <eastbc>-102.916261971</eastbc>
+            <northbc>37.04553017</northbc>
+            <southbc>31.32025933</southbc>
+         </bounding>
+      </spdom>
+      <keywords>
+         <theme>
+            <themekt>ISO 19115 Topic Categories</themekt>
+            <themekey>structure</themekey>
+         </theme>
+         <theme>
+            <themekt>None</themekt>
+            <themekey>E911</themekey>
+            <themekey>structures</themekey>
+            <themekey>buildings</themekey>
+            <themekey>Address Points</themekey>
+         </theme>
+         <place>
+            <placekt>Spatial Reference System Identifiers</placekt>
+            <placekey>EPSG:26913</placekey>
+         </place>
+         <place>
+            <placekt>None</placekt>
+            <placekey>New Mexico</placekey>
+            <placekey>United States</placekey>
+         </place>
+      </keywords>
+      <accconst>None</accconst>
+      <useconst>None</useconst>
+      <ptcontac>
+         <cntinfo>
+            <cntorgp>
+               <cntorg>New Mexico Department of Finance and Administration</cntorg>
+            </cntorgp>
+            <cntaddr>
+               <addrtype>Mailing address</addrtype>
+               <address>407 Galisteo Street</address>
+               <city>Santa Fe</city>
+               <state>NM</state>
+               <postal>87501</postal>
+               <country>United States</country>
+            </cntaddr>
+            <cntvoice>505-500-5587</cntvoice>
+            <cntemail>Tyler.Fossett@dfa.nm.gov</cntemail>
+         </cntinfo>
+      </ptcontac>
+      <browse>
+         <browsen>NM911_Address_202611.zip</browsen>
+         <browsed>New Mexico Address Points</browsed>
+         <browset>application/zip</browset>
+      </browse>
+      <native>Esri ArcGIS 10.8.1.14362</native>
+   </idinfo>
+   <dataqual>
+      <attracc>
+         <attraccr>The attribute fields used in the data are created as part of the New Mexico 911 Program GIS Data Model, based on the National Emergency Number Association (NENA) GIS Standards. The attribute values are maintained by the local government entities, who provides the data to the NM911 Program.</attraccr>
+      </attracc>
+      <logic>Unknown</logic>
+      <complete>Incomplete</complete>
+      <posacc>
+         <horizpa>
+            <horizpar>Unknown</horizpar>
+         </horizpa>
+      </posacc>
+      <lineage>
+         <srcinfo>
+            <srccite>
+               <citeinfo>
+                  <origin>New Mexico 911 (NM911) Program</origin>
+                  <pubdate>20261201</pubdate>
+                  <title>New Mexico Address Points - November 2026</title>
+                  <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services/ogc/wms?SERVICE=wms&amp;REQUEST=GetCapabilities&amp;VERSION=1.1.1</onlink>
+                  <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services/ogc/wfs?SERVICE=wfs&amp;REQUEST=GetCapabilities&amp;VERSION=1.0.0</onlink>
+                  <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.shp</onlink>
+                  <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.original.zip</onlink>
+                  <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.gml</onlink>
+                  <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.kml</onlink>
+                  <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.geojson</onlink>
+                  <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.json</onlink>
+                  <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.csv</onlink>
+                  <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.xls</onlink>
+                  <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/metadata/FGDC-STD-001-1998.xml</onlink>
+                  <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/metadata/FGDC-STD-001-1998.html</onlink>
+                  <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/metadata/ISO-19115:2003.xml</onlink>
+                  <onlink>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/metadata/ISO-19115:2003.html</onlink>
+               </citeinfo>
+            </srccite>
+            <typesrc>online</typesrc>
+            <srctime>
+               <timeinfo>
+                  <sngdate>
+                     <caldate>202611</caldate>
+                  </sngdate>
+               </timeinfo>
+               <srccurr>publication date</srccurr>
+            </srctime>
+            <srccitea>NM Structures</srccitea>
+            <srccontr>The NM911 Program collects address point data from E-911/Rural Addressing at local government entities and compiles a statewide master dataset.</srccontr>
+         </srcinfo>
+         <procstep>
+            <procdesc>Address point data collected from the E-911/Rural Addressing at local government entities in New Mexico are aggregated using NM911 GIS Data Model to create a statewide master dataset.</procdesc>
+            <srcused>NM Structures</srcused>
+            <procdate>202611</procdate>
+         </procstep>
+      </lineage>
+   </dataqual>
+   <spdoinfo>
+      <indspref>New Mexico</indspref>
+      <direct>Vector</direct>
+      <ptvctinf>
+         <sdtsterm>
+            <sdtstype>Entity point</sdtstype>
+            <ptvctcnt>1066200</ptvctcnt>
+         </sdtsterm>
+      </ptvctinf>
+   </spdoinfo>
+   <eainfo>
+      <detailed>
+         <enttyp>
+            <enttypl>NM911 Address Points 202611</enttypl>
+            <enttypd>New Mexico Address Points</enttypd>
+            <enttypds>New Mexico Department of Finance and Administration (DFA)</enttypds>
+         </enttyp>
+         <attr>
+            <attrlabl>FID</attrlabl>
+            <attrdef>Internal feature number.</attrdef>
+            <attrdefs>Esri</attrdefs>
+            <attrdomv>
+               <udom>Sequential unique whole numbers that are automatically generated.</udom>
+            </attrdomv>
+         </attr>
+         <attr>
+            <attrlabl>Shape</attrlabl>
+            <attrdef>Feature geometry.</attrdef>
+            <attrdefs>Esri</attrdefs>
+            <attrdomv>
+               <udom>Coordinates defining the features.</udom>
+            </attrdomv>
+         </attr>
+         <attr>
+            <attrlabl>STRUCT_ID</attrlabl>
+            <attrdef>Structure/address point ID number</attrdef>
+            <attrdefs>New Mexico 911 (NM911) Program</attrdefs>
+            <attrdomv>
+               <udom>Structure/address point ID number</udom>
+            </attrdomv>
+         </attr>
+         <attr>
+            <attrlabl>ADD_NUMBER</attrlabl>
+            <attrdef>Street number address</attrdef>
+            <attrdefs>New Mexico 911 (NM911) Program</attrdefs>
+            <attrdomv>
+               <udom>Street number address</udom>
+            </attrdomv>
+         </attr>
+         <attr>
+            <attrlabl>ADD_SUFFIX</attrlabl>
+            <attrdef>Sub-address</attrdef>
+            <attrdefs>New Mexico 911 (NM911) Program</attrdefs>
+            <attrdomv>
+               <udom>Sub-address</udom>
+            </attrdomv>
+         </attr>
+         <attr>
+            <attrlabl>STR_DIR</attrlabl>
+            <attrdef>Street pre-directional</attrdef>
+            <attrdefs>New Mexico 911 (NM911) Program</attrdefs>
+            <attrdomv>
+               <udom>Street pre-directional</udom>
+            </attrdomv>
+         </attr>
+         <attr>
+            <attrlabl>STR_PRETYP</attrlabl>
+            <attrdef>Street PreType</attrdef>
+            <attrdefs>New Mexico 911 (NM911) Program</attrdefs>
+            <attrdomv>
+               <udom>Street Name</udom>
+            </attrdomv>
+         </attr>
+         <attr>
+            <attrlabl>STR_NAME</attrlabl>
+            <attrdef>Street Name</attrdef>
+            <attrdefs>New Mexico 911 (NM911) Program</attrdefs>
+            <attrdomv>
+               <udom>Street Name</udom>
+            </attrdomv>
+         </attr>
+         <attr>
+            <attrlabl>STR_SUFFIX</attrlabl>
+            <attrdef>Street suffix or type</attrdef>
+            <attrdefs>New Mexico 911 (NM911) Program</attrdefs>
+            <attrdomv>
+               <udom>Street suffix or type</udom>
+            </attrdomv>
+         </attr>
+         <attr>
+            <attrlabl>POST_DIR</attrlabl>
+            <attrdef>Street post-directional</attrdef>
+            <attrdefs>New Mexico 911 (NM911) Program</attrdefs>
+            <attrdomv>
+               <udom>Street post-directional</udom>
+            </attrdomv>
+         </attr>
+         <attr>
+            <attrlabl>STR_NAME_1</attrlabl>
+            <attrdef>Concatenation of STR_PRETYP, STR_NAME, STR_SUFFIX, POST_DIR to match ALI format</attrdef>
+            <attrdefs>New Mexico 911 (NM911) Program</attrdefs>
+            <attrdomv>
+               <udom>Concatenation of STR_PRETYP, STR_NAME, STR_SUFFIX, POST_DIR to match ALI format</udom>
+            </attrdomv>
+         </attr>
+         <attr>
+            <attrlabl>ROAD_LABEL</attrlabl>
+            <attrdef>Concatenation of STR_DIR, STR_PRETYP, STR_NAME, STR_SUFFIX, POST_DIR to create fullname field</attrdef>
+            <attrdefs>New Mexico 911 (NM911) Program</attrdefs>
+            <attrdomv>
+               <udom>Concatenation of STR_DIR, STR_PRETYP, STR_NAME, STR_SUFFIX, POST_DIR to create fullname field</udom>
+            </attrdomv>
+         </attr>
+         <attr>
+            <attrlabl>MSAG_COM</attrlabl>
+            <attrdef>Master Street Address Guide (MSAG) Community name of the street</attrdef>
+            <attrdefs>New Mexico 911 (NM911) Program</attrdefs>
+            <attrdomv>
+               <udom>Master Street Address Guide (MSAG) Community name of the street</udom>
+            </attrdomv>
+         </attr>
+         <attr>
+            <attrlabl>COMNAME</attrlabl>
+            <attrdef>Postal community name as identified on the street.</attrdef>
+            <attrdefs>New Mexico 911 (NM911) Program</attrdefs>
+            <attrdomv>
+               <udom>Postal Community Name</udom>
+            </attrdomv>
+         </attr>
+         <attr>
+            <attrlabl>STR_ALIAS</attrlabl>
+            <attrdef>Other street name as it appears in the MSAG database</attrdef>
+            <attrdefs>New Mexico 911 (NM911) Program</attrdefs>
+            <attrdomv>
+               <udom>Other street name as it appears in the MSAG database</udom>
+            </attrdomv>
+         </attr>
+         <attr>
+            <attrlabl>ESN</attrlabl>
+            <attrdef>Emergency Service Number (ESN)  as it appears in the MSAG and ALI databases</attrdef>
+            <attrdefs>New Mexico 911 (NM911) Program</attrdefs>
+            <attrdomv>
+               <udom>Emergency Service Number (ESN)  as it appears in the MSAG and ALI databases</udom>
+            </attrdomv>
+         </attr>
+         <attr>
+            <attrlabl>ZIPCODE</attrlabl>
+            <attrdef>Five digit Zip code for the address point</attrdef>
+            <attrdefs>New Mexico 911 (NM911) Program</attrdefs>
+            <attrdomv>
+               <udom>Five digit Zip code</udom>
+            </attrdomv>
+         </attr>
+         <attr>
+            <attrlabl>DPID</attrlabl>
+            <attrdef>Data Provider Identifier indicating the data source responsible for the data</attrdef>
+            <attrdefs>New Mexico 911 (NM911) Program</attrdefs>
+            <attrdomv>
+               <edom>
+                  <edomv>BE_CO</edomv>
+                  <edomvd>Bernalillo County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>BEKIR</edomv>
+                  <edomvd>Bernalillo County - Kirkland AFB</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>CA_CO</edomv>
+                  <edomvd>Catron County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>CH_CO</edomv>
+                  <edomvd>Chaves County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>CHROS</edomv>
+                  <edomvd>Chaves County - Roswell City</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>CI_CO</edomv>
+                  <edomvd>Cibola County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>CIGRM</edomv>
+                  <edomvd>Cibola County - City of Grants</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>CIMIL</edomv>
+                  <edomvd>Cibola County - Village of Milan</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>TRACO</edomv>
+                  <edomvd>Pueblo of Acoma</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>TRLAG</edomv>
+                  <edomvd>Pueblo of Laguna</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>CO_CO</edomv>
+                  <edomvd>Colfax County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>COANG</edomv>
+                  <edomvd>Colfax County - Village of Angel fire</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>CORAT</edomv>
+                  <edomvd>Colfax County - City of Raton</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>CU_CO</edomv>
+                  <edomvd>Curry County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>CUCLO</edomv>
+                  <edomvd>Curry County - City of Clovis</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>DB_CO</edomv>
+                  <edomvd>De Baca County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>DA_CO</edomv>
+                  <edomvd>Dona Ana County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>DALRU</edomv>
+                  <edomvd>Dona Ana County - City of Las Cruces</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>ED_CO</edomv>
+                  <edomvd>Eddy County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>EDART</edomv>
+                  <edomvd>Eddy County - City of Artesia</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>EDCAR</edomv>
+                  <edomvd>Eddy County - City of Carlsbad</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>GR_CO</edomv>
+                  <edomvd>Grant County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>GRBRD</edomv>
+                  <edomvd>Grant County - City of Bayard</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>GRSCL</edomv>
+                  <edomvd>Grant County - Village of Santa Clara</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>GRSIL</edomv>
+                  <edomvd>Grant County - City of Silver City</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>GU_CO</edomv>
+                  <edomvd>Guadalupe County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>HA_CO</edomv>
+                  <edomvd>Harding County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>HI_CO</edomv>
+                  <edomvd>Hidalgo County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>LE_CO</edomv>
+                  <edomvd>Lea County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>LEHOB</edomv>
+                  <edomvd>Lea County - City of Hobbs</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>LI_CO</edomv>
+                  <edomvd>Lincoln County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>LIRDN</edomv>
+                  <edomvd>Lincoln County - City of Ruidoso Downs</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>LIRUI</edomv>
+                  <edomvd>Lincoln County - Village of Ruidoso</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>LA_CO</edomv>
+                  <edomvd>Los Alamos County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>LU_CO</edomv>
+                  <edomvd>Luna County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>LUDEM</edomv>
+                  <edomvd>Luna County - City of Deming</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>LUVOC</edomv>
+                  <edomvd>Luna County - Village of Columbus</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>MCMDA</edomv>
+                  <edomvd>McKinley County Metropolitan Dispatch Authority</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>MO_CO</edomv>
+                  <edomvd>Mora County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>OT_CO</edomv>
+                  <edomvd>Otero County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>OTALA</edomv>
+                  <edomvd>Otero County - City of Alamogordo</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>TRMES</edomv>
+                  <edomvd>Mescalero Apache Tribe</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>QU_CO</edomv>
+                  <edomvd>Quay County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>QUTUC</edomv>
+                  <edomvd>Quay County - City of Tucumcari</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>RA_CO</edomv>
+                  <edomvd>Rio Arriba County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>RACHA</edomv>
+                  <edomvd>Rio Arriba County - Village of Chama</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>RAESP</edomv>
+                  <edomvd>Rio Arriba County - City of Espanola</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>RO_CO</edomv>
+                  <edomvd>Roosevelt County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>ROPOR</edomv>
+                  <edomvd>Roosevelt County - City of Portales</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>SJ_CO</edomv>
+                  <edomvd>San Juan County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>SJFAR</edomv>
+                  <edomvd>San Juan County - City of Farmington</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>SJAZT</edomv>
+                  <edomvd>San Juan County - City of Aztec</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>SJBLO</edomv>
+                  <edomvd>San Juan County - City of Bloomfield</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>SM_CO</edomv>
+                  <edomvd>San Miguel County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>SMLVG</edomv>
+                  <edomvd>San Miguel County - City of Las Vegas</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>SMPEC</edomv>
+                  <edomvd>San Miguel County - Village of Pecos</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>SA_CO</edomv>
+                  <edomvd>Sandoval County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>SABER</edomv>
+                  <edomvd>Sandoval County - Town of Bernalillo</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>SACOR</edomv>
+                  <edomvd>Sandoval County - Village of Corrales</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>SARIO</edomv>
+                  <edomvd>Sandoval County - City of Rio Rancho</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>SARRE</edomv>
+                  <edomvd>Sandoval County - Rio Rancho Estates</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>SF_CO</edomv>
+                  <edomvd>Santa Fe County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>SFSFC</edomv>
+                  <edomvd>Santa Fe County - City of Santa Fe</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>SI_CO</edomv>
+                  <edomvd>Sierra County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>SIELE</edomv>
+                  <edomvd>Sierra County - City of Elephant Butte</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>SITOC</edomv>
+                  <edomvd>Sierra County - City of Truth or Consequences</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>SO_CO</edomv>
+                  <edomvd>Socorro County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>SOSOC</edomv>
+                  <edomvd>Socorro County - City of Socorro</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>TA_CO</edomv>
+                  <edomvd>Taos County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>TARED</edomv>
+                  <edomvd>Taos County - Town of Red River</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>TASKI</edomv>
+                  <edomvd>Taos County - Village of Taos Ski Valley</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>TATOT</edomv>
+                  <edomvd>Taos County - Town of Taos</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>TO_CO</edomv>
+                  <edomvd>Torrance County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>UN_CO</edomv>
+                  <edomvd>Union County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>VA_CO</edomv>
+                  <edomvd>Valencia County</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>VALLN</edomv>
+                  <edomvd>Valencia County - City of Los Lunas</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>VABEL</edomv>
+                  <edomvd>Valencia County - City of Belen</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>VABOS</edomv>
+                  <edomvd>Valencia County - Village of Bosque Farms and Town of Peralta</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>TRISL</edomv>
+                  <edomvd>Valencia County - Isleta Pueblo</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>TRALA</edomv>
+                  <edomvd>Alamo Navajo Reservation</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>TRCOC</edomv>
+                  <edomvd>Pueblo of Cochiti</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>TRJIC</edomv>
+                  <edomvd>Jicarilla Apache Reservation</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>TROHK</edomv>
+                  <edomvd>Ohkay Owingeh Pueblo</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>TRSCL</edomv>
+                  <edomvd>Santa Clara Pueblo</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>TRSAN</edomv>
+                  <edomvd>Pueblo of Sandia</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>TRTAP</edomv>
+                  <edomvd>Pueblo of Taos</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>TRZIA</edomv>
+                  <edomvd>Pueblo of Zia</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>TRZUN</edomv>
+                  <edomvd>Pueblo of Zuni</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>NNTOR</edomv>
+                  <edomvd>Navajo Nation - Torreon/Star Lake Chapter</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+            </attrdomv>
+         </attr>
+         <attr>
+            <attrlabl>DATE_UPD</attrlabl>
+            <attrdef>The date that the feature was submitted to NM 911 contractor as a NEW or MODIFIED feature. This date is populated by NM 911 contractor during the data import and is only updated for features that are new or modified.</attrdef>
+            <attrdefs>New Mexico 911 (NM911) Program</attrdefs>
+            <attrdomv>
+               <udom>The date that the feature was submitted to NM911 contractor</udom>
+            </attrdomv>
+         </attr>
+         <attr>
+            <attrlabl>CI_EXCEPTION</attrlabl>
+            <attrdef>Exceptions in the address point data (ex: parity errors, address range issues, etc.)</attrdef>
+            <attrdefs>New Mexico 911 (NM911) Program</attrdefs>
+            <attrdomv>
+               <edom>
+                  <edomv>Y</edomv>
+                  <edomvd>Indicating Exception</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+               <edom>
+                  <edomv>N</edomv>
+                  <edomvd>No Expection</edomvd>
+                  <edomvds>New Mexico 911 (NM911) Program</edomvds>
+               </edom>
+            </attrdomv>
+         </attr>
+      </detailed>
+   </eainfo>
+   <distinfo>
+      <distrib>
+         <cntinfo>
+            <cntorgp>
+               <cntorg>Earth Data Analysis Center</cntorg>
+            </cntorgp>
+            <cntpos>Clearinghouse Manager</cntpos>
+            <cntaddr>
+               <addrtype>mailing and physical address</addrtype>
+               <address>MSC01 1110</address>
+               <address>1 University of New Mexico</address>
+               <city>Albuquerque</city>
+               <state>NM</state>
+               <postal>87131-0001</postal>
+               <country>USA</country>
+            </cntaddr>
+            <cntvoice>505-277-3622 ext. 230</cntvoice>
+            <cntfax>505-277-3614</cntfax>
+            <cntemail>clearinghouse@edac.unm.edu</cntemail>
+            <hours>0800 - 1700 MT, M-F -7 hours GMT</hours>
+         </cntinfo>
+      </distrib>
+      <resdesc>Downloadable Data</resdesc>
+      <distliab>The material on this site is made available as a public service. Maps and data are to be used for reference purposes only and the Earth Data Analysis Center (EDAC), Resource Geographic Information System (RGIS) and The University of New Mexico are not responsible for any inaccuracies herein contained. No responsibility is assumed for damages or other liabilities due to the accuracy, availability, use or misuse of the information herein provided. Unless otherwise indicated in the documentation (metadata) for individual data sets, information on this site is public domain and may be copied without permission; citation of the source is appreciated.</distliab>
+      <stdorder>
+         <digform>
+            <digtinfo>
+               <formname>ZIP</formname>
+               <transize>34</transize>
+            </digtinfo>
+            <digtopt>
+               <onlinopt>
+                  <computer>
+                     <networka>
+                        <networkr>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.original.zip</networkr>
+                     </networka>
+                  </computer>
+                  <accinstr>Download from Resource Geographic Information System (RGIS) at http://rgis.unm.edu.</accinstr>
+               </onlinopt>
+            </digtopt>
+         </digform>
+         <fees>None. The files are available to download from Resource Geographic Information System (RGIS) (http://rgis.unm.edu).</fees>
+         <ordering>Contact Earth Data Analysis Center at clearinghouse@edac.unm.edu</ordering>
+      </stdorder>
+      <stdorder>
+         <digform>
+            <digtinfo>
+               <formname>ESRI Shapefile (shp)</formname>
+               <transize>5</transize>
+            </digtinfo>
+            <digtopt>
+               <onlinopt>
+                  <computer>
+                     <networka>
+                        <networkr>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.shp</networkr>
+                     </networka>
+                  </computer>
+                  <accinstr>Download from Resource Geographic Information System (RGIS) at http://rgis.unm.edu.</accinstr>
+               </onlinopt>
+            </digtopt>
+         </digform>
+         <fees>None. The files are available to download from Resource Geographic Information System (RGIS) (http://rgis.unm.edu).</fees>
+         <ordering>Contact Earth Data Analysis Center at clearinghouse@edac.unm.edu</ordering>
+      </stdorder>
+      <stdorder>
+         <digform>
+            <digtinfo>
+               <formname>GML</formname>
+               <transize>5</transize>
+            </digtinfo>
+            <digtopt>
+               <onlinopt>
+                  <computer>
+                     <networka>
+                        <networkr>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.gml</networkr>
+                     </networka>
+                  </computer>
+                  <accinstr>Download from Resource Geographic Information System (RGIS) at http://rgis.unm.edu.</accinstr>
+               </onlinopt>
+            </digtopt>
+         </digform>
+         <fees>None. The files are available to download from Resource Geographic Information System (RGIS) (http://rgis.unm.edu).</fees>
+         <ordering>Contact Earth Data Analysis Center at clearinghouse@edac.unm.edu</ordering>
+      </stdorder>
+      <stdorder>
+         <digform>
+            <digtinfo>
+               <formname>KML</formname>
+               <transize>5</transize>
+            </digtinfo>
+            <digtopt>
+               <onlinopt>
+                  <computer>
+                     <networka>
+                        <networkr>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.kml</networkr>
+                     </networka>
+                  </computer>
+                  <accinstr>Download from Resource Geographic Information System (RGIS) at http://rgis.unm.edu.</accinstr>
+               </onlinopt>
+            </digtopt>
+         </digform>
+         <fees>None. The files are available to download from Resource Geographic Information System (RGIS) (http://rgis.unm.edu).</fees>
+         <ordering>Contact Earth Data Analysis Center at clearinghouse@edac.unm.edu</ordering>
+      </stdorder>
+      <stdorder>
+         <digform>
+            <digtinfo>
+               <formname>GeoJSON</formname>
+               <transize>5</transize>
+            </digtinfo>
+            <digtopt>
+               <onlinopt>
+                  <computer>
+                     <networka>
+                        <networkr>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.geojson</networkr>
+                     </networka>
+                  </computer>
+                  <accinstr>Download from Resource Geographic Information System (RGIS) at http://rgis.unm.edu.</accinstr>
+               </onlinopt>
+            </digtopt>
+         </digform>
+         <fees>None. The files are available to download from Resource Geographic Information System (RGIS) (http://rgis.unm.edu).</fees>
+         <ordering>Contact Earth Data Analysis Center at clearinghouse@edac.unm.edu</ordering>
+      </stdorder>
+      <stdorder>
+         <digform>
+            <digtinfo>
+               <formname>JSON</formname>
+               <transize>5</transize>
+            </digtinfo>
+            <digtopt>
+               <onlinopt>
+                  <computer>
+                     <networka>
+                        <networkr>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.json</networkr>
+                     </networka>
+                  </computer>
+                  <accinstr>Download from Resource Geographic Information System (RGIS) at http://rgis.unm.edu.</accinstr>
+               </onlinopt>
+            </digtopt>
+         </digform>
+         <fees>None. The files are available to download from Resource Geographic Information System (RGIS) (http://rgis.unm.edu).</fees>
+         <ordering>Contact Earth Data Analysis Center at clearinghouse@edac.unm.edu</ordering>
+      </stdorder>
+      <stdorder>
+         <digform>
+            <digtinfo>
+               <formname>Comma Separated Values (csv)</formname>
+               <transize>5</transize>
+            </digtinfo>
+            <digtopt>
+               <onlinopt>
+                  <computer>
+                     <networka>
+                        <networkr>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.csv</networkr>
+                     </networka>
+                  </computer>
+                  <accinstr>Download from Resource Geographic Information System (RGIS) at http://rgis.unm.edu.</accinstr>
+               </onlinopt>
+            </digtopt>
+         </digform>
+         <fees>None. The files are available to download from Resource Geographic Information System (RGIS) (http://rgis.unm.edu).</fees>
+         <ordering>Contact Earth Data Analysis Center at clearinghouse@edac.unm.edu</ordering>
+      </stdorder>
+      <stdorder>
+         <digform>
+            <digtinfo>
+               <formname>MS Excel format (xls)</formname>
+               <transize>5</transize>
+            </digtinfo>
+            <digtopt>
+               <onlinopt>
+                  <computer>
+                     <networka>
+                        <networkr>https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.xls</networkr>
+                     </networka>
+                  </computer>
+                  <accinstr>Download from Resource Geographic Information System (RGIS) at http://rgis.unm.edu.</accinstr>
+               </onlinopt>
+            </digtopt>
+         </digform>
+         <fees>None. The files are available to download from Resource Geographic Information System (RGIS) (http://rgis.unm.edu).</fees>
+         <ordering>Contact Earth Data Analysis Center at clearinghouse@edac.unm.edu</ordering>
+      </stdorder>
+      <custom>Contact Earth Data Analysis Center at clearinghouse@edac.unm.edu</custom>
+      <techpreq>Adequate computer capability is the only technical prerequisite for viewing data in digital form.</techpreq>
+   </distinfo>
+   <metainfo>
+      <metd>20261202</metd>
+      <metc>
+         <cntinfo>
+            <cntorgp>
+               <cntorg>Earth Data Analysis Center</cntorg>
+            </cntorgp>
+            <cntpos>Clearinghouse Manager</cntpos>
+            <cntaddr>
+               <addrtype>mailing and physical address</addrtype>
+               <address>MSC01 1110</address>
+               <address>1 University of New Mexico</address>
+               <city>Albuquerque</city>
+               <state>NM</state>
+               <postal>87131-0001</postal>
+               <country>USA</country>
+            </cntaddr>
+            <cntvoice>505-277-3622 ext. 230</cntvoice>
+            <cntfax>505-277-3614</cntfax>
+            <cntemail>clearinghouse@edac.unm.edu</cntemail>
+            <hours>0800 - 1700 MT, M-F -7 hours GMT</hours>
+         </cntinfo>
+      </metc>
+      <metstdn>FGDC Content Standards for Digital Geospatial Metadata</metstdn>
+      <metstdv>FGDC-STD-001-1998</metstdv>
+      <mettc>local time</mettc>
+   </metainfo>
+</metadata>

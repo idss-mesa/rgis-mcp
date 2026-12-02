@@ -25,7 +25,19 @@ def test_sanitize_removes_every_leak_marker() -> None:
     out = sanitize(LEAKY_520)
     for marker in (*LEAK_MARKERS, "10.20.30.40", "<pre>", "org.elasticsearch"):
         assert marker not in out, marker
-    assert "<upstream-exception>" in out and "<host>" in out and "<path>" in out
+    # An Elasticsearch failure is withheld whole (its node ids, index and query are internal).
+    assert out == "520 <search-backend-error>"
+
+
+def test_sanitize_non_search_errors_keep_their_shape() -> None:
+    out = sanitize(
+        "<p>mapserv IOError at 10.20.30.40:8080 reading /geodata/rgis/lidar/abc.tif "
+        "at org.osgeo.Foo.bar(Foo.java:3)</p>"
+    )
+    assert out == "mapserv <upstream-exception> at <host> reading <path>"
+    assert sanitize("msWMSLoadGetMapParams(): WMS server error. Failed to parse BBOX") == (
+        "msWMSLoadGetMapParams(): WMS server error. Failed to parse BBOX"
+    )
 
 
 def test_sanitize_handles_empty() -> None:
@@ -172,3 +184,40 @@ def test_route_parts_are_validated(bad: str) -> None:
 
 def test_route_parts_are_quoted() -> None:
     assert SERVICES.path(uuid="500d30ed-17c4") == "datasets/500d30ed-17c4/services.json"
+
+
+@pytest.mark.parametrize(
+    "blob",
+    [
+        "x" * 65536,
+        "[a" * 32768,
+        "inet[" * 13000,
+        "source [{" * 7000,
+        '{"query"' * 8000,
+        "/geodata/" * 7000,
+        "at a(" * 13000,
+        "org.a" * 13000,
+        "aException" * 6000,
+    ],
+)
+def test_sanitize_is_linear_on_hostile_bodies(blob: str) -> None:
+    """Error bodies are read up to 64 KiB; no pattern may go quadratic on them."""
+    import time
+
+    started = time.perf_counter()
+    sanitize(blob)
+    assert time.perf_counter() - started < 0.5
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "GDAL: /vsizip//geodata/rgis/x.zip/y.shp not recognised",
+        "open file:/geodata/rgis/x.tif failed",
+        "open file:///geodata/rgis/x.tif failed",
+        "msDrawMap(): /geodata/rgis/my file.tif",
+        "path=/geodata/rgis/x",
+    ],
+)
+def test_sanitize_removes_geodata_in_every_form(text: str) -> None:
+    assert "/geodata/" not in sanitize(text) and "geodata/rgis" not in sanitize(text)

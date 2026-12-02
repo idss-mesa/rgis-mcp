@@ -53,16 +53,16 @@ src/rgis_mcp/
   __init__.py ✅ __main__.py ✅ server.py ✅ registry.py ✅ config.py ✅ context.py ✅
   errors.py ✅ sanitize.py ✅ logging.py ✅ instructions.py ✅ resources.py ✅ prompts.py ✅
   models/        common.py ✅  inputs.py  outputs.py
-  gstore/        endpoints.py ✅  client.py  cache.py  ratelimit.py  health.py
+  gstore/        endpoints.py ✅  client.py ✅  cache.py ✅  ratelimit.py ✅  health.py ✅
                  search.py  folders.py  gazetteer.py  records.py  metadata.py  downloads.py
   index/         nonimagery.py  (D13)   snapshot/ (bundled JSON)
   places/        resolve.py  accents.py  tm.py (pure Transverse Mercator, D16)  quadgrid.py
   access/        ogc_capabilities.py  wms.py  wfs.py  gml.py  wcs.py (v0.3)
   backends/      base.py  gstore.py  stac_api.py (v0.4)
   crosswalk/     record.py  stac.py  citation.py        # stdlib + pydantic only
-  resources_static/  agent-workflow.md  data-policy.md  ogc-cookbook.md  search-parameters.md
-                     folders.snapshot.json  categories.snapshot.json  counties.snapshot.json
-                     tribal.snapshot.json
+  resources_static/  agent-workflow.md ✅ (skeleton)  data-policy.md  ogc-cookbook.md  search-parameters.md
+                     folders.snapshot.json ✅  categories.snapshot.json ✅  counties.snapshot.json ✅
+                     tribal.snapshot.json (M3)
   tools/         core.py ✅  places.py  themes.py  search.py  datasets.py  maps.py  features.py  raster.py
   transport/     stdio.py ✅  streamable_http.py ✅  healthz.py ✅
 ```
@@ -135,7 +135,7 @@ Tools of v0.1 (M3–M5), in the order an agent uses them:
 
 | Tool | Surface | Backing | Key inputs → output |
 |---|---|---|---|
-| `rgis_ping` ✅ | core | none; with `check_api`, one search | → version, protocol, transport, listed and planned tools, the GSToRE base, an optional upstream check. M2 adds breaker state and cache age. |
+| `rgis_ping` ✅ | core | none; with `check_api`, one search | → version, protocol, transport, listed and planned tools, the GSToRE base, an optional upstream check, and breaker, cache (with oldest entry age) and rate-limit state. |
 | `rgis_resolve_place` | places | the gazetteers (allow-listed names only), tribal and county snapshots, the quad grid | `name`, `kind`, `limit≤10`, `pad_km` → candidates `{label, kind, bbox, quadCode?, gnisId?, featureClass?, textGarbled?}` |
 | `rgis_browse_themes` | discovery | `folders.json` (24 h); `scheme=categories` | `path` or `folder_id`, `depth 1–2`, `with_counts` (≤6 searches) → node and children `{id, name, path, hasChildren, datasetCount?}` |
 | `rgis_search_datasets` | discovery | `CatalogBackend.search`, with the D13 index for vector and file | see the list below this table |
@@ -193,7 +193,12 @@ Tools of v0.1 (M3–M5), in the order an agent uses them:
 **Resilience**
 - Single-flight on concurrent identical requests.
 - Stale-if-error for up to 7 days.
-- One circuit breaker per family: it opens after 3 consecutive failures, cools down for 120 s, and is reported by `rgis_ping` and `rgis://reference/endpoint-status`.
+- One circuit breaker per family: it opens after 3 consecutive failures, cools down for 120 s, and is reported by `rgis_ping` and `rgis://reference/endpoint-status`. After the cool-down one trial request goes through.
+  - Failures are network errors, 429 and 5xx. A **520 counts only for search, folders and gazetteer**: from a per-dataset family (records, metadata, WMS, WFS, WCS, downloads) it usually means one broken dataset (E17), which must not pause the service for every other dataset. A 4xx resets the count.
+  - Stale-if-error also covers an open breaker: an expired cached copy is served while the family is paused.
+- Retries (D9): one, and only for the metadata families (search, folders, gazetteer, records, metadata). They cover network errors (including a body that stalls after its headers), 429 (after `Retry-After`) and 502–504. WMS, WFS, WCS and download HEADs are never retried, and neither is a 500 or a 520. Every attempt and every redirect hop counts against the call budget.
+- Concurrency: a request holds one of the `max_concurrency` slots from send until its body has been read. `max_wait_s` bounds the whole wait for a slot, a token and any `Retry-After` block.
+- Redirects are followed by hand, at most 2 hops, each checked against the allow-list. A refused hop is reported without its `Location`.
 
 The config's `ogc` timeout covers WMS, WFS and WCS.
 
@@ -261,8 +266,8 @@ The same checklist applies to rgis-stac when it ships.
 | M | Scope | Exit check |
 |---|---|---|
 | **M0** ✅ | Research dossier and evidence, RESEARCH.md, this file, questions for EDAC, a package skeleton ported from ameriflux-mcp (`rgis_ping`), the GET-only probe (live run 10/10 on 2026-12-02, `research/2026-12-02-probe.json`), the CI workflow, and the private repo `idss-mesa/rgis-mcp`. | first green CI run (2026-12-02) |
-| M1 | Core hardening: the `call_budget_exceeded` plumbing, the endpoint-status resource, `rgis_ping` breaker and cache state, the agent-workflow guide skeleton. | conformance plus coverage ≥85% |
-| M2 | GSToRE client: allow-list on every hop, the shared bucket, TTL cache with single-flight, breakers, the sanitizer in every path, `record_fixtures.py` with about 30 scrubbed fixtures (including the 520, 404 and truncated-v2 bodies), `snapshot_static.py`. | the fixture check plus the leak grep |
+| M1 ✅ | Core hardening: the `call_budget_exceeded` plumbing, the endpoint-status resource, `rgis_ping` breaker and cache state, the agent-workflow guide skeleton. | conformance plus coverage ≥85% |
+| M2 ✅ | GSToRE client: allow-list on every hop, the shared bucket, TTL cache with single-flight, breakers, the sanitizer in every path, `record_fixtures.py` with about 30 scrubbed fixtures (including the 520, 404 and truncated-v2 bodies), `snapshot_static.py`. | the fixture check plus the leak grep |
 | M3 | Discovery: `rgis_resolve_place` (accents, tribal, quad grid), `rgis_browse_themes`, `rgis_search_datasets` (cursor, compact view, place, sort, added range, `latest_only`), the D13 index, the themes, counties and search-parameters resources. | golden search tests |
 | M4 | Access: capability resolution, `gml.py`, `rgis_render_map`, `rgis_preview_features`, `rgis_get_dataset` (metadata, fields, sizes, citation, licence), D16 Transverse Mercator, the data-policy and ogc-cookbook guides, `rgis_find_data_for_place`. | an end-to-end agent flow on fixtures |
 | M5 | Crosswalk and STAC: `crosswalk/stac.py`, golden and schema tests, `as_stac`, the stac-profile resource, a nightly `live.yml` (≤12 requests). Tag **v0.1.0** after 3 green nightly runs. | v0.1.0 private tag |

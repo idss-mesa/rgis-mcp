@@ -2,8 +2,8 @@
 
 Handlers take ``(args, ctx)``. :class:`ToolContext` carries the process-wide config,
 the caller's MRTR capability and an :class:`UpstreamStats` accumulator that feeds the
-``io.rgis-mcp/upstream`` result ``_meta``. The GSToRE client and catalog backend join
-the context in M2 (DESIGN.md section 8).
+``io.rgis-mcp/upstream`` result ``_meta`` and carries the per-call request budget
+(DESIGN.md D9). The GSToRE client is reached as :attr:`ToolContext.gstore`.
 
 Adapted from ``idss-mesa/ameriflux-mcp`` ``context.py`` (MIT; see NOTICE).
 """
@@ -19,6 +19,7 @@ import structlog
 
 if TYPE_CHECKING:
     from rgis_mcp.config import Config
+    from rgis_mcp.gstore.client import GstoreClient
     from rgis_mcp.server import RgisServer
 
 TransportName = Literal["stdio", "http"]
@@ -37,15 +38,28 @@ class UpstreamStats:
 
     requests: int = 0
     cache_hits: int = 0
+    #: Cached values served past their TTL because a refresh failed.
+    stale_served: int = 0
     backend: BackendName | None = None
     endpoints: list[str] = field(default_factory=list)
+    #: Upstream requests this call may make; ``None`` (background work) is unlimited.
+    max_requests: int | None = None
 
     def record_endpoint(self, endpoint: str) -> None:
         if endpoint not in self.endpoints:
             self.endpoints.append(endpoint)
 
     def as_meta(self) -> dict[str, Any]:
-        return {"requests": self.requests, "cacheHits": self.cache_hits, "backend": self.backend}
+        meta: dict[str, Any] = {
+            "requests": self.requests,
+            "cacheHits": self.cache_hits,
+            "backend": self.backend,
+        }
+        if self.max_requests is not None:
+            meta["maxRequests"] = self.max_requests
+        if self.stale_served:
+            meta["staleServed"] = self.stale_served
+        return meta
 
 
 @dataclass(frozen=True)
@@ -69,6 +83,15 @@ class ToolContext:
     log: Any
     #: The process-wide server (owns the HTTP client); ``None`` only in bare unit tests.
     server: RgisServer | None = None
+
+    @property
+    def gstore(self) -> GstoreClient:
+        """The shared GSToRE client."""
+        if self.server is None:
+            from rgis_mcp.errors import ToolError
+
+            raise ToolError("internal_error", "No upstream client is configured.")
+        return self.server.gstore
 
 
 def build_tool_context(
