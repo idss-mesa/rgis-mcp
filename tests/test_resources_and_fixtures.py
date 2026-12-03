@@ -12,10 +12,11 @@ import pytest
 from rgis_mcp import resources
 from rgis_mcp.config import Config
 from rgis_mcp.errors import ToolError
+from rgis_mcp.sanitize import LEAK_MARKERS
 from rgis_mcp.server import RgisServer
 from scripts import record_fixtures as rf
 from scripts import snapshot_static as ss
-from tests.fixture_router import FixtureRouter, Reply, load_manifest
+from tests.fixture_router import MISSING_UUID, VECTOR_UUID, FixtureRouter, Reply, load_manifest
 from tests.helpers import call_ok
 
 # --------------------------------------------------------------------------- resources
@@ -25,13 +26,20 @@ def test_resource_list() -> None:
     uris = [str(r.uri) for r in resources.list_resources()]
     assert uris == [
         "rgis://guide/agent-workflow",
+        "rgis://guide/data-policy",
+        "rgis://guide/ogc-cookbook",
+        "rgis://reference/categories",
         "rgis://reference/counties",
         "rgis://reference/endpoint-status",
         "rgis://reference/search-parameters",
         "rgis://reference/themes",
         "rgis://reference/tribal-areas",
     ]
-    assert resources.list_resource_templates() == []
+    assert [str(r.uri_template) for r in resources.list_resource_templates()] == [
+        "rgis://dataset/{uuid}",
+        "rgis://dataset/{uuid}/metadata",
+        "rgis://dataset/{uuid}/fields",
+    ]
 
 
 async def test_agent_workflow_guide(server: RgisServer) -> None:
@@ -69,7 +77,7 @@ async def test_unknown_resource_suggests(server: RgisServer) -> None:
             "rgis://guide/agent-workflo", server.tool_context("x"), server=server
         )
     assert info.value.code == "not_found"
-    assert info.value.details["didYouMean"] == ["rgis://guide/agent-workflow"]
+    assert info.value.details["didYouMean"][0] == "rgis://guide/agent-workflow"
 
 
 # --------------------------------------------------------------------------- ping health
@@ -274,3 +282,68 @@ async def test_server_background_index(make_server: Callable[..., RgisServer]) -
     )
     off.start_background()
     assert off.index._task is None
+
+
+# --------------------------------------------------------------------------- M4 resources
+
+
+async def test_m4_guides(server: RgisServer) -> None:
+    ctx = server.tool_context("resources/read")
+    policy = await resources.read_resource("rgis://guide/data-policy", ctx, server=server)
+    assert "unverified" in policy.text and "CARE" in policy.text
+    cookbook = await resources.read_resource("rgis://guide/ogc-cookbook", ctx, server=server)
+    assert "g_" in cookbook.text and "FILTER" in cookbook.text
+    for text in (policy.text, cookbook.text):
+        for marker in LEAK_MARKERS:
+            assert marker not in text
+
+
+async def test_categories_reference(server: RgisServer) -> None:
+    content = await resources.read_resource(
+        "rgis://reference/categories", server.tool_context("resources/read"), server=server
+    )
+    doc = json.loads(content.text)
+    assert doc["categories"] and all(c["datasets"] > 0 for c in doc["categories"])
+    paths = [c["path"] for c in doc["categories"]]
+    # Each path is "Theme > Subtheme > Group" with no empty or padded segment.
+    for path in paths:
+        segments = path.split(" > ")
+        assert 1 <= len(segments) <= 3, path
+        assert all(seg and seg == seg.strip() for seg in segments), path
+    assert any(len(p.split(" > ")) == 3 for p in paths)
+    assert "Boundaries > General > New Mexico" in paths  # from the bundled index snapshot
+
+
+async def test_dataset_templates(srv: RgisServer, router: FixtureRouter) -> None:
+    ctx = srv.tool_context("resources/read")
+    plain = json.loads(
+        (await resources.read_resource(f"rgis://dataset/{VECTOR_UUID}", ctx, server=srv)).text
+    )
+    assert plain["uuid"] == VECTOR_UUID and "metadata" not in plain and "fields" not in plain
+    fields = json.loads(
+        (
+            await resources.read_resource(f"rgis://dataset/{VECTOR_UUID}/fields", ctx, server=srv)
+        ).text
+    )
+    assert len(fields["fields"]) == 18
+    meta = await resources.read_resource(f"rgis://dataset/{VECTOR_UUID}/metadata", ctx, server=srv)
+    assert json.loads(meta.text)["metadata"]["standard"] == "FGDC-STD-001-1998"
+    assert meta.ttl_ms == resources.DATASET_TTL_MS
+    with pytest.raises(ToolError) as info:
+        await resources.read_resource(f"rgis://dataset/{MISSING_UUID}", ctx, server=srv)
+    assert info.value.code == "not_found" and info.value.details["uri"].endswith(MISSING_UUID)
+    with pytest.raises(ToolError):
+        await resources.read_resource(f"rgis://dataset/{VECTOR_UUID}/stac", ctx, server=srv)
+
+
+def test_prompt() -> None:
+    from rgis_mcp import prompts
+
+    result = prompts.get_prompt("rgis_find_data_for_place", {"place": " Doña  Ana "})
+    text = result.messages[0].content.text  # type: ignore[union-attr]
+    assert 'rgis_resolve_place(name="Doña Ana")' in text and "query=" not in text
+    for bad in ({}, {"place": "x" * 121}):
+        with pytest.raises(ToolError):
+            prompts.get_prompt("rgis_find_data_for_place", bad)
+    with pytest.raises(ToolError):
+        prompts.get_prompt("nope", {"place": "Zuni"})

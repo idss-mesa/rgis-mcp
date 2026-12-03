@@ -89,6 +89,7 @@ Sample datasets for E4:
 - `services[]` can be **empty** even when the OGC endpoints work (`tl_2020_35_county20`).
 - **Latency: 28.8 s** for NM911 in one probe run (`research/2026-12-02-probe.json`).
 - `datasets/{uuid}/attributes.json` (labelled experimental) answers 200 for vector and an HTML 404 for geoimage and file.
+- Confirmed again on 2026-12-03 (fixture recording): `tl_2020_35_county20` lists `services: []` and a single zip download, yet its WMS and WFS GetCapabilities, DescribeFeatureType and GetFeature all answer 200.
 
 **E13 Metadata**
 - The 76 KB ISO document for NM911 took **16.6 s** in one probe run. It appears to be regenerated on every request (inferred: its dateStamp equals today).
@@ -100,12 +101,14 @@ Sample datasets for E4:
 - Layer names starting with a digit get a `g_` prefix, so always resolve them from GetCapabilities.
 - GetMap with EPSG:4326 at 64 px returned a PNG in 4.8–7.7 s (evidence) and 5.4 s (probe).
 - `SRS=EPSG:32113` (NM State Plane) gives 520 "Invalid SRS".
+- Verified 2026-12-03: the DOQQ index dataset named `2003usgsdoqqindex` is served as layer and typename `g_2003usgsdoqqindex`. Vector GetCapabilities lists GetFeatureInfo formats `text/plain` and `application/vnd.ogc.gml`; the GML answer is an `msGMLOutput` document in ISO-8859-1 with one `{layer}_feature` per hit and empty elements for null attributes. A 128 px GetMap of the ABQ address points was 4 KB; a 128 x 165 px NAIP overview was 36 KB.
 
 **E16 WFS**
 - 1.0.0 supports BBOX in lon/lat, MAXFEATURES, PROPERTYNAME and SRSNAME, but **SRSNAME is silently ignored, so output stays 4326**. The probe returned 1 feature in 1.1 s.
 - 1.1.0 returns **lat/lon** axis order. It also accepts a BBOX in `EPSG::32113` but refuses that as SRSNAME.
 - **FILTER and FEATUREID are broken.** There is no stable FID, and every attribute is typed as string.
 - `resultType=hits` on a layer with about 1M features took 13.6 s.
+- Verified 2026-12-03: GML output declares `encoding="ISO-8859-1"` in its XML declaration, so decoding must follow the declaration when Content-Type names no charset. With `PROPERTYNAME` listing attributes only, features come back without geometry. MapServer adds an XML comment "FeatureId item 'FID' not found" to collections. Lines arrive as `gml:LineString`, DOQQ index cells as `gml:Polygon`. Asking for `VERSION=2.0.0` gives an HTTP 200 `ServiceExceptionReport` ("does not support VERSION 2.0.0").
 
 **E17 WCS**
 - Worked on the NAIP and DOQQ datasets tested.

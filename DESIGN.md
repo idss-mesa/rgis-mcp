@@ -46,7 +46,7 @@ This file records the architecture and every decision, numbered D1, D2 and so on
        crosswalk/ (pure: GSToRE record → DatasetRecord → STAC 1.1 Item; shared with rgis-stac, D8)
 ```
 
-**Package layout.** Modules marked ✅ exist; the rest are planned. M3 put discovery in `catalog/` (records, the D13 index, search planning), `places/`, `themes.py` and `tools/{places,discovery}.py` instead of the `index/`, `backends/` and per-tool files first sketched here. `catalog/search.py` is the GSToRE implementation behind `rgis_search_datasets`; the D14 `CatalogBackend` Protocol is extracted from it when the `stac` backend arrives (v0.4), not before.
+**Package layout.** Modules marked ✅ exist; the rest are planned. M4 put access in `access/` as `services.py` (record loading with fallbacks, service and download resolution, GetCapabilities and DescribeFeatureType through the metadata cache, layer choice, areas), `ogc.py` (capabilities, DescribeFeatureType and exception parsing), `gml.py` and `metadata.py` (FGDC and ISO summaries), with the tools in `tools/{dataset,maps,features}.py`. M3 put discovery in `catalog/` (records, the D13 index, search planning), `places/`, `themes.py` and `tools/{places,discovery}.py` instead of the `index/`, `backends/` and per-tool files first sketched here. `catalog/search.py` is the GSToRE implementation behind `rgis_search_datasets`; the D14 `CatalogBackend` Protocol is extracted from it when the `stac` backend arrives (v0.4), not before.
 
 ```
 src/rgis_mcp/
@@ -56,14 +56,14 @@ src/rgis_mcp/
   gstore/        endpoints.py ✅  client.py ✅  cache.py ✅  ratelimit.py ✅  health.py ✅
                  search.py  folders.py  gazetteer.py  records.py  metadata.py  downloads.py
   catalog/       records.py ✅  index.py ✅ (D13)  search.py ✅      textutil.py ✅  snapshots.py ✅  themes.py ✅
-  places/        resolve.py ✅  quads.py ✅  tm.py (pure Transverse Mercator, D16; M4)
-  access/        ogc_capabilities.py  wms.py  wfs.py  gml.py  wcs.py (v0.3)
+  places/        resolve.py ✅  quads.py ✅  tm.py ✅ (pure Transverse Mercator, D16)
+  access/        services.py ✅  ogc.py ✅  gml.py ✅  metadata.py ✅  wcs.py (v0.3)
   backends/      base.py  stac_api.py (v0.4; the CatalogBackend Protocol, D14)
   crosswalk/     record.py  stac.py  citation.py        # stdlib + pydantic only
-  resources_static/  agent-workflow.md ✅  search-parameters.md ✅  data-policy.md  ogc-cookbook.md
+  resources_static/  agent-workflow.md ✅  search-parameters.md ✅  data-policy.md ✅  ogc-cookbook.md ✅
                      folders.snapshot.json ✅  categories.snapshot.json ✅  counties.snapshot.json ✅
                      tribal.snapshot.json ✅  index.snapshot.json.gz ✅ (D13 fallback)
-  tools/         core.py ✅  places.py ✅  discovery.py ✅  datasets.py  maps.py  features.py  raster.py
+  tools/         core.py ✅  places.py ✅  discovery.py ✅  dataset.py ✅  maps.py ✅  features.py ✅  raster.py
   transport/     stdio.py ✅  streamable_http.py ✅  healthz.py ✅
 ```
 
@@ -80,7 +80,7 @@ src/rgis_mcp/
 | D7 | **Layer, typename and coverage ids come from GetCapabilities**, cached for 24 h, never from the raw `name`. | [E14] Names that start with a digit get a `g_` prefix. |
 | D8 | **The crosswalk is pure and extractable.** `crosswalk/` imports only stdlib and pydantic, and an import-boundary test enforces this. It moves to an `rgis-crosswalk` package in rgis-stac in v0.4. | It is a shared contract with rgis-stac (§6). |
 | D9 | **Politeness budgets.** See the list below this table. | [E5, E12, E13] GSToRE is legacy and slow, and it is shared university infrastructure. |
-| D10 | **Licence status is "unverified"** until EDAC confirms it. Search results carry a generic EDAC/RGIS citation. `rgis_get_dataset` carries the per-dataset FGDC block (`origin`, `useconst`, `datacred`), always with the `distliab` disclaimer. | [E13, E23] |
+| D10 | **Licence status is "unverified"** until EDAC confirms it. Search results carry a generic EDAC/RGIS citation. `rgis_get_dataset` carries the per-dataset FGDC block (`origin`, `useconst`, `datacred`), always with the `distliab` disclaimer. As built (M4): the block's constraint fields come from the metadata, so they are filled when `include` has `metadata` (the default); with `include=[]` the licence carries the status, the note and the record's originator. | [E13, E23] |
 | D11 | **Upstream HTML is never echoed.** `sanitize()` runs on every upstream-derived string in messages, logs and fixtures. Tests assert the leak markers are gone, and CI greps the tree. | [E20] |
 | D12 | **WCS raster subsetting (`rgis_get_raster_subset`) is v0.3, off by default and stdio-only.** It writes into a confined directory. | [E17] WCS is partly broken, and it writes files. |
 | D13 | **A local index of the non-imagery records**, refreshed every 24 h, with a bundled snapshot as fallback. See the details below this table. | [E6, E7, E8] |
@@ -122,6 +122,7 @@ src/rgis_mcp/
 - UTM 13N (EPSG 26913) and NM State Plane NAD83 (32112, 32113 and 32114 in metres; 2257, 2258 and 2259 in US survey feet) are converted by a small pure-Python Transverse Mercator routine.
 - NAD27 input (4267, 267xx) is rejected with an explanation.
 - Only 4326 is ever sent to search `box`.
+- As built (M4, `places/tm.py`): Karney (2011) series to n^6 on GRS80 (WGS84 for 326xx). `bbox_crs` is accepted by `rgis_search_datasets`, `rgis_render_map` and `rgis_preview_features`; 4326 and 4269 pass through, the 12 projected codes are converted with densified edges (8 segments per side, plus the central meridian when it crosses the box) so the WGS84 box encloses the projected one. NAD27 codes (4267, 26701–26722 UTM, 32012–32014 NM State Plane) and unknown codes give `invalid_argument`. Results outside lon/lat range are refused rather than wrapped.
 
 **D17 places**
 - Accent folding (ñ→n and so on) before any gazetteer call.
@@ -140,9 +141,9 @@ Tools of v0.1 (M3–M5), in the order an agent uses them:
 | `rgis_resolve_place` ✅ | places | local first (state, county and tribal snapshots, the quad grid; no request), then the `nm_gnis` and `nm_quads` gazetteers (always `limit=10`) | `name` (a `kind:` prefix allowed), `kind`, `limit≤10`, `pad_km` → candidates `{label, kind, bbox, confidence, source, isPoint, quadCode?, gnisId?, featureClass?, textGarbled?}` |
 | `rgis_browse_themes` ✅ | discovery | `folders.json` (24 h, snapshot fallback); `scheme=categories` (`categories.json?node=`) | `path` or `folder_id`, `depth 1–2`, `with_counts` (≤6 searches, `limit=1`) → node and children `{id, name, path, hasChildren, datasetCount?, children?}` |
 | `rgis_search_datasets` ✅ | discovery | GSToRE search, the D13 index, or both (strategy per call) | see the list below this table |
-| `rgis_get_dataset` | metadata | `services.json` (fallback `search?uuid=`) | see the list below this table |
-| `rgis_render_map` | maps | WMS 1.1.1 GetMap in EPSG:4326; GetFeatureInfo for vector | `uuid`, `bbox` or `place`, `width/height 64–1024`, `transparent`, `point?` → a PNG `ImageContent` plus `{layer, bbox, identify?[≤5]}` |
-| `rgis_preview_features` | features | WFS 1.0.0 GetFeature (BBOX, MAXFEATURES, PROPERTYNAME), GML2 converted to GeoJSON | `uuid`, `bbox` or `place` (span ≤1°), `limit 1–50`, `properties?`, `include_geometry`, `coord_precision`, `where?` (client-side, D5) → FeatureCollection plus `{returned, truncated, warnings}`; 64 KB cap |
+| `rgis_get_dataset` ✅ | metadata | `services.json` (fallback `search?uuid=`) | see the list below this table |
+| `rgis_render_map` ✅ | maps | WMS 1.1.1 GetMap in EPSG:4326; GetFeatureInfo for vector | `uuid`, `bbox` or `place` (and `bbox_crs`), `width/height 64–limits.max_map_pixels` (1024 by default, 2048 at most), `transparent`, `point?` → a PNG `ImageContent` plus `{layer, bbox, identify?[≤5]}` |
+| `rgis_preview_features` ✅ | features | WFS 1.0.0 GetFeature (BBOX, MAXFEATURES, PROPERTYNAME), GML2 converted to GeoJSON | `uuid`, `bbox` or `place` (span ≤1°), `limit 1–50`, `properties?`, `include_geometry`, `coord_precision`, `where?` (client-side, D5) → FeatureCollection plus `{returned, truncated, warnings}`; 64 KB cap |
 | `rgis_get_raster_subset` (v0.3) | raster | WCS 1.0.0 GetCoverage; FORMAT from DescribeCoverage | `uuid`, `bbox` or `place`, `max_pixels`, `bands?` → `{path, size, crs, bytes}`. Stdio only, off by default (D12). |
 
 `rgis_search_datasets` details:
@@ -176,17 +177,25 @@ Tools of v0.1 (M3–M5), in the order an agent uses them:
   - `metadata` is an ISO, then FGDC, then GSTORE summary;
   - `fields` comes from `attributes.json`;
   - `sizes` uses at most 4 HEAD requests.
-- `as_stac=true` returns a STAC 1.1 Item.
+- `as_stac=true` returns a STAC 1.1 Item (M5).
 - The output includes `citation` and `licence {status: "unverified", useConstraints, disclaimer, originators}`.
+- As built (M4):
+  - Metadata reads **FGDC first, then ISO** (not ISO first): FGDC carries the D10 fields (`origin`, `useconst`, `datacred`, `distliab`) and is much smaller and faster than the regenerated 76 KB ISO document [E13]. GSTORE metadata is not read. A metadata failure is a note, not an error.
+  - `include` defaults to `["metadata"]`; `include=[]` makes one request.
+  - The record comes from `services.json`; on an upstream failure (not a 404) from `search?uuid=&limit=1`, then from the D13 index. `recordSource` says which.
+  - `sizes` HEADs originals first, then by format (zip, tif, sid, shp, geojson, gml, kml, csv, json, xls), within `limits.max_head_requests` (4) and the call budget. A HEAD failure or a missing `Content-Length` gives `sizeStatus: "unknown"`.
+  - A tribal-lands dataset (title, name or category words) gets a note pointing to `rgis://guide/data-policy`.
 - Service endpoints are derived from the taxonomy when `services[]` is empty: vector gives WMS and WFS, geoimage gives WMS and WCS [E12].
 
 **Resources**
 - `rgis://guide/agent-workflow`, `rgis://guide/data-policy` and `rgis://guide/ogc-cookbook`.
 - `rgis://reference/themes` ✅, `/counties` ✅, `/tribal-areas` ✅ (M3 addition), `/search-parameters` ✅, `/endpoint-status` ✅ (known-broken routes plus live breaker, cache, rate-limit and index state), `/categories` and `/stac-profile`.
 - Templates: `rgis://dataset/{uuid}`, `/metadata`, `/fields` and `/stac`.
+- As built (M4): `rgis_render_map` refuses images over `limits.max_image_bytes` (3 MB by default), because the PNG goes into the result as base64 and must stay within the hard result-size cap. `resources/read` keeps -32602 for caller errors (an unknown resource, a bad argument; -32602 is the 2026-07-28 code for an unknown resource, -32002 being retired) and returns -32603 for upstream or internal failures.
+- As built (M4): the guides, `/categories` (legacy theme > subtheme > groupname labels with counts, from the D13 index) and the `rgis://dataset/{uuid}`, `/metadata` and `/fields` templates, which run `rgis_get_dataset` with `include=[]`, `["metadata"]` and `["fields"]` and are cached for 1 h. `/stac` and `/stac-profile` arrive with the crosswalk (M5).
 
 **Prompts**
-- `rgis_find_data_for_place(place, topic)` in v0.1.
+- `rgis_find_data_for_place(place, topic)` in v0.1 (✅ M4: one user message walking resolve → search → get_dataset → render_map/preview_features, with the licence and tribal-data reminders).
 - In v0.2: `rgis_sample_vector_data`, `rgis_imagery_for_area` and `rgis_cite_datasets`.
 
 ## 5. Network policy, caching, resilience

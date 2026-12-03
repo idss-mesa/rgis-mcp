@@ -221,3 +221,44 @@ def test_sanitize_is_linear_on_hostile_bodies(blob: str) -> None:
 )
 def test_sanitize_removes_geodata_in_every_form(text: str) -> None:
     assert "/geodata/" not in sanitize(text) and "geodata/rgis" not in sanitize(text)
+
+
+# ---------------------------------------------------------------- M4 hardening
+
+
+@pytest.mark.parametrize("marker", LEAK_MARKERS)
+@pytest.mark.parametrize("shape", ["x {m} y", "a{m}b", "{m_nl}", "{m_upper}"])
+def test_no_marker_survives_in_any_shape(marker: str, shape: str) -> None:
+    text = shape.format(m=marker, m_nl=marker.replace(" ", "\n"), m_upper=marker.upper())
+    assert marker.lower() not in sanitize(text).lower()
+
+
+def test_removing_a_marker_cannot_rebuild_another() -> None:
+    out = sanitize("release:9300Date /geo:9300data/x No :9300mapping found")
+    for marker in LEAK_MARKERS:
+        assert marker.lower() not in out.lower()
+
+
+@pytest.mark.parametrize(
+    "bomb",
+    ['{"query" ' * 120_000, "source [{" * 120_000, "a" * 2_000_000, "1.2.3." * 200_000],
+)
+def test_sanitize_is_fast_on_hostile_input(bomb: str) -> None:
+    import time
+
+    start = time.perf_counter()
+    out = sanitize(bomb)
+    assert time.perf_counter() - start < 3.0
+    assert len(out) <= 100_010
+
+
+def test_bare_query_dsl_is_replaced() -> None:
+    assert sanitize('error {"query": {"bool": {"must": 1}}} tail') == "error <query> tail"
+
+
+def test_a_cut_drops_the_split_token() -> None:
+    from rgis_mcp.sanitize import MAX_INPUT_CHARS
+
+    text = "w " * ((MAX_INPUT_CHARS - 4) // 2) + "10.20.30.40:9300"
+    out = sanitize(text)
+    assert out.endswith("…") and "10." not in out and ":93" not in out

@@ -4,6 +4,8 @@ Static Markdown (``resources_static/``):
 
 * ``rgis://guide/agent-workflow``: how an agent moves from a question to a dataset.
 * ``rgis://reference/search-parameters``: how each search filter is applied, by strategy.
+* ``rgis://guide/data-policy``: licence status, citation, tribal data (CARE) and politeness.
+* ``rgis://guide/ogc-cookbook``: using the WMS, WFS, WCS and download URLs directly.
 
 Derived JSON (no upstream request):
 
@@ -12,14 +14,25 @@ Derived JSON (no upstream request):
 * ``rgis://reference/themes``: every folder of the theme tree with its id (bundled snapshot).
 * ``rgis://reference/counties`` and ``rgis://reference/tribal-areas``: the extents
   ``rgis_resolve_place`` uses without a request.
+* ``rgis://reference/categories``: the legacy theme > subtheme > groupname labels of the
+  vector and file records, with counts, from the D13 index.
 
-The data-policy and OGC guides and the ``rgis://dataset/{uuid}`` templates arrive in M4-M5.
+Templates (they run ``rgis_get_dataset`` and so make upstream requests):
+
+* ``rgis://dataset/{uuid}``: services, downloads, citation and licence.
+* ``rgis://dataset/{uuid}/metadata``: the same plus the metadata summary.
+* ``rgis://dataset/{uuid}/fields``: the same plus the vector attribute fields.
+
+``rgis://dataset/{uuid}/stac`` and ``rgis://reference/stac-profile`` arrive with the
+crosswalk in M5.
 """
 
 from __future__ import annotations
 
 import difflib
 import json
+import re
+from collections import Counter
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -40,6 +53,7 @@ if TYPE_CHECKING:
 STATIC_DIR = Path(__file__).parent / "resources_static"
 STATIC_TTL_MS = 86_400_000
 STATUS_TTL_MS = 60_000
+DATASET_TTL_MS = 3_600_000
 
 
 @dataclass(frozen=True)
@@ -85,6 +99,23 @@ STATIC: tuple[_Static, ...] = (
         "strategies, area overlap versus GSToRE's inside-only box, latest_only, sorting, "
         "cursors and the GSToRE quirks handled.",
     ),
+    _Static(
+        "rgis://guide/data-policy",
+        "data-policy.md",
+        "text/markdown",
+        "Data policy",
+        "Licence status (unverified), how to cite a dataset and its originators, tribal "
+        "lands and Indigenous data (CARE principles), personal data, downloads and politeness. "
+        "Read it before advising on redistribution or tribal data.",
+    ),
+    _Static(
+        "rgis://guide/ogc-cookbook",
+        "ogc-cookbook.md",
+        "text/markdown",
+        "OGC cookbook",
+        "Using RGIS WMS, WFS, WCS and downloads directly (QGIS, GDAL): URL patterns, layer "
+        "names from GetCapabilities, axis order, the broken FILTER and FEATUREID, size limits.",
+    ),
 )
 
 DERIVED: tuple[_Derived, ...] = (
@@ -115,7 +146,52 @@ DERIVED: tuple[_Derived, ...] = (
         "The 38 tribal areas of the 2020 Census AIANNH layer with bounding boxes and the name "
         "variants rgis_resolve_place accepts; includes a data-sovereignty note.",
     ),
+    _Derived(
+        "rgis://reference/categories",
+        "application/json",
+        "Categories",
+        "The legacy theme > subtheme > groupname labels used by vector and file datasets, with "
+        "dataset counts, for rgis_search_datasets(theme=, subtheme=, groupname=). From the "
+        "local index.",
+    ),
 )
+
+
+@dataclass(frozen=True)
+class _Template:
+    uri_template: str
+    suffix: str
+    include: tuple[str, ...]
+    title: str
+    description: str
+
+
+TEMPLATES: tuple[_Template, ...] = (
+    _Template(
+        "rgis://dataset/{uuid}",
+        "",
+        (),
+        "Dataset",
+        "One dataset: type, services, downloads, citation and licence (rgis_get_dataset with "
+        "include=[]). Makes 1 upstream request.",
+    ),
+    _Template(
+        "rgis://dataset/{uuid}/metadata",
+        "/metadata",
+        ("metadata",),
+        "Dataset metadata",
+        "The dataset plus its FGDC or ISO metadata summary: abstract, originators, time "
+        "period, keywords and use constraints. Makes 2-3 upstream requests.",
+    ),
+    _Template(
+        "rgis://dataset/{uuid}/fields",
+        "/fields",
+        ("fields",),
+        "Dataset fields",
+        "The dataset plus its attribute fields (vector only). Makes 2 upstream requests.",
+    ),
+)
+_DATASET_URI = re.compile(r"rgis://dataset/([^/?#]+)(/metadata|/fields)?")
 
 #: GSToRE behaviour rgis-mcp avoids or works around (RESEARCH.md E6, E7, E11, E15-E19).
 KNOWN_ISSUES: tuple[dict[str, str], ...] = (
@@ -209,7 +285,16 @@ def list_resources() -> list[t.Resource]:
 
 
 def list_resource_templates() -> list[t.ResourceTemplate]:
-    return []
+    return [
+        t.ResourceTemplate(
+            uri_template=tpl.uri_template,
+            name=tpl.uri_template.removeprefix("rgis://").replace("/{uuid}", ""),
+            title=tpl.title,
+            description=tpl.description,
+            mime_type="application/json",
+        )
+        for tpl in TEMPLATES
+    ]
 
 
 def endpoint_status(ctx: ToolContext) -> dict[str, Any]:
@@ -302,6 +387,43 @@ def tribal_reference() -> dict[str, Any]:
     }
 
 
+def categories_reference(ctx: ToolContext) -> dict[str, Any]:
+    index = ctx.index.current()
+    counts: Counter[tuple[str, ...]] = Counter()
+    for rec in index.records:
+        for path in {tuple(p for p in c if p) for c in rec.categories}:
+            if path:
+                counts[path] += 1
+    return {
+        "source": f"local index of vector and file records ({index.source})",
+        "retrieved": index.retrieved,
+        "note": "Legacy labels; rgis://reference/themes has the folder tree, which also "
+        "covers imagery. Pass each level to rgis_search_datasets as theme, subtheme and "
+        "groupname.",
+        "categories": [
+            {"path": " > ".join(path), "datasets": n}
+            for path, n in sorted(counts.items(), key=lambda kv: [p.lower() for p in kv[0]])
+        ],
+    }
+
+
+async def _dataset_resource(match: re.Match[str], server: Any) -> ResourceContent:
+    uri = match.group(0)
+    uuid, suffix = match.group(1), match.group(2) or ""
+    tpl = next(t_ for t_ in TEMPLATES if t_.suffix == suffix)
+    outcome = await server.call("rgis_get_dataset", {"uuid": uuid, "include": list(tpl.include)})
+    if outcome.is_error:
+        error = outcome.payload.get("error", {})
+        raise ToolError(
+            error.get("code", "upstream_error"),
+            error.get("message", "The dataset could not be read."),
+            details={"uri": uri, **(error.get("details") or {})},
+            hint=error.get("hint"),
+        )
+    text = json.dumps(outcome.payload, indent=1, ensure_ascii=False)
+    return ResourceContent(text, "application/json", DATASET_TTL_MS)
+
+
 _DERIVED_DOCS = {
     "rgis://reference/themes": themes_reference,
     "rgis://reference/counties": counties_reference,
@@ -310,7 +432,6 @@ _DERIVED_DOCS = {
 
 
 async def read_resource(uri: str, ctx: ToolContext, *, server: Any) -> ResourceContent:
-    del server
     for s in STATIC:
         if s.uri == uri:
             return ResourceContent(_static_text(s.file), s.mime_type, STATIC_TTL_MS)
@@ -321,6 +442,11 @@ async def read_resource(uri: str, ctx: ToolContext, *, server: Any) -> ResourceC
     if uri in _DERIVED_DOCS:
         text = json.dumps(_DERIVED_DOCS[uri](), indent=1, ensure_ascii=False)
         return ResourceContent(text, "application/json", STATIC_TTL_MS)
+    if uri == "rgis://reference/categories":
+        text = json.dumps(categories_reference(ctx), indent=1, ensure_ascii=False)
+        return ResourceContent(text, "application/json", STATIC_TTL_MS)
+    if (match := _DATASET_URI.fullmatch(uri)) is not None:
+        return await _dataset_resource(match, server)
     known = [s.uri for s in STATIC] + [d.uri for d in DERIVED]
     details: dict[str, Any] = {"uri": uri}
     close = difflib.get_close_matches(uri, known, n=2, cutoff=0.6)

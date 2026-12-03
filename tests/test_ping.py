@@ -15,8 +15,8 @@ from tests.helpers import call_ok
 async def test_ping_offline(server: RgisServer) -> None:
     payload = await call_ok(server, "rgis_ping")
     assert payload["pong"] == "ok" and "rgis_search_datasets" in payload["tools"]
-    assert "rgis_get_dataset" in payload["plannedTools"]
-    assert "rgis_search_datasets" not in payload["plannedTools"]
+    assert payload["plannedTools"] == ["rgis_get_raster_subset"]
+    assert "rgis_get_dataset" in payload["tools"]
     assert payload["source"]["backend"] == "local" and "upstream" not in payload
 
 

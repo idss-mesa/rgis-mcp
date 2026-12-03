@@ -148,10 +148,12 @@ async def test_server_discover(http_server: RgisServer) -> None:
     assert {"tools", "resources", "prompts"} <= set(result["capabilities"])
     text = result["instructions"]
     assert "rgis_search_datasets" in text and len(text) < 1200
-    # every tool the instructions call available is registered
+    # every tool the instructions name is registered, and the named prompt exists
     registered = {s.name for s in get_registered_tools(transport="http", raster_enabled=False)}
-    available = re.findall(r"rgis_\w+", text.split("(available now)")[0])
-    assert available and set(available) <= registered
+    tools_part, prompt_part = text.split("Prompt:", 1)
+    named = set(re.findall(r"rgis_\w+", tools_part))
+    assert len(named) == 6 and named <= registered
+    assert re.findall(r"rgis_\w+", prompt_part) == ["rgis_find_data_for_place"]
     assert "GSToRE" in result["instructions"]
     assert result["cacheScope"] == "public" and result["ttlMs"] > 0
 
@@ -247,11 +249,20 @@ async def test_resources_and_prompts_over_http(http_server: RgisServer) -> None:
     async with AppHarness(http_server) as client:
         _, resources = await rpc(client, "resources/list")
         _, prompts = await rpc(client, "prompts/list")
+        _, templates = await rpc(client, "resources/templates/list")
+        _, prompt = await rpc(
+            client,
+            "prompts/get",
+            {"name": "rgis_find_data_for_place", "arguments": {"place": "Zuni", "topic": "roads"}},
+        )
         _, missing = await rpc(client, "resources/read", {"uri": "rgis://guide/nope"})
         _, guide = await rpc(client, "resources/read", {"uri": "rgis://guide/agent-workflow"})
         _, status = await rpc(client, "resources/read", {"uri": "rgis://reference/endpoint-status"})
     assert [r["uri"] for r in resources["result"]["resources"]] == [
         "rgis://guide/agent-workflow",
+        "rgis://guide/data-policy",
+        "rgis://guide/ogc-cookbook",
+        "rgis://reference/categories",
         "rgis://reference/counties",
         "rgis://reference/endpoint-status",
         "rgis://reference/search-parameters",
@@ -261,7 +272,11 @@ async def test_resources_and_prompts_over_http(http_server: RgisServer) -> None:
     assert guide["result"]["contents"][0]["mimeType"] == "text/markdown"
     assert status["result"]["contents"][0]["mimeType"] == "application/json"
     assert status["result"]["ttlMs"] == 60_000
-    assert prompts["result"]["prompts"] == []
+    assert [p["name"] for p in prompts["result"]["prompts"]] == ["rgis_find_data_for_place"]
+    assert [a["name"] for a in prompts["result"]["prompts"][0]["arguments"]] == ["place", "topic"]
+    assert templates["result"]["resourceTemplates"][0]["uriTemplate"] == ("rgis://dataset/{uuid}")
+    text = prompt["result"]["messages"][0]["content"]["text"]
+    assert "Zuni" in text and "roads" in text and "rgis_get_dataset" in text
     assert missing["error"]["code"] == -32602 and missing["error"]["data"]["code"] == "not_found"
 
 

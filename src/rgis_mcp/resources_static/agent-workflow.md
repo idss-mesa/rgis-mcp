@@ -1,8 +1,7 @@
 # rgis-mcp agent workflow
 
-> **Early build (M3).** Discovery works: `rgis_ping`, `rgis_resolve_place`,
-> `rgis_browse_themes` and `rgis_search_datasets`. The dataset, map and feature tools
-> arrive in M4 (DESIGN.md section 8).
+> **Early build (M4).** Discovery and access work. The STAC crosswalk arrives in M5 and
+> WCS raster subsets in v0.3 (DESIGN.md section 8).
 
 RGIS is New Mexico's Resource Geographic Information System clearinghouse, run by the Earth
 Data Analysis Center (EDAC) at UNM. rgis-mcp reads it through EDAC GSToRE v3. No account or
@@ -27,10 +26,30 @@ key is needed.
    - About 98% of records are imagery tiles. With an area and no `data_type`, search lists
      vector and file datasets and reports how many imagery tiles lie inside the area.
    - Read `rgis://reference/search-parameters` for how each filter is applied.
-4. **Inspect one dataset** *(M4)*. `rgis_get_dataset(uuid=...)` returns services, metadata
-   summary, fields, download sizes and a citation.
-5. **Look at the data** *(M4)*. `rgis_render_map` returns a small PNG from WMS;
-   `rgis_preview_features` returns up to 50 GeoJSON features from WFS.
+4. **Inspect one dataset.** `rgis_get_dataset(uuid=...)` returns the type, services
+   (WMS/WFS/WCS GetCapabilities URLs), downloads, a citation and the licence block. By
+   default (`include=['metadata']`) it adds a metadata summary (abstract, originators, time
+   period, keywords, use constraints). `include` replaces that default rather than adding
+   to it, so keep `'metadata'` in the list: `include=['metadata','fields']` also returns
+   vector attribute fields, and `include=['metadata','sizes']` also reads up to 4 download
+   sizes with HEAD requests. Without `'metadata'` the summary, use constraints and citation
+   originators are left out. The same views are resources: `rgis://dataset/{uuid}`,
+   `/metadata` and `/fields`.
+5. **Look at the data.**
+   - `rgis_render_map(uuid=..., place=... or bbox=...)` returns a PNG (WMS, EPSG:4326). Width
+     and height are at most `limits.max_map_pixels`: 1024 px by default, configurable up to
+     2048. Pass `point=[lon, lat]` to identify the features under a point. With no area it
+     draws the layer's whole extent, or, when only `point` is given, a box reaching 1 km on
+     each side of the point.
+   - `rgis_preview_features(uuid=..., place=... or bbox=...)` returns up to 50 GeoJSON
+     features from WFS (vector only, area at most 1 degree across). `properties` picks
+     columns (names from `include=['metadata','fields']`), `include_geometry=false` returns attributes
+     only, and `where={'FIELD': 'value'}` filters the fetched page on the client, so the
+     result is marked `partial`.
+   - Boxes in UTM (EPSG:26912-26914, 32612-32614) or NM State Plane (32112-32114 m,
+     2257-2259 US ft) are accepted with `bbox_crs`. NAD27 is refused.
+6. **Use the data elsewhere.** `rgis://guide/ogc-cookbook` shows the service URLs for QGIS
+   and GDAL. rgis-mcp never downloads files; it reports links and sizes.
 
 ## Things to know
 
@@ -52,4 +71,7 @@ key is needed.
   `upstream_error` after an HTTP 520 usually means one dataset's service is broken upstream;
   try another dataset.
 - **Licence.** RGIS terms of use are unverified. Cite EDAC/RGIS and each dataset's
-  originator.
+  originator, and follow its use constraints. Read `rgis://guide/data-policy`, which also
+  covers tribal lands and Indigenous data (CARE principles).
+- **Layer names.** Names that start with a digit are served with a `g_` prefix; the tools
+  read the real name from GetCapabilities. Pass `layer` only if a dataset has several.

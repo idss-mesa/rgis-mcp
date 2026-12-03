@@ -285,3 +285,50 @@ async def test_imagery_ignores_latest_only(
     )
     reasons = {u["filter"] for u in out["unsupportedFilters"]}
     assert reasons == {"latest_only", "sort=title"} and out["strategy"] == "gstore"
+
+
+async def test_projected_bbox_is_converted(srv: RgisServer) -> None:
+    """D16: a UTM 13N (NAD83) box searches the same as its lon/lat equivalent."""
+    from rgis_mcp.places.tm import forward
+
+    w, s, e, n = BERNALILLO
+    x0, y0 = forward(26913, w, s)
+    x1, y1 = forward(26913, e, n)
+    base = {"bbox_match": "inside", "data_type": "vector", "limit": 50}
+    utm = await call_ok(
+        srv, "rgis_search_datasets", {**base, "bbox": [x0, y0, x1, y1], "bbox_crs": 26913}
+    )
+    lonlat = await call_ok(srv, "rgis_search_datasets", {**base, "bbox": list(BERNALILLO)})
+    assert any("EPSG:26913" in n for n in utm["notes"])
+    # The converted box encloses the lon/lat box and overshoots it only slightly.
+    applied = utm["appliedFilters"]["bbox"]
+    cw, cs, ce, cn = (
+        float(v) for v in applied[applied.index("[") + 1 : applied.index("]")].split(",")
+    )
+    assert cw <= w and cs <= s and ce >= e and cn >= n
+    assert max(w - cw, s - cs, ce - e, cn - n) < 0.01
+    # Both searches return every match on one page, so the sets can be compared: with
+    # "inside" matching on an enclosing box, every lon/lat result is also a UTM result.
+    assert utm["complete"] and lonlat["complete"] and lonlat["total"] > 0
+    utm_ids = {r["uuid"] for r in utm["results"]}
+    lonlat_ids = {r["uuid"] for r in lonlat["results"]}
+    assert lonlat_ids <= utm_ids
+
+
+async def test_bbox_crs_validation(srv: RgisServer) -> None:
+    await call_err(srv, "rgis_search_datasets", {"bbox_crs": 26913}, "invalid_argument")
+    await call_err(
+        srv,
+        "rgis_search_datasets",
+        {"bbox": [300000, 3800000, 400000, 3900000]},
+        "invalid_argument",
+    )
+    await call_err(
+        srv,
+        "rgis_search_datasets",
+        {"bbox": [300000, 3800000, 400000, 3900000], "bbox_crs": 26713},
+        "invalid_argument",
+    )
+    await call_err(
+        srv, "rgis_search_datasets", {"bbox": [1, 2, 3, 4], "bbox_crs": 9999}, "invalid_argument"
+    )

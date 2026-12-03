@@ -22,6 +22,7 @@ limits:
   max_limit: 50
   max_features: 50
   max_map_pixels: 1024
+  max_image_bytes: 3000000         # largest map PNG returned (base64 must fit the hard result cap)
 
 raster:                                         # v0.3, stdio only
   enabled: false

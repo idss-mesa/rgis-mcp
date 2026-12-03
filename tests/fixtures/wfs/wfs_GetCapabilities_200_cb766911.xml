@@ -1,0 +1,105 @@
+<?xml version='1.0' encoding="ISO-8859-1" ?>
+<WFS_Capabilities 
+   version="1.0.0" 
+   updateSequence="0" 
+   xmlns="http://www.opengis.net/wfs" 
+   xmlns:ogc="http://www.opengis.net/ogc" 
+   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+   xsi:schemaLocation="http://www.opengis.net/wfs http://schemas.opengis.net/wfs/1.0.0/WFS-capabilities.xsd">
+
+<!-- MapServer version 6.0.3 OUTPUT=GIF OUTPUT=PNG OUTPUT=JPEG OUTPUT=KML SUPPORTS=PROJ SUPPORTS=AGG SUPPORTS=FREETYPE SUPPORTS=ICONV SUPPORTS=WMS_SERVER SUPPORTS=WMS_CLIENT SUPPORTS=WFS_SERVER SUPPORTS=WFS_CLIENT SUPPORTS=WCS_SERVER SUPPORTS=SOS_SERVER INPUT=POSTGIS INPUT=OGR INPUT=GDAL INPUT=SHAPEFILE -->
+
+<Service>
+  <Name>MapServer WFS</Name>
+  <Title>NM911_RCL_202611</Title>
+  <Abstract>WFS Service for RGIS dataset New Mexico Road Centerlines - November 2026 (2e56a573-84f2-470a-bcc0-d52084fb95ba)</Abstract>
+  <Keywords>
+    RGIS
+     New Mexico
+  </Keywords>
+  <OnlineResource>https://gstore.unm.edu/apps/rgis/datasets/2e56a573-84f2-470a-bcc0-d52084fb95ba/services/ogc/wms</OnlineResource>
+  <Fees>None</Fees>
+  <AccessConstraints>none</AccessConstraints>
+</Service>
+
+<Capability>
+  <Request>
+    <GetCapabilities>
+      <DCPType>
+        <HTTP>
+          <Get onlineResource="https://gstore.unm.edu/apps/rgis/datasets/2e56a573-84f2-470a-bcc0-d52084fb95ba/services/ogc/wfs?" />
+        </HTTP>
+      </DCPType>
+      <DCPType>
+        <HTTP>
+          <Post onlineResource="https://gstore.unm.edu/apps/rgis/datasets/2e56a573-84f2-470a-bcc0-d52084fb95ba/services/ogc/wfs?" />
+        </HTTP>
+      </DCPType>
+    </GetCapabilities>
+    <DescribeFeatureType>
+      <SchemaDescriptionLanguage>
+        <XMLSCHEMA/>
+      </SchemaDescriptionLanguage>
+      <DCPType>
+        <HTTP>
+          <Get onlineResource="https://gstore.unm.edu/apps/rgis/datasets/2e56a573-84f2-470a-bcc0-d52084fb95ba/services/ogc/wfs?" />
+        </HTTP>
+      </DCPType>
+      <DCPType>
+        <HTTP>
+          <Post onlineResource="https://gstore.unm.edu/apps/rgis/datasets/2e56a573-84f2-470a-bcc0-d52084fb95ba/services/ogc/wfs?" />
+        </HTTP>
+      </DCPType>
+    </DescribeFeatureType>
+    <GetFeature>
+      <ResultFormat>
+        <GML2/>
+      </ResultFormat>
+      <DCPType>
+        <HTTP>
+          <Get onlineResource="https://gstore.unm.edu/apps/rgis/datasets/2e56a573-84f2-470a-bcc0-d52084fb95ba/services/ogc/wfs?" />
+        </HTTP>
+      </DCPType>
+      <DCPType>
+        <HTTP>
+          <Post onlineResource="https://gstore.unm.edu/apps/rgis/datasets/2e56a573-84f2-470a-bcc0-d52084fb95ba/services/ogc/wfs?" />
+        </HTTP>
+      </DCPType>
+    </GetFeature>
+  </Request>
+</Capability>
+
+<FeatureTypeList>
+  <Operations>
+    <Query/>
+  </Operations>
+    <FeatureType>
+        <Name>NM911_RCL_202611</Name>
+        <Title>New Mexico Road Centerlines - November 2026</Title>
+        <Abstract>New Mexico Road Centerlines - November 2026</Abstract>
+        <Keywords>
+          
+        </Keywords>
+        <SRS>EPSG:4326</SRS>
+        <LatLongBoundingBox minx="-109.06" miny="31.3177" maxx="-102.885" maxy="37.0488" />
+        <MetadataURL type="FGDC-STD-001-1998" format="text/xml">https://gstore.unm.edu/apps/rgis/datasets/2e56a573-84f2-470a-bcc0-d52084fb95ba/metadata/FGDC-STD-001-1998.xml</MetadataURL>
+    </FeatureType>
+</FeatureTypeList>
+
+<ogc:Filter_Capabilities>
+  <ogc:Spatial_Capabilities>
+    <ogc:Spatial_Operators>
+      <ogc:BBOX/>
+    </ogc:Spatial_Operators>
+  </ogc:Spatial_Capabilities>
+  <ogc:Scalar_Capabilities>
+    <ogc:Logical_Operators />
+    <ogc:Comparison_Operators>
+      <ogc:Simple_Comparisons />
+      <ogc:Like />
+      <ogc:Between />
+    </ogc:Comparison_Operators>
+  </ogc:Scalar_Capabilities>
+</ogc:Filter_Capabilities>
+
+</WFS_Capabilities>

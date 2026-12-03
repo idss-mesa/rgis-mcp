@@ -1,0 +1,164 @@
+<?xml version='1.0' encoding="ISO-8859-1" ?>
+<wfs:FeatureCollection
+   xmlns:ms="http://mapserver.gis.umn.edu/mapserver"
+   xmlns:wfs="http://www.opengis.net/wfs"
+   xmlns:gml="http://www.opengis.net/gml"
+   xmlns:ogc="http://www.opengis.net/ogc"
+   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+   xsi:schemaLocation="http://www.opengis.net/wfs http://schemas.opengis.net/wfs/1.0.0/WFS-basic.xsd 
+                       http://mapserver.gis.umn.edu/mapserver https://gstore.unm.edu/apps/rgis/datasets/2e56a573-84f2-470a-bcc0-d52084fb95ba/services/ogc/wfs?SERVICE=WFS&amp;VERSION=1.0.0&amp;REQUEST=DescribeFeatureType&amp;TYPENAME=NM911_RCL_202611&amp;OUTPUTFORMAT=XMLSCHEMA">
+      <gml:boundedBy>
+      	<gml:Box srsName="EPSG:4326">
+      		<gml:coordinates>-106.651623,35.083997 -106.647544,35.084563</gml:coordinates>
+      	</gml:Box>
+      </gml:boundedBy>
+<!-- WARNING: FeatureId item 'FID' not found in typename 'NM911_RCL_202611'. -->
+    <gml:featureMember>
+      <ms:NM911_RCL_202611>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.651623,35.084370 -106.650395,35.084563</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:LineString srsName="EPSG:4326">
+          <gml:coordinates>-106.650395,35.084400 -106.650529,35.084370 -106.651531,35.084496 -106.651623,35.084563 </gml:coordinates>
+        </gml:LineString>
+        </ms:msGeometry>
+        <ms:SEGMENT_ID>0</ms:SEGMENT_ID>
+        <ms:L_ADD_LOW>300</ms:L_ADD_LOW>
+        <ms:L_ADD_HIGH>330</ms:L_ADD_HIGH>
+        <ms:R_ADD_LOW>0</ms:R_ADD_LOW>
+        <ms:R_ADD_HIGH>0</ms:R_ADD_HIGH>
+        <ms:STR_DIR></ms:STR_DIR>
+        <ms:STR_PRETYP></ms:STR_PRETYP>
+        <ms:STR_NAME>CENTRAL</ms:STR_NAME>
+        <ms:STR_SUFFIX>AVE</ms:STR_SUFFIX>
+        <ms:POST_DIR>SW</ms:POST_DIR>
+        <ms:STR_ALIAS></ms:STR_ALIAS>
+        <ms:COMNAME_L>ALBUQUERQUE</ms:COMNAME_L>
+        <ms:COMNAME_R>ALBUQUERQUE</ms:COMNAME_R>
+        <ms:MSAG_COM_L>ALBUQUERQUE</ms:MSAG_COM_L>
+        <ms:MSAG_COM_R>ALBUQUERQUE</ms:MSAG_COM_R>
+        <ms:COUNTY_L>Bernalillo</ms:COUNTY_L>
+        <ms:COUNTY_R>Bernalillo</ms:COUNTY_R>
+        <ms:ZIPCODE_L>87102</ms:ZIPCODE_L>
+        <ms:ZIPCODE_R>87102</ms:ZIPCODE_R>
+        <ms:ESN_L>36</ms:ESN_L>
+        <ms:ESN_R>36</ms:ESN_R>
+        <ms:STR_NAME_1>CENTRAL AVE SW</ms:STR_NAME_1>
+        <ms:ROAD_LABEL>CENTRAL AVE SW</ms:ROAD_LABEL>
+        <ms:RD_CLASS>A00</ms:RD_CLASS>
+        <ms:ONE_WAY>TF</ms:ONE_WAY>
+        <ms:SPEED>35</ms:SPEED>
+        <ms:F_ELEV>0</ms:F_ELEV>
+        <ms:T_ELEV>0</ms:T_ELEV>
+        <ms:EXCEPTION>Y</ms:EXCEPTION>
+        <ms:DPID>BE_CO</ms:DPID>
+        <ms:DATE_UPD>20261113</ms:DATE_UPD>
+        <ms:NO_MSAG>0</ms:NO_MSAG>
+        <ms:PARITY_L>even</ms:PARITY_L>
+        <ms:PARITY_R></ms:PARITY_R>
+        <ms:RD_TYPE></ms:RD_TYPE>
+      </ms:NM911_RCL_202611>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:NM911_RCL_202611>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.648062,35.083997 -106.647544,35.084089</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:LineString srsName="EPSG:4326">
+          <gml:coordinates>-106.647544,35.084056 -106.647797,35.083997 -106.648062,35.084089 </gml:coordinates>
+        </gml:LineString>
+        </ms:msGeometry>
+        <ms:SEGMENT_ID>0</ms:SEGMENT_ID>
+        <ms:L_ADD_LOW>0</ms:L_ADD_LOW>
+        <ms:L_ADD_HIGH>0</ms:L_ADD_HIGH>
+        <ms:R_ADD_LOW>0</ms:R_ADD_LOW>
+        <ms:R_ADD_HIGH>0</ms:R_ADD_HIGH>
+        <ms:STR_DIR></ms:STR_DIR>
+        <ms:STR_PRETYP></ms:STR_PRETYP>
+        <ms:STR_NAME>CENTRAL</ms:STR_NAME>
+        <ms:STR_SUFFIX>AVE</ms:STR_SUFFIX>
+        <ms:POST_DIR>SW</ms:POST_DIR>
+        <ms:STR_ALIAS></ms:STR_ALIAS>
+        <ms:COMNAME_L>ALBUQUERQUE</ms:COMNAME_L>
+        <ms:COMNAME_R>ALBUQUERQUE</ms:COMNAME_R>
+        <ms:MSAG_COM_L>ALBUQUERQUE</ms:MSAG_COM_L>
+        <ms:MSAG_COM_R>ALBUQUERQUE</ms:MSAG_COM_R>
+        <ms:COUNTY_L>Bernalillo</ms:COUNTY_L>
+        <ms:COUNTY_R>Bernalillo</ms:COUNTY_R>
+        <ms:ZIPCODE_L>87102</ms:ZIPCODE_L>
+        <ms:ZIPCODE_R>87102</ms:ZIPCODE_R>
+        <ms:ESN_L>36</ms:ESN_L>
+        <ms:ESN_R>36</ms:ESN_R>
+        <ms:STR_NAME_1>CENTRAL AVE SW</ms:STR_NAME_1>
+        <ms:ROAD_LABEL>CENTRAL AVE SW</ms:ROAD_LABEL>
+        <ms:RD_CLASS>A00</ms:RD_CLASS>
+        <ms:ONE_WAY>TF</ms:ONE_WAY>
+        <ms:SPEED>35</ms:SPEED>
+        <ms:F_ELEV>0</ms:F_ELEV>
+        <ms:T_ELEV>0</ms:T_ELEV>
+        <ms:EXCEPTION>N</ms:EXCEPTION>
+        <ms:DPID>BE_CO</ms:DPID>
+        <ms:DATE_UPD>20261113</ms:DATE_UPD>
+        <ms:NO_MSAG>0</ms:NO_MSAG>
+        <ms:PARITY_L></ms:PARITY_L>
+        <ms:PARITY_R></ms:PARITY_R>
+        <ms:RD_TYPE></ms:RD_TYPE>
+      </ms:NM911_RCL_202611>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:NM911_RCL_202611>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.649237,35.084058 -106.648062,35.084242</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:LineString srsName="EPSG:4326">
+          <gml:coordinates>-106.648062,35.084089 -106.648172,35.084058 -106.649142,35.084176 -106.649237,35.084242 </gml:coordinates>
+        </gml:LineString>
+        </ms:msGeometry>
+        <ms:SEGMENT_ID>0</ms:SEGMENT_ID>
+        <ms:L_ADD_LOW>100</ms:L_ADD_LOW>
+        <ms:L_ADD_HIGH>126</ms:L_ADD_HIGH>
+        <ms:R_ADD_LOW>0</ms:R_ADD_LOW>
+        <ms:R_ADD_HIGH>0</ms:R_ADD_HIGH>
+        <ms:STR_DIR></ms:STR_DIR>
+        <ms:STR_PRETYP></ms:STR_PRETYP>
+        <ms:STR_NAME>CENTRAL</ms:STR_NAME>
+        <ms:STR_SUFFIX>AVE</ms:STR_SUFFIX>
+        <ms:POST_DIR>SW</ms:POST_DIR>
+        <ms:STR_ALIAS></ms:STR_ALIAS>
+        <ms:COMNAME_L>ALBUQUERQUE</ms:COMNAME_L>
+        <ms:COMNAME_R>ALBUQUERQUE</ms:COMNAME_R>
+        <ms:MSAG_COM_L>ALBUQUERQUE</ms:MSAG_COM_L>
+        <ms:MSAG_COM_R>ALBUQUERQUE</ms:MSAG_COM_R>
+        <ms:COUNTY_L>Bernalillo</ms:COUNTY_L>
+        <ms:COUNTY_R>Bernalillo</ms:COUNTY_R>
+        <ms:ZIPCODE_L>87102</ms:ZIPCODE_L>
+        <ms:ZIPCODE_R>87102</ms:ZIPCODE_R>
+        <ms:ESN_L>36</ms:ESN_L>
+        <ms:ESN_R>36</ms:ESN_R>
+        <ms:STR_NAME_1>CENTRAL AVE SW</ms:STR_NAME_1>
+        <ms:ROAD_LABEL>CENTRAL AVE SW</ms:ROAD_LABEL>
+        <ms:RD_CLASS>A00</ms:RD_CLASS>
+        <ms:ONE_WAY>TF</ms:ONE_WAY>
+        <ms:SPEED>35</ms:SPEED>
+        <ms:F_ELEV>0</ms:F_ELEV>
+        <ms:T_ELEV>0</ms:T_ELEV>
+        <ms:EXCEPTION>Y</ms:EXCEPTION>
+        <ms:DPID>BE_CO</ms:DPID>
+        <ms:DATE_UPD>20261113</ms:DATE_UPD>
+        <ms:NO_MSAG>0</ms:NO_MSAG>
+        <ms:PARITY_L>even</ms:PARITY_L>
+        <ms:PARITY_R></ms:PARITY_R>
+        <ms:RD_TYPE></ms:RD_TYPE>
+      </ms:NM911_RCL_202611>
+    </gml:featureMember>
+</wfs:FeatureCollection>
+

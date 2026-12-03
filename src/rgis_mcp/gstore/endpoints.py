@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from string import Formatter
 from typing import Literal
 from urllib.parse import quote, unquote, urlsplit
 
@@ -111,3 +112,49 @@ def check_url(method: str, url: str) -> None:
         raise EndpointRefused(f"path {parts.path!r} is outside the allow-list for {host}")
     if any(path.rstrip("/").endswith(suffix) for suffix in FORBIDDEN_SUFFIXES):
         raise EndpointRefused(f"{parts.path!r} is a known-broken route (RESEARCH.md E19)")
+
+
+def _route_pattern(route: Route) -> re.Pattern[str]:
+    """``route.template`` as a regex: each ``{part}`` is one path segment (no "/")."""
+    out = ""
+    for literal, part, _spec, _conv in Formatter().parse(route.template):
+        out += re.escape(literal)
+        if part is not None:
+            out += r"[A-Za-z0-9_.:-]{1,128}"
+    return re.compile(out + "/?")
+
+
+_ROUTE_PATTERNS: tuple[tuple[Family, re.Pattern[str]], ...] = tuple(
+    (route.family, _route_pattern(route)) for route in ROUTES
+)
+
+
+def route_families(url: str) -> frozenset[Family]:
+    """The families of every route template ``url``'s path matches (query ignored).
+
+    Empty for a URL off the allow-list or naming no known route. Several families can
+    match one path (``search/datasets.json`` is also a gazetteer-shaped path).
+    """
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    path = unquote(parts.path)
+    for prefix in ALLOWED_PATHS.get(host, ()):
+        if path.startswith(prefix):
+            rest = path[len(prefix) :]
+            return frozenset(fam for fam, pat in _ROUTE_PATTERNS if pat.fullmatch(rest))
+    return frozenset()
+
+
+def check_redirect(method: str, family: Family, url: str) -> None:
+    """Refuse a redirect hop that leaves the original request's route family.
+
+    On top of :func:`check_url`: an OGC, metadata or search GET can never be redirected
+    into a download route (D4, never fetch download bodies), and a download HEAD only
+    to another download route.
+    """
+    check_url(method, url)
+    families = route_families(url)
+    if family not in families:
+        raise EndpointRefused(f"redirect leaves the {family!r} route family")
+    if family != "downloads-head" and "downloads-head" in families:
+        raise EndpointRefused("redirect into a download route")

@@ -64,6 +64,14 @@ class UpstreamStats:
 
 
 @dataclass(frozen=True)
+class Attachment:
+    """Binary content a tool returns beside its JSON (a rendered map PNG)."""
+
+    data: bytes
+    mime_type: str
+
+
+@dataclass(frozen=True)
 class Elicited:
     """An MRTR follow-up: the user's answers plus the decoded continuation."""
 
@@ -84,6 +92,8 @@ class ToolContext:
     log: Any
     #: The process-wide server (owns the HTTP client); ``None`` only in bare unit tests.
     server: RgisServer | None = None
+    #: Images to send as MCP ``ImageContent`` after the JSON text (``rgis_render_map``).
+    attachments: list[Attachment] = field(default_factory=list)
 
     @property
     def gstore(self) -> GstoreClient:

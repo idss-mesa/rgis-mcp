@@ -56,7 +56,10 @@ def test_cli_check_is_offline(capsys: pytest.CaptureFixture[str]) -> None:
     report = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert report["ok"] is True and report["tools"] == [
         "rgis_browse_themes",
+        "rgis_get_dataset",
         "rgis_ping",
+        "rgis_preview_features",
+        "rgis_render_map",
         "rgis_resolve_place",
         "rgis_search_datasets",
     ]

@@ -1,0 +1,125 @@
+<?xml version='1.0' encoding="ISO-8859-1" ?>
+<wfs:FeatureCollection
+   xmlns:ms="http://mapserver.gis.umn.edu/mapserver"
+   xmlns:wfs="http://www.opengis.net/wfs"
+   xmlns:gml="http://www.opengis.net/gml"
+   xmlns:ogc="http://www.opengis.net/ogc"
+   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+   xsi:schemaLocation="http://www.opengis.net/wfs http://schemas.opengis.net/wfs/1.0.0/WFS-basic.xsd 
+                       http://mapserver.gis.umn.edu/mapserver https://gstore.unm.edu/apps/rgis/datasets/5609a747-5ef2-42ca-a979-338e30f9fd4a/services/ogc/wfs?SERVICE=WFS&amp;VERSION=1.0.0&amp;REQUEST=DescribeFeatureType&amp;TYPENAME=g_2003usgsdoqqindex&amp;OUTPUTFORMAT=XMLSCHEMA">
+      <gml:boundedBy>
+      	<gml:Box srsName="EPSG:4326">
+      		<gml:coordinates>-105.562500,32.437500 -105.437500,32.562500</gml:coordinates>
+      	</gml:Box>
+      </gml:boundedBy>
+<!-- WARNING: FeatureId item 'FID' not found in typename 'g_2003usgsdoqqindex'. -->
+    <gml:featureMember>
+      <ms:g_2003usgsdoqqindex>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-105.500000,32.437500 -105.437500,32.500000</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-105.500000,32.437500 -105.500000,32.500000 -105.437500,32.500000 -105.437500,32.437500 -105.500000,32.437500 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:NAME>Indian Draw</ms:NAME>
+        <ms:LAT>32.375</ms:LAT>
+        <ms:LONG>-105.375</ms:LONG>
+        <ms:MRC>32105-D4</ms:MRC>
+        <ms:TILE>32105D45</ms:TILE>
+        <ms:FILENAME>32105d45</ms:FILENAME>
+        <ms:QUARTER_NO>5</ms:QUARTER_NO>
+        <ms:QUARTER>NW Quarter</ms:QUARTER>
+        <ms:FULLNAME>Indian Draw, NW Quarter</ms:FULLNAME>
+      </ms:g_2003usgsdoqqindex>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:g_2003usgsdoqqindex>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-105.500000,32.500000 -105.437500,32.562500</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-105.500000,32.500000 -105.500000,32.562500 -105.437500,32.562500 -105.437500,32.500000 -105.500000,32.500000 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:NAME>Pinon</ms:NAME>
+        <ms:LAT>32.500</ms:LAT>
+        <ms:LONG>-105.375</ms:LONG>
+        <ms:MRC>32105-E4</ms:MRC>
+        <ms:TILE>32105E48</ms:TILE>
+        <ms:FILENAME>32105e48</ms:FILENAME>
+        <ms:QUARTER_NO>8</ms:QUARTER_NO>
+        <ms:QUARTER>SW Quarter</ms:QUARTER>
+        <ms:FULLNAME>Pinon, SW Quarter</ms:FULLNAME>
+      </ms:g_2003usgsdoqqindex>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:g_2003usgsdoqqindex>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-105.562500,32.437500 -105.500000,32.500000</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-105.562500,32.437500 -105.562500,32.500000 -105.500000,32.500000 -105.500000,32.437500 -105.562500,32.437500 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:NAME>Sixteen Canyon</ms:NAME>
+        <ms:LAT>32.375</ms:LAT>
+        <ms:LONG>-105.500</ms:LONG>
+        <ms:MRC>32105-D5</ms:MRC>
+        <ms:TILE>32105D56</ms:TILE>
+        <ms:FILENAME>32105d56</ms:FILENAME>
+        <ms:QUARTER_NO>6</ms:QUARTER_NO>
+        <ms:QUARTER>NE Quarter</ms:QUARTER>
+        <ms:FULLNAME>Sixteen Canyon, NE Quarter</ms:FULLNAME>
+      </ms:g_2003usgsdoqqindex>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:g_2003usgsdoqqindex>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-105.562500,32.500000 -105.500000,32.562500</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-105.562500,32.500000 -105.562500,32.562500 -105.500000,32.562500 -105.500000,32.500000 -105.562500,32.500000 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:NAME>Surveyors Canyon</ms:NAME>
+        <ms:LAT>32.500</ms:LAT>
+        <ms:LONG>-105.500</ms:LONG>
+        <ms:MRC>32105-E5</ms:MRC>
+        <ms:TILE>32105E57</ms:TILE>
+        <ms:FILENAME>32105e57</ms:FILENAME>
+        <ms:QUARTER_NO>7</ms:QUARTER_NO>
+        <ms:QUARTER>SE Quarter</ms:QUARTER>
+        <ms:FULLNAME>Surveyors Canyon, SE Quarter</ms:FULLNAME>
+      </ms:g_2003usgsdoqqindex>
+    </gml:featureMember>
+</wfs:FeatureCollection>
+

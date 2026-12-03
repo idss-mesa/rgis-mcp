@@ -17,6 +17,7 @@ Adapted from ``idss-mesa/ameriflux-mcp`` ``server.py`` (MIT; see NOTICE).
 
 from __future__ import annotations
 
+import base64
 import json
 import time
 from collections.abc import Mapping
@@ -31,6 +32,7 @@ from rgis_mcp import __version__
 from rgis_mcp.catalog.index import IndexService
 from rgis_mcp.config import Config
 from rgis_mcp.context import (
+    Attachment,
     Elicited,
     UpstreamStats,
     build_tool_context,
@@ -81,10 +83,30 @@ class CallOutcome:
     stats: UpstreamStats
     request_state: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
+    #: Binary content (map PNGs) returned beside the JSON payload.
+    attachments: list[Attachment] = field(default_factory=list)
 
 
 def _dumps(payload: Any) -> str:
     return json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
+
+
+def _b64_len(size: int) -> int:
+    """Characters of base64 for ``size`` raw bytes (how an attachment travels)."""
+    return 4 * ((size + 2) // 3)
+
+
+#: ToolError codes that mean the caller's resource URI or parameters were wrong; they stay
+#: JSON-RPC -32602, which is also the 2026-07-28 code for an unknown resource (the older
+#: -32002 is retired and never reused). Every other code is a server-side failure.
+RESOURCE_CALLER_CODES = frozenset({"invalid_argument", "not_found", "ambiguous_input"})
+#: ToolError detail keys passed through in a resources/read error's ``data``.
+RESOURCE_ERROR_DETAILS = ("didYouMean", "uri", "retryAfterSeconds", "correlationId")
+
+
+def resource_error_code(code: str) -> int:
+    """The JSON-RPC error code for a ToolError raised while reading a resource."""
+    return t.INVALID_PARAMS if code in RESOURCE_CALLER_CODES else t.INTERNAL_ERROR
 
 
 def compact_schema(schema: Any, keywords: tuple[str, ...]) -> Any:
@@ -274,6 +296,9 @@ class RgisServer:
         request_id: str | None = None,
     ) -> CallOutcome:
         """Run one tool call in-process (the adapter, tests and ``--check`` use this)."""
+        if request_id is None:
+            # A nested call (a dataset resource read) keeps the outer request's id.
+            request_id = current_request_id.get()
         stats = UpstreamStats(max_requests=self.config.upstream.max_requests_per_call)
         started = time.monotonic()
         outcome: CallOutcome
@@ -299,7 +324,8 @@ class RgisServer:
                 stats=stats,
             )
             payload = await invoke(spec, args, ctx)
-            outcome = CallOutcome(payload, False, None, stats)
+            self._check_attachments(ctx.attachments)
+            outcome = CallOutcome(payload, False, None, stats, attachments=list(ctx.attachments))
         except InputRequired as pending:
             state = {
                 "v": REQUEST_STATE_VERSION,
@@ -326,13 +352,28 @@ class RgisServer:
             ms=round((time.monotonic() - started) * 1000, 1),
             ok=not outcome.is_error,
             code=(outcome.payload.get("error") or {}).get("code") if outcome.is_error else None,
-            result_bytes=len(_dumps(outcome.payload)),
+            result_bytes=len(_dumps(outcome.payload))
+            + sum(_b64_len(len(a.data)) for a in outcome.attachments),
+            attachment_bytes=sum(len(a.data) for a in outcome.attachments),
             upstream_requests=stats.requests,
             cache_hits=stats.cache_hits,
             backend=stats.backend,
             request_id=request_id,
         )
         return outcome
+
+    def _check_attachments(self, attachments: list[Attachment]) -> None:
+        """Images count toward the result size: their raw total is capped at
+        ``limits.max_image_bytes`` (the JSON beside them is bounded by registry.invoke)."""
+        total = sum(len(a.data) for a in attachments)
+        cap = self.config.limits.max_image_bytes
+        if total > cap:
+            raise ToolError(
+                "result_too_large",
+                f"The result's images are {total} bytes, above the {cap}-byte image limit.",
+                details={"bytes": total, "limit": cap},
+                hint="Retry with a smaller width.",
+            )
 
     # ------------------------------------------------------------------ MCP
 
@@ -379,8 +420,19 @@ class RgisServer:
                     },
                     request_state=outcome.request_state,
                 )
+            content: list[t.TextContent | t.ImageContent] = [
+                t.TextContent(type="text", text=_dumps(outcome.payload))
+            ]
+            content += [
+                t.ImageContent(
+                    type="image",
+                    data=base64.b64encode(a.data).decode("ascii"),
+                    mime_type=a.mime_type,
+                )
+                for a in outcome.attachments
+            ]
             return t.CallToolResult(
-                content=[t.TextContent(type="text", text=_dumps(outcome.payload))],
+                content=content,  # type: ignore[arg-type]
                 structured_content=outcome.payload,
                 is_error=outcome.is_error,
                 meta={META_UPSTREAM: outcome.stats.as_meta()},
@@ -400,19 +452,32 @@ class RgisServer:
             ctx: Any, params: t.ReadResourceRequestParams
         ) -> t.ReadResourceResult:
             uri = str(params.uri)
-            tool_ctx = self.tool_context("resources/read")
+            request_id = current_request_id.get() or (
+                str(ctx.request_id) if ctx.request_id is not None else None
+            )
+            token = current_request_id.set(request_id)
+            tool_ctx = self.tool_context("resources/read", request_id=request_id)
             try:
                 content = await resource_mod.read_resource(uri, tool_ctx, server=self)
             except ToolError as exc:
+                data: dict[str, Any] = {
+                    "code": exc.code,
+                    **{k: v for k, v in exc.details.items() if k in RESOURCE_ERROR_DETAILS},
+                    **({"hint": exc.hint} if exc.hint else {}),
+                }
+                if exc.code == "internal_error" and request_id is not None:
+                    data["correlationId"] = request_id
+                raise MCPError(resource_error_code(exc.code), exc.message, data=data) from None
+            except Exception:
+                # Never let an exception's text reach the client; it is logged instead.
+                log.exception("resource.crash", request_id=request_id)
                 raise MCPError(
-                    t.INVALID_PARAMS,
-                    exc.message,
-                    data={
-                        "code": exc.code,
-                        **{k: v for k, v in exc.details.items() if k in ("didYouMean", "uri")},
-                        **({"hint": exc.hint} if exc.hint else {}),
-                    },
+                    t.INTERNAL_ERROR,
+                    "The resource could not be read; the error was logged on the server.",
+                    data={"code": "internal_error", "correlationId": request_id},
                 ) from None
+            finally:
+                current_request_id.reset(token)
             return t.ReadResourceResult(
                 contents=[
                     t.TextResourceContents(uri=uri, text=content.text, mime_type=content.mime_type)

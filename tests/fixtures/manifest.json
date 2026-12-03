@@ -26,10 +26,58 @@
   "file": "wms/wms_GetMap_200_fb564f8a.png"
  },
  {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/1019ba94-2978-4978-b584-668cde3f5f0d/services/ogc/wms?BBOX=-109.097%2C33.1289%2C-107.637%2C34.6864&FORMAT=image%2Fpng&HEIGHT=165&LAYERS=ortho_1-1_hm_s_nm003_2024_1&REQUEST=GetMap&SERVICE=WMS&SRS=EPSG%3A4326&STYLES=&VERSION=1.1.1&WIDTH=128",
+  "status": 200,
+  "contentType": "image/png",
+  "file": "wms/wms_GetMap_200_5a88ecad.png"
+ },
+ {
   "key": "GET gstore.unm.edu/apps/rgis/datasets/1019ba94-2978-4978-b584-668cde3f5f0d/services/ogc/wms?REQUEST=GetCapabilities&SERVICE=WMS&VERSION=1.1.1",
   "status": 200,
   "contentType": "application/xml",
   "file": "wms/wms_GetCapabilities_200_e4b93bc6.xml"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/1aa6acca-8b20-43cc-9463-1098d0b1e7f8/services.json",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "records/services_json_200_ad214dda.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/1aa6acca-8b20-43cc-9463-1098d0b1e7f8/services/ogc/wfs?BBOX=-106.7%2C35.05%2C-106.6%2C35.12&MAXFEATURES=5&PROPERTYNAME=NAME20%2CGEOID20&REQUEST=GetFeature&SERVICE=WFS&TYPENAME=tl_2020_35_county20&VERSION=1.0.0",
+  "status": 200,
+  "contentType": "application/xml",
+  "file": "wfs/wfs_GetFeature_200_df5fac79.xml"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/1aa6acca-8b20-43cc-9463-1098d0b1e7f8/services/ogc/wfs?REQUEST=DescribeFeatureType&SERVICE=WFS&TYPENAME=tl_2020_35_county20&VERSION=1.0.0",
+  "status": 200,
+  "contentType": "application/xml",
+  "file": "wfs/wfs_DescribeFeatureType_200_81d4e9b7.xml"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/1aa6acca-8b20-43cc-9463-1098d0b1e7f8/services/ogc/wfs?REQUEST=GetCapabilities&SERVICE=WFS&VERSION=1.0.0",
+  "status": 200,
+  "contentType": "application/xml",
+  "file": "wfs/wfs_GetCapabilities_200_e8c58157.xml"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/29ab1953-4d19-4885-8db6-e99b90c56eda/services.json",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "records/services_json_200_3a16c1e7.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/2e56a573-84f2-470a-bcc0-d52084fb95ba/services/ogc/wfs?BBOX=-106.652%2C35.084%2C-106.648%2C35.087&MAXFEATURES=3&REQUEST=GetFeature&SERVICE=WFS&TYPENAME=NM911_RCL_202611&VERSION=1.0.0",
+  "status": 200,
+  "contentType": "application/xml",
+  "file": "wfs/wfs_GetFeature_200_ee1dab09.xml"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/2e56a573-84f2-470a-bcc0-d52084fb95ba/services/ogc/wfs?REQUEST=GetCapabilities&SERVICE=WFS&VERSION=1.0.0",
+  "status": 200,
+  "contentType": "application/xml",
+  "file": "wfs/wfs_GetCapabilities_200_cb766911.xml"
  },
  {
   "key": "GET gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/attributes.json",
@@ -48,6 +96,18 @@
   "status": 200,
   "contentType": "application/json",
   "file": "records/services_json_200_a1d650fa.json"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services/ogc/wfs?BBOX=-106.7%2C35.05%2C-106.6%2C35.12&MAXFEATURES=5&REQUEST=GetFeature&SERVICE=WFS&TYPENAME=NM911_Address_202611&VERSION=1.0.0",
+  "status": 200,
+  "contentType": "application/xml",
+  "file": "wfs/wfs_GetFeature_200_e13e4518.xml"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services/ogc/wfs?BBOX=-106.7%2C35.05%2C-106.6%2C35.12&MAXFEATURES=50&PROPERTYNAME=ADD_NUMBER%2CSTR_NAME%2CmsGeometry&REQUEST=GetFeature&SERVICE=WFS&TYPENAME=NM911_Address_202611&VERSION=1.0.0",
+  "status": 200,
+  "contentType": "application/xml",
+  "file": "wfs/wfs_GetFeature_200_ec233fcf.xml"
  },
  {
   "key": "GET gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services/ogc/wfs?BBOX=-106.70%2C35.05%2C-106.60%2C35.12&MAXFEATURES=2&REQUEST=GetFeature&SERVICE=WFS&TYPENAME=NM911_Address_202611&VERSION=1.0.0",
@@ -72,6 +132,42 @@
   "status": 200,
   "contentType": "application/xml",
   "file": "wfs/wfs_GetCapabilities_200_83f81e4f.xml"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services/ogc/wms?BBOX=-106.7%2C35.05%2C-106.6%2C35.12&FEATURE_COUNT=5&HEIGHT=109&INFO_FORMAT=application%2Fvnd.ogc.gml&LAYERS=NM911_Address_202611&QUERY_LAYERS=NM911_Address_202611&REQUEST=GetFeatureInfo&SERVICE=WMS&SRS=EPSG%3A4326&STYLES=&VERSION=1.1.1&WIDTH=128&X=30&Y=38",
+  "status": 200,
+  "contentType": "application/vnd.ogc.gml",
+  "file": "wms/wms_GetFeatureInfo_200_5466d6e1.txt"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services/ogc/wms?BBOX=-106.7%2C35.05%2C-106.6%2C35.12&FORMAT=image%2Fpng&HEIGHT=109&LAYERS=NM911_Address_202611&REQUEST=GetMap&SERVICE=WMS&SRS=EPSG%3A4326&STYLES=&VERSION=1.1.1&WIDTH=128",
+  "status": 200,
+  "contentType": "image/png",
+  "file": "wms/wms_GetMap_200_665a2a3c.png"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services/ogc/wms?REQUEST=GetCapabilities&SERVICE=WMS&VERSION=1.1.1",
+  "status": 200,
+  "contentType": "application/xml",
+  "file": "wms/wms_GetCapabilities_200_adfc7940.xml"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/5609a747-5ef2-42ca-a979-338e30f9fd4a/services/ogc/wfs?BBOX=-105.525%2C32.475%2C-105.475%2C32.525&MAXFEATURES=10&REQUEST=GetFeature&SERVICE=WFS&TYPENAME=g_2003usgsdoqqindex&VERSION=1.0.0",
+  "status": 200,
+  "contentType": "application/xml",
+  "file": "wfs/wfs_GetFeature_200_3d5e37c4.xml"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/5609a747-5ef2-42ca-a979-338e30f9fd4a/services/ogc/wfs?REQUEST=GetCapabilities&SERVICE=WFS&VERSION=1.0.0",
+  "status": 200,
+  "contentType": "application/xml",
+  "file": "wfs/wfs_GetCapabilities_200_b10b0711.xml"
+ },
+ {
+  "key": "GET gstore.unm.edu/apps/rgis/datasets/5609a747-5ef2-42ca-a979-338e30f9fd4a/services/ogc/wms?REQUEST=GetCapabilities&SERVICE=WMS&VERSION=1.1.1",
+  "status": 200,
+  "contentType": "application/xml",
+  "file": "wms/wms_GetCapabilities_200_dbe9cf59.xml"
  },
  {
   "key": "GET gstore.unm.edu/apps/rgis/folders.json",
@@ -279,6 +375,15 @@
   "headers": {
    "content-length": "23714807719",
    "last-modified": "Wed, 02 Apr 2025 17:28:54 GMT"
+  }
+ },
+ {
+  "key": "HEAD gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.original.zip",
+  "status": 200,
+  "contentType": "application/x-zip-compressed",
+  "headers": {
+   "content-length": "35007795",
+   "last-modified": "Tue, 01 Dec 2026 23:00:22 GMT"
   }
  }
 ]

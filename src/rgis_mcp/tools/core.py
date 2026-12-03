@@ -17,12 +17,8 @@ from rgis_mcp.models.common import RgisInput, RgisOutput, Source, ToolResultBase
 from rgis_mcp.registry import get_registered_tools, register_tool
 from rgis_mcp.sanitize import sanitize
 
-#: Tools DESIGN.md section 4 plans for v0.1; reported so agents know what is coming.
-PLANNED_TOOLS: tuple[str, ...] = (
-    "rgis_get_dataset",
-    "rgis_preview_features",
-    "rgis_render_map",
-)
+#: Tools designed but not built yet (DESIGN.md section 4): WCS subsetting is v0.3 (D12).
+PLANNED_TOOLS: tuple[str, ...] = ("rgis_get_raster_subset",)
 
 
 class PingIn(RgisInput):
@@ -88,7 +84,12 @@ class PingResult(ToolResultBase):
     protocol_version: str
     transport: Literal["stdio", "http"]
     tools: list[str] = Field(description="Tools this deployment lists.")
-    planned_tools: list[str] = Field(description="Tools planned for v0.1 but not built yet.")
+    planned_tools: list[str] = Field(
+        description=(
+            "Tools designed but not built yet (rgis_get_raster_subset is v0.3, stdio-only "
+            "and off by default; D12)."
+        )
+    )
     raster_enabled: bool
     endpoints: Endpoints
     upstream: UpstreamCheck | None = Field(None, description="Present when check_api was set.")

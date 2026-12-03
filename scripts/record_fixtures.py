@@ -8,7 +8,7 @@
     uv run python scripts/record_fixtures.py promote        # retry promoting tests/fixtures/_raw
 
 ``record`` sends a fixed list of small GET requests (and one HEAD) to EDAC GSToRE
-(:data:`SCENARIOS`, about 47 requests), each checked against the allow-list with
+(:data:`SCENARIOS`, about 66 requests), each checked against the allow-list with
 :func:`rgis_mcp.gstore.endpoints.check_url` and paced at one request per second
 (DESIGN.md D9). No download body is ever fetched (D4). Run it sparingly.
 
@@ -67,7 +67,7 @@ FIXTURES = ROOT / "tests" / "fixtures"
 RAW = FIXTURES / "_raw"
 MAX_FIXTURE_BYTES = 64 * 1024
 MAX_TOTAL_BYTES = 1024 * 1024
-MAX_REQUESTS = 50
+MAX_REQUESTS = 70
 PACE_S = 1.0
 DESC_CHARS = 400
 #: Root of the theme tree (RESEARCH.md E9).
@@ -81,6 +81,14 @@ NAIP_BOX = "-108.5,33.9,-108.4,34.0"
 PRISM_FOLDER = "004f77d3-2335-40ea-bbec-d2615d8020b7"
 SCAN_FOLDER = "f74ad567-03ae-41ca-949a-24fe9b43da28"
 BERNALILLO_BOX = "-107.196175,34.869022,-106.149574,35.219643"
+#: M4 access: a county layer whose record lists no services (E12), a roads (line) layer,
+#: a DOQQ index grid whose name starts with a digit (the g_ prefix, E14), a file record.
+COUNTY_UUID = "1aa6acca-8b20-43cc-9463-1098d0b1e7f8"
+ROADS_UUID = "2e56a573-84f2-470a-bcc0-d52084fb95ba"
+DOQQ_INDEX_UUID = "5609a747-5ef2-42ca-a979-338e30f9fd4a"
+FILE_UUID = "29ab1953-4d19-4885-8db6-e99b90c56eda"
+#: The ABQ box as the access tools format it (minimal digits), and the map it draws.
+ABQ_MAP_BOX = "-106.7,35.05,-106.6,35.12"
 
 #: Patterns that must never appear in a committed fixture (DESIGN.md D11).
 LEAK_PATTERNS: tuple[re.Pattern[str], ...] = (
@@ -219,6 +227,127 @@ SCENARIOS: list[Scenario] = [
         {"uuid": VECTOR_UUID},
         _wfs("2.0.0", REQUEST="GetFeature", TYPENAMES=VECTOR_TYPENAME, COUNT="1"),
     ),
+    # M4 access, exactly as the tools send them
+    ("GET", ep.WMS, {"uuid": VECTOR_UUID}, _wms(REQUEST="GetCapabilities")),
+    ("GET", ep.SERVICES, {"uuid": COUNTY_UUID}, {}),
+    ("GET", ep.WFS, {"uuid": COUNTY_UUID}, _wfs(REQUEST="GetCapabilities")),
+    ("GET", ep.SERVICES, {"uuid": FILE_UUID}, {}),
+    ("GET", ep.WMS, {"uuid": DOQQ_INDEX_UUID}, _wms(REQUEST="GetCapabilities")),
+    ("GET", ep.WFS, {"uuid": DOQQ_INDEX_UUID}, _wfs(REQUEST="GetCapabilities")),
+    ("GET", ep.WFS, {"uuid": ROADS_UUID}, _wfs(REQUEST="GetCapabilities")),
+    (
+        "GET",
+        ep.WMS,
+        {"uuid": VECTOR_UUID},
+        _wms(
+            REQUEST="GetMap",
+            LAYERS=VECTOR_TYPENAME,
+            STYLES="",
+            SRS="EPSG:4326",
+            BBOX=ABQ_MAP_BOX,
+            WIDTH="128",
+            HEIGHT="109",
+            FORMAT="image/png",
+        ),
+    ),
+    (
+        "GET",
+        ep.WMS,
+        {"uuid": VECTOR_UUID},
+        _wms(
+            REQUEST="GetFeatureInfo",
+            LAYERS=VECTOR_TYPENAME,
+            QUERY_LAYERS=VECTOR_TYPENAME,
+            STYLES="",
+            SRS="EPSG:4326",
+            BBOX=ABQ_MAP_BOX,
+            WIDTH="128",
+            HEIGHT="109",
+            X="30",
+            Y="38",
+            INFO_FORMAT="application/vnd.ogc.gml",
+            FEATURE_COUNT="5",
+        ),
+    ),
+    (
+        "GET",
+        ep.WMS,
+        {"uuid": IMAGE_UUID},
+        _wms(
+            REQUEST="GetMap",
+            LAYERS=IMAGE_LAYER,
+            STYLES="",
+            SRS="EPSG:4326",
+            BBOX="-109.097,33.1289,-107.637,34.6864",
+            WIDTH="128",
+            HEIGHT="165",
+            FORMAT="image/png",
+        ),
+    ),
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": VECTOR_UUID},
+        _wfs(REQUEST="GetFeature", TYPENAME=VECTOR_TYPENAME, BBOX=ABQ_MAP_BOX, MAXFEATURES="5"),
+    ),
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": VECTOR_UUID},
+        _wfs(
+            REQUEST="GetFeature",
+            TYPENAME=VECTOR_TYPENAME,
+            BBOX=ABQ_MAP_BOX,
+            MAXFEATURES="50",
+            PROPERTYNAME="ADD_NUMBER,STR_NAME,msGeometry",
+        ),
+    ),
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": COUNTY_UUID},
+        _wfs(REQUEST="DescribeFeatureType", TYPENAME="tl_2020_35_county20"),
+    ),
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": ROADS_UUID},
+        _wfs(
+            REQUEST="GetFeature",
+            TYPENAME="NM911_RCL_202611",
+            BBOX="-106.652,35.084,-106.648,35.087",
+            MAXFEATURES="3",
+        ),
+    ),
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": DOQQ_INDEX_UUID},
+        _wfs(
+            REQUEST="GetFeature",
+            TYPENAME="g_2003usgsdoqqindex",
+            BBOX="-105.525,32.475,-105.475,32.525",
+            MAXFEATURES="10",
+        ),
+    ),
+    (
+        "HEAD",
+        ep.DOWNLOAD,
+        {"uuid": VECTOR_UUID, "name": VECTOR_TYPENAME, "kind": "original", "ext": "zip"},
+        {},
+    ),
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": COUNTY_UUID},
+        _wfs(
+            REQUEST="GetFeature",
+            TYPENAME="tl_2020_35_county20",
+            BBOX=ABQ_MAP_BOX,
+            MAXFEATURES="5",
+            PROPERTYNAME="NAME20,GEOID20",
+        ),
+    ),  # attributes only: no geometry property requested
 ]
 
 EXTENSIONS = {

@@ -191,6 +191,15 @@ class LimitsConfig(_Section):
     max_features: int = Field(50, ge=1, le=500, description="Most WFS features one call returns.")
     max_feature_bytes: int = Field(64 * 1024, ge=1024, description="Byte cap on a GeoJSON preview.")
     max_map_pixels: int = Field(1024, ge=64, le=2048, description="Largest map width/height.")
+    max_image_bytes: int = Field(
+        3_000_000,
+        ge=10_000,
+        le=3_750_000,
+        description="Largest map PNG a result carries, in raw bytes. Images are sent as "
+        "base64 (a third larger) beside the JSON, which max_result_bytes and "
+        "hard_max_result_bytes govern; the default keeps one image under the ~5 MB a "
+        "common host accepts. A larger map fails with result_too_large (use a smaller width).",
+    )
     max_bbox_degrees: float = Field(
         1.0, gt=0, description="Largest bbox span (degrees) for feature previews."
     )

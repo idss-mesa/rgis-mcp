@@ -560,3 +560,31 @@ def test_ows_root_regex_is_not_exponential() -> None:
     assert time.perf_counter() - started < 0.2
     report = b"<!-- c -->" * 3 + b"<ServiceExceptionReport><ServiceException>x</ServiceException>"
     assert ows_exception(report) == "x"
+
+
+# ---------------------------------------------------------------- charset (M4)
+
+
+@pytest.mark.parametrize(
+    ("headers", "body", "expected"),
+    [
+        (
+            {"content-type": "text/xml; charset=ISO-8859-1"},
+            "Doña Ana".encode("latin-1"),
+            "Doña Ana",
+        ),
+        (
+            {"content-type": "text/xml"},
+            b"<?xml version='1.0' encoding=\"ISO-8859-1\" ?><a>Espa\xf1ola</a>",
+            "Española",
+        ),
+        ({}, "Española".encode(), "Española"),
+        ({"content-type": "text/xml; charset=bogus-9"}, "ñ".encode(), "ñ"),
+    ],
+)
+def test_fetched_text_honours_the_declared_charset(
+    headers: dict[str, str], body: bytes, expected: str
+) -> None:
+    from rgis_mcp.gstore.client import Fetched
+
+    assert expected in Fetched(body, 200, None, "wfs", headers).text

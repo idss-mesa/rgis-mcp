@@ -33,7 +33,9 @@ Done:
 - **M2:** `gstore/client.py` (allow-list on every hop, retries, OGC exception detection, sanitized errors), `cache.py`, `ratelimit.py` and `health.py` (breakers); recorded, scrubbed fixtures served by `tests/fixture_router.py`; the folder, category and county snapshots.
 - **M3:** `rgis_resolve_place`, `rgis_browse_themes` and `rgis_search_datasets` (strategies `gstore`, `index`, `gstore+filter`); the D13 index with background refresh (`catalog/`); the tribal and index snapshots; the search-parameters, themes, counties and tribal-areas resources.
 
-**Next: M4**, access: `rgis_get_dataset`, `rgis_render_map`, `rgis_preview_features`, `gml.py`, D16 Transverse Mercator, the data-policy and ogc-cookbook guides.
+- **M4:** `rgis_get_dataset`, `rgis_render_map` (PNG `ImageContent` plus identify) and `rgis_preview_features` (GML2 to GeoJSON); `access/` (services, OGC parsing, GML, FGDC/ISO metadata); D16 Transverse Mercator (`places/tm.py`, `bbox_crs` on every box input); the data-policy and ogc-cookbook guides, `rgis://reference/categories`, the `rgis://dataset/{uuid}[/metadata|/fields]` templates and the `rgis_find_data_for_place` prompt; `sanitize()` made linear on hostile input.
+
+**Next: M5**, the STAC crosswalk (`crosswalk/stac.py`, `as_stac`, `rgis://dataset/{uuid}/stac`, `rgis://reference/stac-profile`), a nightly live test and the v0.1.0 private tag.
 
 ## Commands
 
@@ -79,9 +81,10 @@ Tests use `router` (a `FixtureRouter` serving `tests/fixtures/`), `fake` (`FakeT
 |---|---|
 | `server.py` | The only SDK-coupled module. It builds `tools/list` with JSON Schema 2020-12, `_meta` and cache hints; routes `tools/call`, resources and prompts; and owns the one `httpx.AsyncClient`. |
 | `registry.py` | Validates and registers tools, invokes them, applies `fit_to_budget` and encodes or decodes MRTR state. |
-| `tools/*.py` | Tools are `async (args, ctx) -> OutputModel`: `core.py` (`rgis_ping`), `places.py` (`rgis_resolve_place`), `discovery.py` (`rgis_browse_themes`, `rgis_search_datasets`). |
+| `tools/*.py` | Tools are `async (args, ctx) -> OutputModel`: `core.py` (`rgis_ping`), `places.py` (`rgis_resolve_place`), `discovery.py` (`rgis_browse_themes`, `rgis_search_datasets`), `dataset.py` (`rgis_get_dataset`), `maps.py` (`rgis_render_map`; images go to `ctx.attachments`), `features.py` (`rgis_preview_features`). |
+| `access/` | `services.py` (record loading with fallbacks, services, downloads, GetCapabilities and DescribeFeatureType via the metadata cache, layer choice, areas and `bbox_crs`), `ogc.py`, `gml.py` and `metadata.py` (pure parsers; every string through `sanitize()`). |
 | `catalog/` | `records.py` (compact `DatasetRecord`, box fit, `latest_only`), `index.py` (D13 index: crawl, `IndexService`, reached as `ctx.index`), `search.py` (strategies, cursors, local filters, fallback). |
-| `places/`, `themes.py`, `textutil.py`, `snapshots.py` | Place resolution (snapshots, quad grid, gazetteers); the folder and category trees; accent folding; the bundled snapshots. |
+| `places/`, `themes.py`, `textutil.py`, `snapshots.py` | Place resolution (snapshots, quad grid, gazetteers) and `tm.py` (pure Transverse Mercator, D16); the folder and category trees; accent folding; the bundled snapshots. |
 | `context.py` | `ToolContext`, with `ctx.server`. |
 | `config.py` | Settings. |
 | `errors.py` | `ToolError`, `RgisApiError` and `map_api_error`. |
@@ -89,7 +92,7 @@ Tests use `router` (a `FixtureRouter` serving `tests/fixtures/`), `fake` (`FakeT
 | `gstore/endpoints.py` | Route templates, the allow-list and `check_url`. |
 | `gstore/client.py` | `GstoreClient`, the only way upstream: `get_json`, `get_text`, `get_bytes` and `head` (cached per family), the call budget, retries, redirects and breakers. Reached as `ctx.gstore`. |
 | `gstore/cache.py`, `ratelimit.py`, `health.py` | TTL cache (single-flight, stale-if-error, disk on stdio); the shared token bucket; the per-family circuit breakers. |
-| `resources.py`, `resources_static/` | The agent-workflow guide, the endpoint-status reference and the bundled snapshots. |
+| `resources.py`, `resources_static/`, `prompts.py` | The guides (agent-workflow, data-policy, ogc-cookbook), the references, the `rgis://dataset/{uuid}` templates, the bundled snapshots and the `rgis_find_data_for_place` prompt. |
 | `transport/` | stdio and stateless Streamable HTTP, plus `/healthz` and `/readyz`. |
 
 **Tests:**

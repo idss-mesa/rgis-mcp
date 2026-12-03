@@ -1,0 +1,163 @@
+<?xml version='1.0' encoding="ISO-8859-1" standalone="no" ?>
+<!DOCTYPE WMT_MS_Capabilities SYSTEM "http://schemas.opengis.net/wms/1.1.1/WMS_MS_Capabilities.dtd"
+ [
+ <!ELEMENT VendorSpecificCapabilities EMPTY>
+ ]>  <!-- end of DOCTYPE declaration -->
+
+<WMT_MS_Capabilities version="1.1.1">
+
+<!-- MapServer version 6.0.3 OUTPUT=GIF OUTPUT=PNG OUTPUT=JPEG OUTPUT=KML SUPPORTS=PROJ SUPPORTS=AGG SUPPORTS=FREETYPE SUPPORTS=ICONV SUPPORTS=WMS_SERVER SUPPORTS=WMS_CLIENT SUPPORTS=WFS_SERVER SUPPORTS=WFS_CLIENT SUPPORTS=WCS_SERVER SUPPORTS=SOS_SERVER INPUT=POSTGIS INPUT=OGR INPUT=GDAL INPUT=SHAPEFILE -->
+
+<Service>
+  <Name>OGC:WMS</Name>
+  <Title>g_2003usgsdoqqindex</Title>
+  <Abstract>WMS Service for RGIS dataset 2003 USGS DOQQ Index (5609a747-5ef2-42ca-a979-338e30f9fd4a)</Abstract>
+        <KeywordList>
+          <Keyword>RGIS</Keyword>
+          <Keyword> New Mexico</Keyword>
+        </KeywordList>
+  <OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://gstore.unm.edu/apps/rgis/datasets/5609a747-5ef2-42ca-a979-338e30f9fd4a/services/ogc/wms"/>
+  <ContactInformation>
+    <ContactPersonPrimary>
+      <ContactPerson>GStore Support</ContactPerson>
+      <ContactOrganization>Earth Data Analysis Center</ContactOrganization>
+    </ContactPersonPrimary>
+      <ContactPosition>technical support</ContactPosition>
+    <ContactAddress>
+        <AddressType>Mailing address</AddressType>
+        <Address>Earth Data Analysis Center, MSC01 1110, 1 University of New Mexico</Address>
+        <City>Albuquerque</City>
+        <StateOrProvince>NM</StateOrProvince>
+        <PostCode>87131</PostCode>
+        <Country>US</Country>
+    </ContactAddress>
+      <ContactVoiceTelephone>(505) 277-3622</ContactVoiceTelephone>
+      <ContactFacsimileTelephone>(505) 277-3614</ContactFacsimileTelephone>
+  <ContactElectronicMailAddress>gstore@edac.unm.edu</ContactElectronicMailAddress>
+  </ContactInformation>
+  <Fees>None</Fees>
+  <AccessConstraints>none</AccessConstraints>
+</Service>
+
+<Capability>
+  <Request>
+    <GetCapabilities>
+      <Format>application/vnd.ogc.wms_xml</Format>
+      <DCPType>
+        <HTTP>
+          <Get><OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://gstore.unm.edu/apps/rgis/datasets/5609a747-5ef2-42ca-a979-338e30f9fd4a/services/ogc/wms?"/></Get>
+          <Post><OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://gstore.unm.edu/apps/rgis/datasets/5609a747-5ef2-42ca-a979-338e30f9fd4a/services/ogc/wms?"/></Post>
+        </HTTP>
+      </DCPType>
+    </GetCapabilities>
+    <GetMap>
+      <Format>image/png</Format>
+      <Format>image/gif</Format>
+      <Format>image/jpeg</Format>
+      <Format>image/png; mode=8bit</Format>
+      <Format>image/tiff</Format>
+      <Format>application/vnd.google-earth.kml+xml</Format>
+      <Format>application/vnd.google-earth.kmz</Format>
+      <DCPType>
+        <HTTP>
+          <Get><OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://gstore.unm.edu/apps/rgis/datasets/5609a747-5ef2-42ca-a979-338e30f9fd4a/services/ogc/wms?"/></Get>
+          <Post><OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://gstore.unm.edu/apps/rgis/datasets/5609a747-5ef2-42ca-a979-338e30f9fd4a/services/ogc/wms?"/></Post>
+        </HTTP>
+      </DCPType>
+    </GetMap>
+    <GetFeatureInfo>
+      <Format>text/plain</Format>
+      <Format>application/vnd.ogc.gml</Format>
+      <DCPType>
+        <HTTP>
+          <Get><OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://gstore.unm.edu/apps/rgis/datasets/5609a747-5ef2-42ca-a979-338e30f9fd4a/services/ogc/wms?"/></Get>
+          <Post><OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://gstore.unm.edu/apps/rgis/datasets/5609a747-5ef2-42ca-a979-338e30f9fd4a/services/ogc/wms?"/></Post>
+        </HTTP>
+      </DCPType>
+    </GetFeatureInfo>
+    <DescribeLayer>
+      <Format>text/xml</Format>
+      <DCPType>
+        <HTTP>
+          <Get><OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://gstore.unm.edu/apps/rgis/datasets/5609a747-5ef2-42ca-a979-338e30f9fd4a/services/ogc/wms?"/></Get>
+          <Post><OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://gstore.unm.edu/apps/rgis/datasets/5609a747-5ef2-42ca-a979-338e30f9fd4a/services/ogc/wms?"/></Post>
+        </HTTP>
+      </DCPType>
+    </DescribeLayer>
+    <GetLegendGraphic>
+      <Format>image/png</Format>
+      <Format>image/gif</Format>
+      <Format>image/jpeg</Format>
+      <Format>image/png; mode=8bit</Format>
+      <DCPType>
+        <HTTP>
+          <Get><OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://gstore.unm.edu/apps/rgis/datasets/5609a747-5ef2-42ca-a979-338e30f9fd4a/services/ogc/wms?"/></Get>
+          <Post><OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://gstore.unm.edu/apps/rgis/datasets/5609a747-5ef2-42ca-a979-338e30f9fd4a/services/ogc/wms?"/></Post>
+        </HTTP>
+      </DCPType>
+    </GetLegendGraphic>
+    <GetStyles>
+      <Format>text/xml</Format>
+      <DCPType>
+        <HTTP>
+          <Get><OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://gstore.unm.edu/apps/rgis/datasets/5609a747-5ef2-42ca-a979-338e30f9fd4a/services/ogc/wms?"/></Get>
+          <Post><OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://gstore.unm.edu/apps/rgis/datasets/5609a747-5ef2-42ca-a979-338e30f9fd4a/services/ogc/wms?"/></Post>
+        </HTTP>
+      </DCPType>
+    </GetStyles>
+  </Request>
+  <Exception>
+    <Format>application/vnd.ogc.se_xml</Format>
+    <Format>application/vnd.ogc.se_inimage</Format>
+    <Format>application/vnd.ogc.se_blank</Format>
+  </Exception>
+  <VendorSpecificCapabilities />
+  <UserDefinedSymbolization SupportSLD="1" UserLayer="0" UserStyle="1" RemoteWFS="0"/>
+  <Layer>
+    <Name>g_2003usgsdoqqindex</Name>
+    <Title>g_2003usgsdoqqindex</Title>
+    <Abstract>WMS Service for RGIS dataset 2003 USGS DOQQ Index (5609a747-5ef2-42ca-a979-338e30f9fd4a)</Abstract>
+    <KeywordList>
+     <Keyword>RGIS</Keyword>
+     <Keyword> New Mexico</Keyword>
+    </KeywordList>
+    <SRS>EPSG:4326</SRS>
+    <SRS>EPSG:4269</SRS>
+    <SRS>EPSG:4267</SRS>
+    <SRS>EPSG:26913</SRS>
+    <SRS>EPSG:26912</SRS>
+    <SRS>EPSG:26914</SRS>
+    <SRS>EPSG:26713</SRS>
+    <SRS>EPSG:26712</SRS>
+    <SRS>EPSG:26714</SRS>
+    <SRS>EPSG:3857</SRS>
+    <LatLonBoundingBox minx="-106.75" miny="31.75" maxx="-104.25" maxy="33.25" />
+    <BoundingBox SRS="EPSG:4326"
+                minx="-106.75" miny="31.75" maxx="-104.25" maxy="33.25" />
+    <Layer queryable="1" opaque="0" cascaded="0">
+        <Name>g_2003usgsdoqqindex</Name>
+        <Title>g_2003usgsdoqqindex</Title>
+        <Abstract>2003 USGS DOQQ Index</Abstract>
+        <KeywordList>
+          <Keyword></Keyword>
+        </KeywordList>
+        <SRS>epsg:4326</SRS>
+        <LatLonBoundingBox minx="-106.75" miny="31.75" maxx="-104.25" maxy="33.25" />
+        <BoundingBox SRS="epsg:4326"
+                    minx="-106.75" miny="31.75" maxx="-104.25" maxy="33.25" />
+        <MetadataURL type="FGDC-STD-001-1998">
+          <Format>text/xml</Format>
+          <OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:type="simple" xlink:href="https://gstore.unm.edu/apps/rgis/datasets/5609a747-5ef2-42ca-a979-338e30f9fd4a/metadata/FGDC-STD-001-1998.xml"/>
+        </MetadataURL>
+        <Style>
+          <Name>default</Name>
+          <Title>default</Title>
+          <LegendURL width="72" height="22">
+             <Format>image/png</Format>
+             <OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:type="simple" xlink:href="https://gstore.unm.edu/apps/rgis/datasets/5609a747-5ef2-42ca-a979-338e30f9fd4a/services/ogc/wms?version=1.1.1&amp;service=WMS&amp;request=GetLegendGraphic&amp;layer=g_2003usgsdoqqindex&amp;format=image/png&amp;STYLE=default"/>
+          </LegendURL>
+        </Style>
+    </Layer>
+  </Layer>
+</Capability>
+</WMT_MS_Capabilities>

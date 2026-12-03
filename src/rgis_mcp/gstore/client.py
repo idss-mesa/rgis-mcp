@@ -28,6 +28,7 @@ Adapted from ``idss-mesa/ameriflux-mcp`` ``ameriflux/client.py`` (MIT; see NOTIC
 from __future__ import annotations
 
 import asyncio
+import codecs
 import json
 import random
 import re
@@ -45,7 +46,13 @@ from rgis_mcp import __version__
 from rgis_mcp.config import CacheConfig
 from rgis_mcp.errors import RgisApiError, ToolError
 from rgis_mcp.gstore.cache import CacheFamily, CacheStats, TTLCache, cache_key
-from rgis_mcp.gstore.endpoints import EndpointRefused, Family, Route, check_url
+from rgis_mcp.gstore.endpoints import (
+    EndpointRefused,
+    Family,
+    Route,
+    check_redirect,
+    check_url,
+)
 from rgis_mcp.gstore.health import Breakers, BreakerStatus
 from rgis_mcp.gstore.ratelimit import RateLimiter
 from rgis_mcp.sanitize import sanitize
@@ -104,6 +111,12 @@ def endpoint_label(method: str, url: str) -> str:
     return f"{method.upper()} {(parts.hostname or '').lower()}{parts.path}"
 
 
+def _safe_label(method: str, url: str) -> str:
+    """:func:`endpoint_label` passed through sanitize(): after a redirect hop the path
+    was chosen upstream (D11)."""
+    return sanitize(endpoint_label(method, url))
+
+
 def ows_exception(body: bytes) -> str | None:
     """The text of an OGC exception report, or ``None`` when ``body`` is not one."""
     head = body[:8192]
@@ -125,7 +138,50 @@ class Fetched:
 
     @property
     def text(self) -> str:
-        return self.body.decode("utf-8", "replace")
+        """The body decoded by its charset header, else its XML declaration, else UTF-8.
+
+        MapServer declares ``encoding="ISO-8859-1"`` on WMS and WFS XML; decoding that as
+        UTF-8 would garble names such as "Doña Ana".
+        """
+        header = self.headers.get("content-type") or self.content_type
+        try:
+            text = self.body.decode(_charset(header, self.body), "replace")
+        except (LookupError, UnicodeError):  # defence in depth: _charset allow-lists
+            text = self.body.decode("utf-8", "replace")
+        # No lone surrogates: they would break JSON serialization of any output.
+        return text.encode("utf-8", "replace").decode("utf-8")
+
+
+_CHARSET = re.compile(r"charset\s*=\s*\"?([A-Za-z0-9_.:-]+)", re.I)
+_XML_ENCODING = re.compile(rb"^\s*<\?xml[^>]*encoding\s*=\s*[\"']([A-Za-z0-9_.:-]+)[\"']")
+
+
+#: Text codecs a body may declare (normalised :func:`codecs.lookup` names). Anything
+#: else (bytes-to-bytes codecs such as base64 or zlib, idna, utf-7, unicode_escape)
+#: either fails to decode or yields lone surrogates, so it falls back to UTF-8.
+_CHARSETS: frozenset[str] = frozenset(
+    {"utf-8", "utf-8-sig", "iso8859-1", "cp1252", "ascii", "utf-16", "utf-16-le", "utf-16-be"}
+)
+
+
+def _charset(content_type: str | None, body: bytes) -> str:
+    """A codec name for ``body``: the header charset, the XML declaration, or UTF-8.
+
+    Only names in :data:`_CHARSETS` are honoured.
+    """
+    candidates: list[str] = []
+    if content_type and (m := _CHARSET.search(content_type)):
+        candidates.append(m.group(1))
+    if m2 := _XML_ENCODING.match(body[:200]):
+        candidates.append(m2.group(1).decode("ascii"))
+    for name in candidates:
+        try:
+            codec = codecs.lookup(name).name
+        except LookupError:
+            continue
+        if codec in _CHARSETS:
+            return codec
+    return "utf-8"
 
 
 class GstoreClient:
@@ -211,7 +267,7 @@ class GstoreClient:
         self, status: int, detail: str, url: str, *, method: str = "GET", **kw: Any
     ) -> RgisApiError:
         clean = sanitize(detail)[:300] or "no detail"
-        return RgisApiError(status, clean, endpoint_label(method, url), service=SERVICE, **kw)
+        return RgisApiError(status, clean, _safe_label(method, url), service=SERVICE, **kw)
 
     def _retry_after(self, headers: Mapping[str, str]) -> float:
         value = headers.get("retry-after")
@@ -326,7 +382,7 @@ class GstoreClient:
                 raise
             log.debug(
                 "upstream.http",
-                endpoint=endpoint_label(method, current),
+                endpoint=_safe_label(method, current),
                 status=0 if failure else status,
                 ms=round((self._clock() - started) * 1000, 1),
                 attempt=attempt,
@@ -344,7 +400,8 @@ class GstoreClient:
                     raise self._error(status, "too many redirects", current, method=method)
                 target = urljoin(current, redirect)
                 try:
-                    check_url(method, target)
+                    # Same host rules as any hop, and the same route family (D2, D4).
+                    check_redirect(method, family, target)
                 except EndpointRefused:
                     # Never echo the Location value: it may name an internal host or path.
                     raise self._error(
@@ -564,9 +621,11 @@ class GstoreClient:
         async def load() -> dict[str, str | None]:
             fetched = await self.request("HEAD", url, family=route.family, stats=stats)
             return {
-                "contentLength": fetched.headers.get("content-length"),
+                "contentLength": _head_value(
+                    "content-length", fetched.headers.get("content-length")
+                ),
                 "contentType": fetched.content_type,
-                "lastModified": fetched.headers.get("last-modified"),
+                "lastModified": _head_value("last-modified", fetched.headers.get("last-modified")),
             }
 
         value: dict[str, str | None] = await self._cached(
@@ -601,8 +660,22 @@ def _note_backend(stats: UpstreamStats, backend: BackendName) -> None:
         stats.backend = "mixed"
 
 
+_MEDIA_TYPE = re.compile(r"^[A-Za-z0-9.+-]{1,40}/[A-Za-z0-9.+-]{1,80}$")
+_HTTP_DATE = re.compile(r"^[A-Za-z]{3}, \d{2} [A-Za-z]{3} \d{4} \d{2}:\d{2}:\d{2} GMT$")
+
+
 def _content_type(response: httpx.Response) -> str | None:
-    return (response.headers.get("content-type") or "").split(";")[0].strip() or None
+    """The bare media type (``type/subtype``), or None: the header is never echoed raw (D11)."""
+    value = (response.headers.get("content-type") or "").split(";")[0].strip()
+    return value if _MEDIA_TYPE.fullmatch(value) else None
+
+
+def _head_value(name: str, value: str | None) -> str | None:
+    """A HEAD header fit for output: digits for a length, an HTTP date, else None."""
+    text = (value or "").strip()
+    if name == "content-length":
+        return text if text.isascii() and text.isdigit() and len(text) <= 15 else None
+    return text if _HTTP_DATE.fullmatch(text) else None
 
 
 __all__ = [

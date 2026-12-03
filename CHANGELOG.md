@@ -52,9 +52,48 @@ All notable changes to this project are recorded here. The format follows
   - Resources: `rgis://reference/search-parameters`, `/themes`, `/counties` and `/tribal-areas`. `endpoint-status` and `rgis_ping` now report the index's state.
   - Config: `catalog.index_refresh` and `catalog.index_page_size`.
   - Snapshots: `tribal` and `index` targets in `snapshot_static.py`. 12 more recorded fixtures (46 in all).
+- M4 access:
+  - `rgis_get_dataset`: the record from `services.json` (falling back to GSToRE search, then the index), services (inferred from the data type when `services.json` lists none), downloads, a citation and an always-"unverified" licence block with the FGDC use constraints, credit, originators and disclaimer. `include` adds the FGDC-or-ISO metadata summary (default), vector `fields`, and download `sizes` from at most 4 HEAD requests. Tribal-lands datasets get a data-policy note.
+  - `rgis_render_map`: a WMS 1.1.1 GetMap PNG in EPSG:4326, returned as MCP `ImageContent`, for a place, a bbox or the layer extent; `point` adds GetFeatureInfo identify results (GML preferred). Layer names come from GetCapabilities (cached 24 h), so `g_`-prefixed layers work.
+  - `rgis_preview_features`: WFS 1.0.0 GetFeature (BBOX, MAXFEATURES, PROPERTYNAME only) converted from GML2 to GeoJSON, with property names checked against DescribeFeatureType, attributes-only previews, a client-side `where` flagged `partial`, a 1° span limit and a byte cap.
+  - `access/`: `services.py`, `ogc.py` (capabilities, DescribeFeatureType and exception parsing), `gml.py` and `metadata.py` (FGDC and ISO 19139 summaries), all pure and sanitized.
+  - D16: `places/tm.py`, a pure Transverse Mercator (Karney series) for UTM 12-14N (NAD83 and WGS84) and NM State Plane (metres and US feet). `bbox_crs` on `rgis_search_datasets`, `rgis_render_map` and `rgis_preview_features`; NAD27 is refused.
+  - Resources: `rgis://guide/data-policy` (licence status, citation, tribal data and CARE, personal data, politeness), `rgis://guide/ogc-cookbook`, `rgis://reference/categories`, and the `rgis://dataset/{uuid}`, `/metadata` and `/fields` templates. The agent-workflow guide and server instructions cover the access tools.
+  - Prompt: `rgis_find_data_for_place(place, topic)`.
+  - `Fetched.text` decodes with the Content-Type charset, else the XML declaration's encoding (MapServer sends ISO-8859-1).
+  - 17 more recorded fixtures (63 in all): services.json and GetCapabilities for more datasets, GetMap, GetFeatureInfo, GetFeature for points, lines, polygons and attributes only, a DescribeFeatureType and a download HEAD.
 
 ### Fixed
 
+- **M4 review** (33 confirmed findings, each with a regression test in `tests/test_review_m4_*.py`):
+  - **Previews:**
+    - They never rely on the registry's trim, and `returned` always equals the features sent. An oversized feature keeps its bbox instead of its geometry, and smaller features are no longer dropped to make room for it.
+    - `truncated` now means "more features may exist", with a note when the page is full.
+    - Attributes-only previews request no geometry (PROPERTYNAME from DescribeFeatureType) and fall back if the schema cannot be read.
+    - The default box is no longer shrunk to the rounded layer extent.
+    - A WFS without feature types is refused as `invalid_argument`.
+  - **Maps:**
+    - The box is widened, never the image stretched. A note says when the globe's edge prevents true proportions.
+    - Small layer extents are padded for MapServer's 6-digit rounding.
+    - Imagery maps no longer suggest feature previews.
+    - The WMS MaxWidth/MaxHeight limit is enforced.
+    - PNGs count toward the result-size limit (`limits.max_image_bytes`).
+  - **Datasets:**
+    - The tribal-data note matches whole words only ("National Land Cover" no longer triggers it).
+    - The index fallback derives services from the data type.
+    - Download formats, names and metadata-standard keys from `services.json` are validated and sanitized.
+  - **D11 and robustness:**
+    - Content-Type and HEAD headers are validated where they are read.
+    - `Fetched.text` accepts only a short list of charsets.
+    - GML coordinate parsing is linear, and `pointProperty` recursion is bounded.
+    - The inverse Transverse Mercator rejects over-the-pole northings.
+    - Removing a leak marker can no longer rebuild one at any nesting depth.
+  - **Redirects:** a hop must stay in the request's endpoint family, so an OGC or metadata GET can never be redirected into a download body (D4).
+  - **Protocol:** `resources/read` returns -32603 for upstream or internal failures instead of -32602; caller errors, an unknown resource included, stay -32602 (the 2026-07-28 code). `rgis_render_map` and `rgis_preview_features` advertise every route they can call.
+  - **Docs and tests:**
+    - The guides, the prompt and the schemas state the 1024 px default cap and that `include` replaces the default.
+    - Three tests that could not fail now can.
+- **`sanitize()`** is linear on hostile input: input is cut at 100,000 characters (dropping the split last token), and bare query DSL is removed without a backtracking `.*`. A 1 MB `{"query"` string took about 21 s before. Leak markers are now removed in every spacing and case, and removing one can no longer rebuild another (`release:9300Date`).
 - **M3 review** (38 confirmed findings, each with a regression test in `tests/test_search_edge_cases.py`):
   - **Name lookup:**
     - A `query` takes the index path only for an exact dataset name or a long `_` name prefix. `co2`, `30m` and `hu12` had lost all GSToRE and imagery matches.

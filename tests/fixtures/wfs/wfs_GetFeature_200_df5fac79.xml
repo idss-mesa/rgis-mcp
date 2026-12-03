@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding="ISO-8859-1" ?>
+<wfs:FeatureCollection
+   xmlns:ms="http://mapserver.gis.umn.edu/mapserver"
+   xmlns:wfs="http://www.opengis.net/wfs"
+   xmlns:gml="http://www.opengis.net/gml"
+   xmlns:ogc="http://www.opengis.net/ogc"
+   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+   xsi:schemaLocation="http://www.opengis.net/wfs http://schemas.opengis.net/wfs/1.0.0/WFS-basic.xsd 
+                       http://mapserver.gis.umn.edu/mapserver https://gstore.unm.edu/apps/rgis/datasets/1aa6acca-8b20-43cc-9463-1098d0b1e7f8/services/ogc/wfs?SERVICE=WFS&amp;VERSION=1.0.0&amp;REQUEST=DescribeFeatureType&amp;TYPENAME=tl_2020_35_county20&amp;OUTPUTFORMAT=XMLSCHEMA">
+      <gml:boundedBy>
+      	<gml:Box srsName="EPSG:4326">
+      		<gml:coordinates>-107.197244,34.869277 -106.149700,35.219459</gml:coordinates>
+      	</gml:Box>
+      </gml:boundedBy>
+<!-- WARNING: FeatureId item 'FID' not found in typename 'tl_2020_35_county20'. -->
+    <gml:featureMember>
+      <ms:tl_2020_35_county20>
+        <ms:GEOID20>35001</ms:GEOID20>
+        <ms:NAME20>Bernalillo</ms:NAME20>
+      </ms:tl_2020_35_county20>
+    </gml:featureMember>
+</wfs:FeatureCollection>
+

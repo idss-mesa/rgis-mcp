@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 from pydantic import Field, field_validator, model_validator
 
+from rgis_mcp.access.services import bbox_from_input
 from rgis_mcp.catalog.index import DatasetIndex
 from rgis_mcp.catalog.records import TAXONOMY_TO_TYPE, TYPE_TO_TAXONOMY, DatasetRecord
 from rgis_mcp.catalog.search import (
@@ -318,7 +319,12 @@ class SearchDatasetsIn(RgisInput):
         None,
         min_length=4,
         max_length=4,
-        description="[west, south, east, north] in WGS84 degrees.",
+        description="[west, south, east, north]; WGS84 degrees unless bbox_crs.",
+    )
+    bbox_crs: int | None = Field(
+        None,
+        description="EPSG code of bbox: 4326 (default), UTM (26912-26914, 32612-32614) or NM "
+        "State Plane (32112-32114 m, 2257-2259 US ft); converted to WGS84. NAD27 is refused.",
     )
     place: str | None = Field(
         None,
@@ -367,12 +373,11 @@ class SearchDatasetsIn(RgisInput):
         if value is None:
             return None
         west, south, east, north = value
-        if not (-180 <= west < east <= 180 and -90 <= south < north <= 90):
+        if not (west < east and south < north):
             raise ValueError(
-                "bbox must be [west, south, east, north] in degrees with west < east and "
-                "south < north"
+                "bbox must be [west, south, east, north] with west < east and south < north"
             )
-        return [round(v, 6) for v in value]
+        return value
 
     @field_validator("format")
     @classmethod
@@ -385,6 +390,16 @@ class SearchDatasetsIn(RgisInput):
     def _place_or_bbox(self) -> SearchDatasetsIn:
         if self.place and self.bbox:
             raise ValueError("pass place or bbox, not both")
+        if self.bbox_crs is not None and self.bbox is None:
+            raise ValueError("bbox_crs applies to bbox only")
+        if self.bbox is not None and self.bbox_crs in (None, 4326, 4269):
+            west, south, east, north = self.bbox
+            if not (-180 <= west < east <= 180 and -90 <= south < north <= 90):
+                raise ValueError(
+                    "bbox must be [west, south, east, north] in degrees with west < east and "
+                    "south < north (pass bbox_crs for projected coordinates)"
+                )
+            self.bbox = [round(v, 6) for v in self.bbox]
         if self.pad_km is not None and not self.place:
             raise ValueError("pad_km applies to place only")
         return self
@@ -468,7 +483,9 @@ def _hit(rec: DatasetRecord, view: str, fit: float | None) -> DatasetHit:
     return hit
 
 
-async def _normalize(args: SearchDatasetsIn, ctx: ToolContext) -> tuple[SearchQuery, int, Any]:
+async def _normalize(
+    args: SearchDatasetsIn, ctx: ToolContext
+) -> tuple[SearchQuery, int, Any, list[str]]:
     """Filters from the arguments (or the cursor), with the place and folder resolved."""
     explicit = args.model_dump(
         exclude={"cursor", "limit", "view"}, exclude_defaults=True, exclude_none=True
@@ -481,10 +498,17 @@ async def _normalize(args: SearchDatasetsIn, ctx: ToolContext) -> tuple[SearchQu
                 "A cursor repeats its search's filters; pass only cursor, limit and view.",
                 details={"extra": sorted(explicit)},
             )
-        return q, offset, None
+        return q, offset, None, []
     place = None
-    bbox = tuple(args.bbox) if args.bbox else None
+    bbox: tuple[float, ...] | None = None
     label = None
+    crs_notes: list[str] = []
+    if args.bbox:
+        if args.bbox_crs in (None, 4326, 4269):
+            bbox = tuple(args.bbox)
+        else:
+            converted, crs_notes = bbox_from_input(args.bbox, args.bbox_crs)
+            bbox = tuple(round(v, 6) for v in converted)
     if args.place:
         place = await resolve(ctx, args.place, limit=3)
         if not place.candidates:
@@ -532,7 +556,7 @@ async def _normalize(args: SearchDatasetsIn, ctx: ToolContext) -> tuple[SearchQu
             "added_after is later than added_before.",
             details={"added_after": args.added_after, "added_before": args.added_before},
         )
-    return q, 0, place
+    return q, 0, place, crs_notes
 
 
 def _applied(q: SearchQuery, outcome: SearchOutcome) -> dict[str, str]:
@@ -598,11 +622,11 @@ def _outside_nm(bbox: tuple[float, ...]) -> bool:
     ],
 )
 async def rgis_search_datasets(args: SearchDatasetsIn, ctx: ToolContext) -> SearchDatasetsOut:
-    q, offset, place = await _normalize(args, ctx)
+    q, offset, place, crs_notes = await _normalize(args, ctx)
     index: DatasetIndex = ctx.index.current()
     outcome = await run_search(ctx, q, offset=offset, limit=args.limit, index=index)
     hits = [_hit(r, args.view, outcome.scores.get(r.uuid)) for r in outcome.records]
-    notes = list(outcome.notes)
+    notes = crs_notes + list(outcome.notes)
     hints = list(outcome.hints)
     resolved_place = None
     if q.bbox and q.place_label:

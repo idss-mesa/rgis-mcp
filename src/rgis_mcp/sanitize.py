@@ -26,10 +26,6 @@ _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"<[^>]{1,200}>"), " "),
     # Elasticsearch 1.x echoes the query DSL ("Failed to parse source [{...}]" or bare JSON).
     (re.compile(r"(?:Failed to parse source|source)\s{0,5}\[\{.{0,4000}?\}\]", re.S), "<query>"),
-    (
-        re.compile(r"\{\s*\"(?:query|filtered|filter|bool|sort|aggs|size|from|fields)\".*\}", re.S),
-        "<query>",
-    ),
     # Elasticsearch node ids ([xO-4_6hnQ6mFLV0H4pIZNg]) and index/shard pairs ([gstore][2]).
     (re.compile(r"\[[A-Za-z0-9_-]{20,24}\]"), "[<es-node>]"),
     (re.compile(r"\[[a-z][a-z0-9_-]{0,64}\]\[\d{1,4}\]"), "[<es-index>]"),
@@ -67,6 +63,12 @@ _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
 )
 _WS = re.compile(r"\s+")
 _GEODATA = re.compile(r"/geodata/[^\s\"'<>)]{0,400}")
+#: Bare query DSL ({"query": ...}): replaced from its start to the last closing brace,
+#: found without a backtracking ``.*`` (which made hostile input quadratic).
+_QUERY_START = re.compile(r"\{\s*\"(?:query|filtered|filter|bool|sort|aggs|size|from|fields)\"")
+#: Longest text sanitized; beyond it the input is cut (before any pattern runs) so that
+#: every pattern stays linear in practice. Upstream messages are far shorter.
+MAX_INPUT_CHARS = 100_000
 
 #: Markers that must never survive sanitizing (asserted by tests).
 LEAK_MARKERS: tuple[str, ...] = (
@@ -79,21 +81,64 @@ LEAK_MARKERS: tuple[str, ...] = (
 )
 
 
+def _cut(text: str) -> str:
+    """``text`` cut to :data:`MAX_INPUT_CHARS`, without the possibly split last token.
+
+    Dropping the partial token keeps a cut from leaving a fragment of an address or
+    path that the patterns below would no longer recognise.
+    """
+    if len(text) <= MAX_INPUT_CHARS:
+        return text
+    head = text[:MAX_INPUT_CHARS]
+    split = max(head.rfind(" "), head.rfind("\n"), head.rfind("\t"), head.rfind("<"))
+    return (head[:split] if split > 0 else "") + " …"
+
+
+#: Every marker in one case-insensitive pass; the multi-word one tolerates any blanks.
+_MARKER_RE = re.compile(
+    "|".join(r"\s+".join(re.escape(word) for word in m.split(" ")) for m in LEAK_MARKERS),
+    re.I,
+)
+#: What a removed marker becomes. Its first and last characters ("<", ">") occur in no
+#: marker, so no marker can be rebuilt across a replacement: one pass removes them all.
+_MARKER_PLACEHOLDER = "<redacted>"
+
+
+def _drop_markers(text: str) -> str:
+    """Remove every :data:`LEAK_MARKERS` occurrence in one linear pass; none can re-form.
+
+    Replacing with a blank (as before) let removal and blank-collapsing rebuild a nested
+    "No mapping No mapping found found" one layer per pass. The placeholder cannot take
+    part in a marker, so a single pass is a fixed point; the final check is a backstop
+    that withholds the whole text should that ever stop holding.
+    """
+    out = _MARKER_RE.sub(_MARKER_PLACEHOLDER, text)
+    out = _WS.sub(" ", out)
+    if _MARKER_RE.search(out) is not None:  # pragma: no cover - unreachable by construction
+        return _MARKER_PLACEHOLDER
+    return out
+
+
 def sanitize(text: str | None) -> str:
     """Return ``text`` with internal hosts, paths, exceptions and HTML removed."""
     if not text:
         return ""
-    out = text
+    out = _cut(text)
     for pattern, repl in _PATTERNS[:1]:  # HTML first
         out = pattern.sub(repl, out)
+    out = _WS.sub(" ", out)  # "No\nmapping found" must match like "No mapping found"
     es = _ES_ERROR.search(out)
     if es is not None:
         # Keep only what precedes the error document ("520 Unknown Error"), never its body.
         head = out[: es.start()]
         cut = min((i for i in (head.find("{"), head.find("[")) if i >= 0), default=len(head))
         out = f"{head[:cut]} {_ES_PLACEHOLDER}"
+    if (q := _QUERY_START.search(out)) is not None:
+        end = out.rfind("}")
+        if end > q.start():
+            out = f"{out[: q.start()]}<query>{out[end + 1 :]}"
     for pattern, repl in _PATTERNS[1:]:
         out = pattern.sub(repl, out)
     # Whatever surrounds it, the GSToRE data root never survives (LEAK_MARKERS invariant).
     out = _GEODATA.sub("<path>", out)
-    return _WS.sub(" ", out).strip()
+    return _drop_markers(_WS.sub(" ", out)).strip()

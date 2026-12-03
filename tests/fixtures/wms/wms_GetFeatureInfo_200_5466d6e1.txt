@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+
+<msGMLOutput 
+	 xmlns:gml="http://www.opengis.net/gml"
+	 xmlns:xlink="http://www.w3.org/1999/xlink"
+	 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+	<NM911_Address_202611_layer>
+	<gml:name>NM911_Address_202611</gml:name>
+		<NM911_Address_202611_feature>
+			<gml:boundedBy>
+				<gml:Box srsName="EPSG:4326">
+					<gml:coordinates>-106.674403,35.093926 -106.674403,35.093926</gml:coordinates>
+				</gml:Box>
+			</gml:boundedBy>
+			<STRUCT_ID>0</STRUCT_ID>
+			<ADD_NUMBER>207</ADD_NUMBER>
+			<ADD_SUFFIX></ADD_SUFFIX>
+			<STR_DIR></STR_DIR>
+			<STR_PRETYP></STR_PRETYP>
+			<STR_NAME>GALLUP</STR_NAME>
+			<STR_SUFFIX>AVE</STR_SUFFIX>
+			<POST_DIR>SW</POST_DIR>
+			<STR_NAME_1>GALLUP AVE SW</STR_NAME_1>
+			<ROAD_LABEL>GALLUP AVE SW</ROAD_LABEL>
+			<MSAG_COM>ALBUQUERQUE</MSAG_COM>
+			<COMNAME>ALBUQUERQUE</COMNAME>
+			<STR_ALIAS></STR_ALIAS>
+			<ESN>36</ESN>
+			<ZIPCODE>87104</ZIPCODE>
+			<DPID>BE_CO</DPID>
+			<DATE_UPD>20261113</DATE_UPD>
+			<EXCEPTION>N</EXCEPTION>
+		</NM911_Address_202611_feature>
+		<NM911_Address_202611_feature>
+			<gml:boundedBy>
+				<gml:Box srsName="EPSG:4326">
+					<gml:coordinates>-106.674415,35.094140 -106.674415,35.094140</gml:coordinates>
+				</gml:Box>
+			</gml:boundedBy>
+			<STRUCT_ID>0</STRUCT_ID>
+			<ADD_NUMBER>201</ADD_NUMBER>
+			<ADD_SUFFIX></ADD_SUFFIX>
+			<STR_DIR></STR_DIR>
+			<STR_PRETYP></STR_PRETYP>
+			<STR_NAME>GALLUP</STR_NAME>
+			<STR_SUFFIX>AVE</STR_SUFFIX>
+			<POST_DIR>SW</POST_DIR>
+			<STR_NAME_1>GALLUP AVE SW</STR_NAME_1>
+			<ROAD_LABEL>GALLUP AVE SW</ROAD_LABEL>
+			<MSAG_COM>ALBUQUERQUE</MSAG_COM>
+			<COMNAME>ALBUQUERQUE</COMNAME>
+			<STR_ALIAS></STR_ALIAS>
+			<ESN>36</ESN>
+			<ZIPCODE>87104</ZIPCODE>
+			<DPID>BE_CO</DPID>
+			<DATE_UPD>20261113</DATE_UPD>
+			<EXCEPTION>N</EXCEPTION>
+		</NM911_Address_202611_feature>
+		<NM911_Address_202611_feature>
+			<gml:boundedBy>
+				<gml:Box srsName="EPSG:4326">
+					<gml:coordinates>-106.674568,35.094156 -106.674568,35.094156</gml:coordinates>
+				</gml:Box>
+			</gml:boundedBy>
+			<STRUCT_ID>0</STRUCT_ID>
+			<ADD_NUMBER>2302</ADD_NUMBER>
+			<ADD_SUFFIX></ADD_SUFFIX>
+			<STR_DIR></STR_DIR>
+			<STR_PRETYP></STR_PRETYP>
+			<STR_NAME>NEW YORK</STR_NAME>
+			<STR_SUFFIX>AVE</STR_SUFFIX>
+			<POST_DIR>SW</POST_DIR>
+			<STR_NAME_1>NEW YORK AVE SW</STR_NAME_1>
+			<ROAD_LABEL>NEW YORK AVE SW</ROAD_LABEL>
+			<MSAG_COM>ALBUQUERQUE</MSAG_COM>
+			<COMNAME>ALBUQUERQUE</COMNAME>
+			<STR_ALIAS></STR_ALIAS>
+			<ESN>36</ESN>
+			<ZIPCODE>87104</ZIPCODE>
+			<DPID>BE_CO</DPID>
+			<DATE_UPD>20261113</DATE_UPD>
+			<EXCEPTION>N</EXCEPTION>
+		</NM911_Address_202611_feature>
+		<NM911_Address_202611_feature>
+			<gml:boundedBy>
+				<gml:Box srsName="EPSG:4326">
+					<gml:coordinates>-106.674747,35.094170 -106.674747,35.094170</gml:coordinates>
+				</gml:Box>
+			</gml:boundedBy>
+			<STRUCT_ID>0</STRUCT_ID>
+			<ADD_NUMBER>2304</ADD_NUMBER>
+			<ADD_SUFFIX></ADD_SUFFIX>
+			<STR_DIR></STR_DIR>
+			<STR_PRETYP></STR_PRETYP>
+			<STR_NAME>NEW YORK</STR_NAME>
+			<STR_SUFFIX>AVE</STR_SUFFIX>
+			<POST_DIR>SW</POST_DIR>
+			<STR_NAME_1>NEW YORK AVE SW</STR_NAME_1>
+			<ROAD_LABEL>NEW YORK AVE SW</ROAD_LABEL>
+			<MSAG_COM>ALBUQUERQUE</MSAG_COM>
+			<COMNAME>ALBUQUERQUE</COMNAME>
+			<STR_ALIAS></STR_ALIAS>
+			<ESN>36</ESN>
+			<ZIPCODE>87104</ZIPCODE>
+			<DPID>BE_CO</DPID>
+			<DATE_UPD>20261113</DATE_UPD>
+			<EXCEPTION>N</EXCEPTION>
+		</NM911_Address_202611_feature>
+		<NM911_Address_202611_feature>
+			<gml:boundedBy>
+				<gml:Box srsName="EPSG:4326">
+					<gml:coordinates>-106.674914,35.094180 -106.674914,35.094180</gml:coordinates>
+				</gml:Box>
+			</gml:boundedBy>
+			<STRUCT_ID>0</STRUCT_ID>
+			<ADD_NUMBER>2306</ADD_NUMBER>
+			<ADD_SUFFIX></ADD_SUFFIX>
+			<STR_DIR></STR_DIR>
+			<STR_PRETYP></STR_PRETYP>
+			<STR_NAME>NEW YORK</STR_NAME>
+			<STR_SUFFIX>AVE</STR_SUFFIX>
+			<POST_DIR>SW</POST_DIR>
+			<STR_NAME_1>NEW YORK AVE SW</STR_NAME_1>
+			<ROAD_LABEL>NEW YORK AVE SW</ROAD_LABEL>
+			<MSAG_COM>ALBUQUERQUE</MSAG_COM>
+			<COMNAME>ALBUQUERQUE</COMNAME>
+			<STR_ALIAS></STR_ALIAS>
+			<ESN>36</ESN>
+			<ZIPCODE>87104</ZIPCODE>
+			<DPID>BE_CO</DPID>
+			<DATE_UPD>20261113</DATE_UPD>
+			<EXCEPTION>N</EXCEPTION>
+		</NM911_Address_202611_feature>
+	</NM911_Address_202611_layer>
+</msGMLOutput>
