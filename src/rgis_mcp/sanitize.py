@@ -21,9 +21,26 @@ _ES_ERROR = re.compile(
 )
 _ES_PLACEHOLDER = "<search-backend-error>"
 
+#: Every placeholder :func:`sanitize` emits. The HTML-tag pattern spares them, so that
+#: sanitizing already sanitized text keeps them (idempotence: a citation sanitized twice,
+#: once by the tool and once by the crosswalk, still reads the same).
+PLACEHOLDERS: tuple[str, ...] = (
+    "<host>",
+    "<path>",
+    "<query>",
+    "<redacted>",
+    "<upstream-exception>",
+    "<upstream-class>",
+    "<es-node>",
+    "<es-index>",
+    "<search-backend-error>",
+)
+_PLACEHOLDER_NAMES = "|".join(re.escape(p[1:-1]) for p in PLACEHOLDERS)
+
 _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
-    # Raw HTML tags first, so the placeholders below survive.
-    (re.compile(r"<[^>]{1,200}>"), " "),
+    # Raw HTML tags first, so the placeholders below survive; our own placeholders are
+    # not tags (a second pass must keep them).
+    (re.compile(rf"<(?!(?:{_PLACEHOLDER_NAMES})>)[^>]{{1,200}}>"), " "),
     # Elasticsearch 1.x echoes the query DSL ("Failed to parse source [{...}]" or bare JSON).
     (re.compile(r"(?:Failed to parse source|source)\s{0,5}\[\{.{0,4000}?\}\]", re.S), "<query>"),
     # Elasticsearch node ids ([xO-4_6hnQ6mFLV0H4pIZNg]) and index/shard pairs ([gstore][2]).
@@ -89,7 +106,7 @@ def _cut(text: str) -> str:
     """
     if len(text) <= MAX_INPUT_CHARS:
         return text
-    head = text[:MAX_INPUT_CHARS]
+    head = text[: MAX_INPUT_CHARS - 2]  # room for the " …" mark
     split = max(head.rfind(" "), head.rfind("\n"), head.rfind("\t"), head.rfind("<"))
     return (head[:split] if split > 0 else "") + " …"
 
@@ -119,11 +136,14 @@ def _drop_markers(text: str) -> str:
     return out
 
 
-def sanitize(text: str | None) -> str:
-    """Return ``text`` with internal hosts, paths, exceptions and HTML removed."""
-    if not text:
-        return ""
-    out = _cut(text)
+#: Most passes :func:`_settle` makes before giving up on a fixed point (never reached in
+#: practice: a pass only turns text into placeholders, which no later pass matches).
+_MAX_PASSES = 8
+
+
+def _pass(text: str) -> str:
+    """One run of every pattern over ``text`` (already cut to :data:`MAX_INPUT_CHARS`)."""
+    out = text
     for pattern, repl in _PATTERNS[:1]:  # HTML first
         out = pattern.sub(repl, out)
     out = _WS.sub(" ", out)  # "No\nmapping found" must match like "No mapping found"
@@ -142,3 +162,38 @@ def sanitize(text: str | None) -> str:
     # Whatever surrounds it, the GSToRE data root never survives (LEAK_MARKERS invariant).
     out = _GEODATA.sub("<path>", out)
     return _drop_markers(_WS.sub(" ", out)).strip()
+
+
+def _settle(text: str) -> str:
+    """:func:`_pass` repeated until nothing changes (its fixed point).
+
+    One pass can expose a new match: a placeholder changes what precedes the text after
+    it ("Exception/data/x" -> "<upstream-exception>/data/x", whose path is then no longer
+    glued to a word). Running to the fixed point makes :func:`sanitize` idempotent. Text
+    with no fixed point within :data:`_MAX_PASSES` is withheld whole.
+    """
+    out = _pass(text)
+    if out == text:
+        return out
+    for _ in range(_MAX_PASSES):
+        nxt = _pass(out)
+        if nxt == out:
+            return out
+        out = nxt
+    return _MARKER_PLACEHOLDER  # pragma: no cover - a backstop; see above
+
+
+def sanitize(text: str | None) -> str:
+    """Return ``text`` with internal hosts, paths, exceptions and HTML removed.
+
+    Idempotent: ``sanitize(sanitize(x)) == sanitize(x)``. Its placeholders survive a
+    second pass, and the result is a fixed point of every pattern, at most
+    :data:`MAX_INPUT_CHARS` long.
+    """
+    if not text:
+        return ""
+    out = _settle(_cut(text))
+    if len(out) > MAX_INPUT_CHARS:
+        # Placeholders longer than what they replaced grew it past the cap: cut again.
+        out = _settle(_cut(out))
+    return out if len(out) <= MAX_INPUT_CHARS else _MARKER_PLACEHOLDER

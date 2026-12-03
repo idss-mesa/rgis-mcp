@@ -59,7 +59,7 @@ src/rgis_mcp/
   places/        resolve.py ✅  quads.py ✅  tm.py ✅ (pure Transverse Mercator, D16)
   access/        services.py ✅  ogc.py ✅  gml.py ✅  metadata.py ✅  wcs.py (v0.3)
   backends/      base.py  stac_api.py (v0.4; the CatalogBackend Protocol, D14)
-  crosswalk/     record.py  stac.py  citation.py        # stdlib + pydantic only
+  crosswalk/     stac.py ✅  citation.py ✅               # stdlib only (D8); record.py not needed
   resources_static/  agent-workflow.md ✅  search-parameters.md ✅  data-policy.md ✅  ogc-cookbook.md ✅
                      folders.snapshot.json ✅  categories.snapshot.json ✅  counties.snapshot.json ✅
                      tribal.snapshot.json ✅  index.snapshot.json.gz ✅ (D13 fallback)
@@ -177,7 +177,7 @@ Tools of v0.1 (M3–M5), in the order an agent uses them:
   - `metadata` is an ISO, then FGDC, then GSTORE summary;
   - `fields` comes from `attributes.json`;
   - `sizes` uses at most 4 HEAD requests.
-- `as_stac=true` returns a STAC 1.1 Item (M5).
+- `as_stac=true` returns a STAC 1.1 Item (✅ M5). With `as_stac`, a WMS GetCapabilities request (cached 24 h) supplies the layer names for the `wms` link when the budget allows; otherwise the item carries an `rgis:wms` GetCapabilities link. On the index fallback (no raw record) `stac` is null with a note.
 - The output includes `citation` and `licence {status: "unverified", useConstraints, disclaimer, originators}`.
 - As built (M4):
   - Metadata reads **FGDC first, then ISO** (not ISO first): FGDC carries the D10 fields (`origin`, `useconst`, `datacred`, `distliab`) and is much smaller and faster than the regenerated 76 KB ISO document [E13]. GSTORE metadata is not read. A metadata failure is a note, not an error.
@@ -185,7 +185,7 @@ Tools of v0.1 (M3–M5), in the order an agent uses them:
   - The record comes from `services.json`; on an upstream failure (not a 404) from `search?uuid=&limit=1`, then from the D13 index. `recordSource` says which.
   - `sizes` HEADs originals first, then by format (zip, tif, sid, shp, geojson, gml, kml, csv, json, xls), within `limits.max_head_requests` (4) and the call budget. A HEAD failure or a missing `Content-Length` gives `sizeStatus: "unknown"`.
   - A tribal-lands dataset (title, name or category words) gets a note pointing to `rgis://guide/data-policy`.
-- Service endpoints are derived from the taxonomy when `services[]` is empty: vector gives WMS and WFS, geoimage gives WMS and WCS [E12].
+- Service endpoints are derived from the taxonomy when `services[]` lists no wms, wfs or wcs (empty, missing or other keys only): vector gives WMS and WFS, geoimage gives WMS and WCS [E12]. The tool and the crosswalk share this rule.
 
 **Resources**
 - `rgis://guide/agent-workflow`, `rgis://guide/data-policy` and `rgis://guide/ogc-cookbook`.
@@ -193,6 +193,7 @@ Tools of v0.1 (M3–M5), in the order an agent uses them:
 - Templates: `rgis://dataset/{uuid}`, `/metadata`, `/fields` and `/stac`.
 - As built (M4): `rgis_render_map` refuses images over `limits.max_image_bytes` (3 MB by default), because the PNG goes into the result as base64 and must stay within the hard result-size cap. `resources/read` keeps -32602 for caller errors (an unknown resource, a bad argument; -32602 is the 2026-07-28 code for an unknown resource, -32002 being retired) and returns -32603 for upstream or internal failures.
 - As built (M4): the guides, `/categories` (legacy theme > subtheme > groupname labels with counts, from the D13 index) and the `rgis://dataset/{uuid}`, `/metadata` and `/fields` templates, which run `rgis_get_dataset` with `include=[]`, `["metadata"]` and `["fields"]` and are cached for 1 h. `/stac` and `/stac-profile` arrive with the crosswalk (M5).
+- As built (M5): `rgis://dataset/{uuid}/stac` (only the Item, `application/geo+json`; it runs `rgis_get_dataset` with `include=['metadata']` and `as_stac`) and `rgis://reference/stac-profile` (`crosswalk.stac.profile()`: the mapping, its rules and `profileVersion`). A crosswalk failure on a record is `invalid_argument`, not a retryable upstream error.
 
 **Prompts**
 - `rgis_find_data_for_place(place, topic)` in v0.1 (✅ M4: one user message walking resolve → search → get_dataset → render_map/preview_features, with the licence and tribal-data reminders).
@@ -248,6 +249,13 @@ The config's `ogc` timeout covers WMS, WFS and WCS.
   - `rgis:wfs` and `rgis:wcs`, which use namespaced rels
   - `describedby`
 
+**As built (M5, `crosswalk/stac.py`, `PROFILE_VERSION` 1.1.0)**
+- `to_item(hit, *, clean, enrichment=None, base=GSTORE_BASE)`: `clean` is required (the server passes `sanitize`), so the module stays importable by rgis-stac without rgis-mcp. It imports only the stdlib; an AST test enforces D8. `parse_title_dates`, `Enrichment` and `profile()` are public, and `build_citation` moved to `crosswalk/citation.py`.
+- Dates [E26]: metadata time period, then the title, then the name, then `lastupdate`, recorded in `rgis:datetime_source`. An FGDC period whose reference is "publication date" is not content time and comes after the title and name. Title parsing reads year ranges, month ranges ("July 2025 June 2026"), months, days (ISO, compact `20140609`, written out) and single years; a lenient second pass reads years glued to letters (`TY2021`, `soils1914`). It refuses open periods ("before 1844", "1900-present"), decades ("1970s"), measures ("2000m"), quad codes, uuids and EPSG codes, and any text naming more than one year. It scans at most 500 characters with bounded patterns.
+- Every bad input raises `CrosswalkError`. Download, metadata and service URLs are rebuilt from `base`, never copied; a download whose uuid, base or format key does not match is dropped.
+- Items validate against the vendored STAC 1.1.0, projection v2.0.0, web-map-links v1.2.0 and scientific v1.0.0 schemas (`tests/schemas/`, `scripts/vendor_stac_schemas.py`), with strict RFC 3339 and IRI format checks. Golden items: the six cases above plus an enriched NM911 item.
+- `rgis:*` fields are not declared in `stac_extensions`: their schema belongs to rgis-stac and is not published yet.
+
 **Collections**
 - Build them from **folder membership**, not category triples, because the categories are noisy [E10].
 - Imagery series come from title patterns (inferred).
@@ -292,7 +300,7 @@ The same checklist applies to rgis-stac when it ships.
 | M2 ✅ | GSToRE client: allow-list on every hop, the shared bucket, TTL cache with single-flight, breakers, the sanitizer in every path, `record_fixtures.py` with about 30 scrubbed fixtures (including the 520, 404 and truncated-v2 bodies), `snapshot_static.py`. | the fixture check plus the leak grep |
 | M3 ✅ | Discovery: `rgis_resolve_place` (accents, tribal, quad grid), `rgis_browse_themes`, `rgis_search_datasets` (cursor, compact view, place, sort, added range, `latest_only`), the D13 index, the themes, counties and search-parameters resources. | golden search tests |
 | M4 | Access: capability resolution, `gml.py`, `rgis_render_map`, `rgis_preview_features`, `rgis_get_dataset` (metadata, fields, sizes, citation, licence), D16 Transverse Mercator, the data-policy and ogc-cookbook guides, `rgis_find_data_for_place`. | an end-to-end agent flow on fixtures |
-| M5 | Crosswalk and STAC: `crosswalk/stac.py`, golden and schema tests, `as_stac`, the stac-profile resource, a nightly `live.yml` (≤12 requests). Tag **v0.1.0** after 3 green nightly runs. | v0.1.0 private tag |
+| M5 ✅ (tag pending) | Crosswalk and STAC: `crosswalk/stac.py`, golden and schema tests, `as_stac`, the stac-profile resource, a nightly `live.yml` (≤12 requests). Tag **v0.1.0** after 3 green nightly runs. | v0.1.0 private tag |
 | v0.2 | Docs site, Dockerfile, `server.json`, release workflow, install script. **Go public only after Q9 has been sent to EDAC and acknowledged, or about 30 days have passed.** Then open the featuring PRs (§7). Also: the disk cache, WFS 1.1.0 paging, opt-in hits counts, the `dataset.geojson` fallback, the PLSS resolver and the remaining prompts. | public, featured |
 | v0.3 | `rgis_get_raster_subset` (D12); a search-only `rgisarchive` if Q4 says yes. | |
 | v0.4 | Move the crosswalk to `rgis-crosswalk`; add `StacApiCatalog`, the parity suite and the backend switch. | rgis-stac API live |

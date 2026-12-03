@@ -16,15 +16,16 @@ Derived JSON (no upstream request):
   ``rgis_resolve_place`` uses without a request.
 * ``rgis://reference/categories``: the legacy theme > subtheme > groupname labels of the
   vector and file records, with counts, from the D13 index.
+* ``rgis://reference/stac-profile``: the GSToRE -> STAC 1.1 mapping the crosswalk
+  implements (:func:`rgis_mcp.crosswalk.profile`, DESIGN.md section 6).
 
 Templates (they run ``rgis_get_dataset`` and so make upstream requests):
 
 * ``rgis://dataset/{uuid}``: services, downloads, citation and licence.
 * ``rgis://dataset/{uuid}/metadata``: the same plus the metadata summary.
 * ``rgis://dataset/{uuid}/fields``: the same plus the vector attribute fields.
-
-``rgis://dataset/{uuid}/stac`` and ``rgis://reference/stac-profile`` arrive with the
-crosswalk in M5.
+* ``rgis://dataset/{uuid}/stac``: only the STAC 1.1 Item (``as_stac=true`` with
+  ``include=['metadata']``), as ``application/geo+json``.
 """
 
 from __future__ import annotations
@@ -40,6 +41,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from mcp import types as t
 
+from rgis_mcp.crosswalk import profile as stac_profile
 from rgis_mcp.errors import ToolError
 from rgis_mcp.gstore.endpoints import FORBIDDEN_SUFFIXES
 from rgis_mcp.places.resolve import TRIBAL_ALIASES, counties, tribal_areas
@@ -154,6 +156,14 @@ DERIVED: tuple[_Derived, ...] = (
         "dataset counts, for rgis_search_datasets(theme=, subtheme=, groupname=). From the "
         "local index.",
     ),
+    _Derived(
+        "rgis://reference/stac-profile",
+        "application/json",
+        "STAC profile",
+        "How a GSToRE record maps to a STAC 1.1 Item (rgis_get_dataset as_stac, "
+        "rgis://dataset/{uuid}/stac): extensions, datetime rules, assets, links and the rgis: "
+        "properties. Shared contract with rgis-stac.",
+    ),
 )
 
 
@@ -164,6 +174,9 @@ class _Template:
     include: tuple[str, ...]
     title: str
     description: str
+    mime_type: str = "application/json"
+    #: Run ``rgis_get_dataset`` with ``as_stac=true`` and return only the Item.
+    as_stac: bool = False
 
 
 TEMPLATES: tuple[_Template, ...] = (
@@ -190,8 +203,19 @@ TEMPLATES: tuple[_Template, ...] = (
         "Dataset fields",
         "The dataset plus its attribute fields (vector only). Makes 2 upstream requests.",
     ),
+    _Template(
+        "rgis://dataset/{uuid}/stac",
+        "/stac",
+        ("metadata",),
+        "Dataset STAC Item",
+        "Only the dataset as a STAC 1.1 Item (GeoJSON Feature with STAC field names), enriched "
+        "with its metadata and WMS layer names; mapping in rgis://reference/stac-profile. "
+        "Makes 2-4 upstream requests.",
+        mime_type="application/geo+json",
+        as_stac=True,
+    ),
 )
-_DATASET_URI = re.compile(r"rgis://dataset/([^/?#]+)(/metadata|/fields)?")
+_DATASET_URI = re.compile(r"rgis://dataset/([^/?#]+)(/metadata|/fields|/stac)?")
 
 #: GSToRE behaviour rgis-mcp avoids or works around (RESEARCH.md E6, E7, E11, E15-E19).
 KNOWN_ISSUES: tuple[dict[str, str], ...] = (
@@ -291,7 +315,7 @@ def list_resource_templates() -> list[t.ResourceTemplate]:
             name=tpl.uri_template.removeprefix("rgis://").replace("/{uuid}", ""),
             title=tpl.title,
             description=tpl.description,
-            mime_type="application/json",
+            mime_type=tpl.mime_type,
         )
         for tpl in TEMPLATES
     ]
@@ -411,7 +435,10 @@ async def _dataset_resource(match: re.Match[str], server: Any) -> ResourceConten
     uri = match.group(0)
     uuid, suffix = match.group(1), match.group(2) or ""
     tpl = next(t_ for t_ in TEMPLATES if t_.suffix == suffix)
-    outcome = await server.call("rgis_get_dataset", {"uuid": uuid, "include": list(tpl.include)})
+    args: dict[str, Any] = {"uuid": uuid, "include": list(tpl.include)}
+    if tpl.as_stac:
+        args["as_stac"] = True
+    outcome = await server.call("rgis_get_dataset", args)
     if outcome.is_error:
         error = outcome.payload.get("error", {})
         raise ToolError(
@@ -420,14 +447,56 @@ async def _dataset_resource(match: re.Match[str], server: Any) -> ResourceConten
             details={"uri": uri, **(error.get("details") or {})},
             hint=error.get("hint"),
         )
+    if tpl.as_stac:
+        return _stac_content(uri, outcome.payload)
     text = json.dumps(outcome.payload, indent=1, ensure_ascii=False)
     return ResourceContent(text, "application/json", DATASET_TTL_MS)
+
+
+#: The tool note that carries the crosswalk's reason for refusing a record.
+_STAC_REFUSED_NOTE = "The STAC Item could not be built"
+
+
+def _stac_content(uri: str, payload: dict[str, Any]) -> ResourceContent:
+    """Only the Item; when there is none, an error carrying the tool's (sanitized) notes.
+
+    Two cases. The record came from the local index (GSToRE could not return it): an
+    ``upstream_unavailable`` worth retrying. Otherwise the crosswalk refused the record
+    (no usable date, no box, ...): a property of the record, so retrying cannot help,
+    and the error says so (``invalid_argument``: this uuid has no STAC Item).
+    """
+    item = payload.get("stac")
+    if isinstance(item, dict):
+        text = json.dumps(item, indent=1, ensure_ascii=False)
+        return ResourceContent(text, "application/geo+json", DATASET_TTL_MS)
+    notes = [str(n) for n in payload.get("notes") or []]
+    details = {"uri": uri, "notes": notes[-3:]}
+    if payload.get("recordSource") == "index":
+        raise ToolError(
+            "upstream_unavailable",
+            "The dataset's STAC Item could not be built: GSToRE could not return the full record.",
+            details=details,
+            hint="Retry later; rgis_get_dataset(uuid=..., as_stac=true) shows every note.",
+        )
+    # The notes are already sanitized by the tool; only the uri reaches the wire as a
+    # detail, so the reason goes in the message.
+    reason = next((n for n in reversed(notes) if n.startswith(_STAC_REFUSED_NOTE)), None)
+    raise ToolError(
+        "invalid_argument",
+        reason or "This dataset's record cannot be mapped to a STAC Item.",
+        details=details,
+        hint=(
+            "This record cannot be mapped to STAC; retrying will not help. "
+            "rgis_get_dataset(uuid=...) still returns the record and its citation."
+        ),
+    )
 
 
 _DERIVED_DOCS = {
     "rgis://reference/themes": themes_reference,
     "rgis://reference/counties": counties_reference,
     "rgis://reference/tribal-areas": tribal_reference,
+    "rgis://reference/stac-profile": stac_profile,
 }
 
 

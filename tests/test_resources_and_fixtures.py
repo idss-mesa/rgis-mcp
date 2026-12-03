@@ -32,6 +32,7 @@ def test_resource_list() -> None:
         "rgis://reference/counties",
         "rgis://reference/endpoint-status",
         "rgis://reference/search-parameters",
+        "rgis://reference/stac-profile",
         "rgis://reference/themes",
         "rgis://reference/tribal-areas",
     ]
@@ -39,6 +40,7 @@ def test_resource_list() -> None:
         "rgis://dataset/{uuid}",
         "rgis://dataset/{uuid}/metadata",
         "rgis://dataset/{uuid}/fields",
+        "rgis://dataset/{uuid}/stac",
     ]
 
 
@@ -332,8 +334,8 @@ async def test_dataset_templates(srv: RgisServer, router: FixtureRouter) -> None
     with pytest.raises(ToolError) as info:
         await resources.read_resource(f"rgis://dataset/{MISSING_UUID}", ctx, server=srv)
     assert info.value.code == "not_found" and info.value.details["uri"].endswith(MISSING_UUID)
-    with pytest.raises(ToolError):
-        await resources.read_resource(f"rgis://dataset/{VECTOR_UUID}/stac", ctx, server=srv)
+    stac = await resources.read_resource(f"rgis://dataset/{VECTOR_UUID}/stac", ctx, server=srv)
+    assert stac.mime_type == "application/geo+json" and json.loads(stac.text)["id"] == VECTOR_UUID
 
 
 def test_prompt() -> None:

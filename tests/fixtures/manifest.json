@@ -200,6 +200,12 @@
   "file": "search/datasets_json_200_ea23875b.json"
  },
  {
+  "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?box=-106.76%2C34.99%2C-106.615%2C35.135&limit=10&taxonomy=geoimage&version=3",
+  "status": 200,
+  "contentType": "application/json",
+  "file": "search/datasets_json_200_50b5734b.json"
+ },
+ {
   "key": "GET gstore.unm.edu/apps/rgis/search/datasets.json?box=-107.196175%2C34.869022%2C-106.149574%2C35.219643&limit=1&query=lidar&taxonomy=geoimage&version=3",
   "status": 200,
   "contentType": "application/json",

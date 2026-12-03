@@ -266,6 +266,7 @@ async def test_resources_and_prompts_over_http(http_server: RgisServer) -> None:
         "rgis://reference/counties",
         "rgis://reference/endpoint-status",
         "rgis://reference/search-parameters",
+        "rgis://reference/stac-profile",
         "rgis://reference/themes",
         "rgis://reference/tribal-areas",
     ]

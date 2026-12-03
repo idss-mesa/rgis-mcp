@@ -1,0 +1,122 @@
+{
+ "type": "Feature",
+ "stac_version": "1.1.0",
+ "stac_extensions": [
+  "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+ ],
+ "id": "1019ba94-2978-4978-b584-668cde3f5f0d",
+ "bbox": [
+  -109.062922,
+  33.157719,
+  -107.69496,
+  34.657011
+ ],
+ "geometry": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     -109.062922,
+     33.157719
+    ],
+    [
+     -107.69496,
+     33.157719
+    ],
+    [
+     -107.69496,
+     34.657011
+    ],
+    [
+     -109.062922,
+     34.657011
+    ],
+    [
+     -109.062922,
+     33.157719
+    ]
+   ]
+  ]
+ },
+ "properties": {
+  "title": "Catron County, 2024 NAIP NC Ortho Mosaic",
+  "datetime": null,
+  "start_datetime": "2024-01-01T00:00:00Z",
+  "end_datetime": "2024-12-31T23:59:59Z",
+  "updated": "2025-03-31T21:32:02Z",
+  "license": "other",
+  "providers": [
+   {
+    "name": "Earth Data Analysis Center (EDAC), University of New Mexico",
+    "description": "Hosts the New Mexico Resource Geographic Information System (RGIS).",
+    "roles": [
+     "host",
+     "processor"
+    ],
+    "url": "https://edac.unm.edu"
+   }
+  ],
+  "proj:code": "EPSG:26912",
+  "rgis:datetime_source": "title",
+  "rgis:license_status": "unverified",
+  "rgis:name": "ortho_1-1_hm_s_nm003_2024_1",
+  "rgis:taxonomy": "geoimage",
+  "rgis:added": "2025-03-31",
+  "rgis:categories": [
+   "Digital Orthophotography > 2018 NAIP > New Mexico"
+  ]
+ },
+ "links": [
+  {
+   "rel": "rgis:wms",
+   "href": "https://gstore.unm.edu/apps/rgis/datasets/1019ba94-2978-4978-b584-668cde3f5f0d/services/ogc/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1",
+   "type": "application/vnd.ogc.wms_xml",
+   "title": "WMS 1.1.1 GetCapabilities"
+  },
+  {
+   "rel": "rgis:wcs",
+   "href": "https://gstore.unm.edu/apps/rgis/datasets/1019ba94-2978-4978-b584-668cde3f5f0d/services/ogc/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+   "type": "application/xml",
+   "title": "WCS 1.0.0 GetCapabilities"
+  },
+  {
+   "rel": "describedby",
+   "href": "https://gstore.unm.edu/apps/rgis/datasets/1019ba94-2978-4978-b584-668cde3f5f0d/metadata/FGDC-STD-001-1998.html",
+   "type": "text/html",
+   "title": "FGDC-STD-001-1998 metadata"
+  },
+  {
+   "rel": "via",
+   "href": "https://gstore.unm.edu/apps/rgis/datasets/1019ba94-2978-4978-b584-668cde3f5f0d/services.json",
+   "type": "application/json",
+   "title": "GSToRE record"
+  }
+ ],
+ "assets": {
+  "original": {
+   "href": "https://gstore.unm.edu/apps/rgis/datasets/1019ba94-2978-4978-b584-668cde3f5f0d/ortho_1-1_hm_s_nm003_2024_1.original.sid",
+   "type": "application/zip",
+   "title": "Original data (SID in a zip archive)",
+   "roles": [
+    "data"
+   ],
+   "rgis:inner_format": "sid"
+  },
+  "metadata-fgdc": {
+   "href": "https://gstore.unm.edu/apps/rgis/datasets/1019ba94-2978-4978-b584-668cde3f5f0d/metadata/FGDC-STD-001-1998.xml",
+   "type": "application/xml",
+   "title": "FGDC-STD-001-1998 metadata",
+   "roles": [
+    "metadata"
+   ]
+  },
+  "metadata-iso": {
+   "href": "https://gstore.unm.edu/apps/rgis/datasets/1019ba94-2978-4978-b584-668cde3f5f0d/metadata/ISO-19115:2003.xml",
+   "type": "application/xml",
+   "title": "ISO-19115:2003 metadata",
+   "roles": [
+    "metadata"
+   ]
+  }
+ }
+}

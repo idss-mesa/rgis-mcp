@@ -35,7 +35,9 @@ Done:
 
 - **M4:** `rgis_get_dataset`, `rgis_render_map` (PNG `ImageContent` plus identify) and `rgis_preview_features` (GML2 to GeoJSON); `access/` (services, OGC parsing, GML, FGDC/ISO metadata); D16 Transverse Mercator (`places/tm.py`, `bbox_crs` on every box input); the data-policy and ogc-cookbook guides, `rgis://reference/categories`, the `rgis://dataset/{uuid}[/metadata|/fields]` templates and the `rgis_find_data_for_place` prompt; `sanitize()` made linear on hostile input.
 
-**Next: M5**, the STAC crosswalk (`crosswalk/stac.py`, `as_stac`, `rgis://dataset/{uuid}/stac`, `rgis://reference/stac-profile`), a nightly live test and the v0.1.0 private tag.
+- **M5:** the pure STAC 1.1 crosswalk (`crosswalk/stac.py`, `crosswalk/citation.py`; D8 import-boundary test), `rgis_get_dataset(as_stac=true)`, `rgis://dataset/{uuid}/stac` and `rgis://reference/stac-profile`, golden and schema tests against vendored STAC schemas, and the nightly live check (`tests/live/`, `.github/workflows/live.yml`, at most 12 requests).
+
+**Next:** tag **v0.1.0** (private) after 3 green nightly runs; then v0.2 (docs site, go public after Q9, featuring).
 
 ## Commands
 
@@ -54,6 +56,14 @@ uv run python scripts/snapshot_static.py check     # offline: bundled snapshots 
 uv run python scripts/snapshot_static.py refresh [folders categories counties tribal index]
                                                   # LIVE: 1 GET each; index is ~21 GETs over ~8 min
 ```
+
+```bash
+uv run python scripts/vendor_stac_schemas.py check   # offline: vendored STAC schemas resolve
+RGIS_LIVE=1 uv run pytest -q tests/live -m live -p no:randomly --no-cov
+                                                  # LIVE: the nightly drift check (<=12 GETs)
+```
+
+STAC goldens (`tests/golden/stac_*.json`) regenerate with `RGIS_UPDATE_GOLDEN=1 uv run pytest tests/crosswalk/test_golden_stac.py`; bump `crosswalk.stac.PROFILE_VERSION` when the mapping changes.
 
 Golden search outputs (`tests/golden/`) come from the bundled index snapshot; after `snapshot_static.py refresh index`, review and regenerate with `RGIS_UPDATE_GOLDEN=1 uv run pytest tests/test_golden_search.py`.
 
@@ -85,6 +95,7 @@ Tests use `router` (a `FixtureRouter` serving `tests/fixtures/`), `fake` (`FakeT
 | `access/` | `services.py` (record loading with fallbacks, services, downloads, GetCapabilities and DescribeFeatureType via the metadata cache, layer choice, areas and `bbox_crs`), `ogc.py`, `gml.py` and `metadata.py` (pure parsers; every string through `sanitize()`). |
 | `catalog/` | `records.py` (compact `DatasetRecord`, box fit, `latest_only`), `index.py` (D13 index: crawl, `IndexService`, reached as `ctx.index`), `search.py` (strategies, cursors, local filters, fallback). |
 | `places/`, `themes.py`, `textutil.py`, `snapshots.py` | Place resolution (snapshots, quad grid, gazetteers) and `tm.py` (pure Transverse Mercator, D16); the folder and category trees; accent folding; the bundled snapshots. |
+| `crosswalk/` | Pure (stdlib only, D8): `stac.py` (`to_item`, `parse_title_dates`, `Enrichment`, `profile`) and `citation.py`. Shared with rgis-stac. |
 | `context.py` | `ToolContext`, with `ctx.server`. |
 | `config.py` | Settings. |
 | `errors.py` | `ToolError`, `RgisApiError` and `map_api_error`. |

@@ -62,9 +62,32 @@ All notable changes to this project are recorded here. The format follows
   - Prompt: `rgis_find_data_for_place(place, topic)`.
   - `Fetched.text` decodes with the Content-Type charset, else the XML declaration's encoding (MapServer sends ISO-8859-1).
   - 17 more recorded fixtures (63 in all): services.json and GetCapabilities for more datasets, GetMap, GetFeatureInfo, GetFeature for points, lines, polygons and attributes only, a DescribeFeatureType and a download HEAD.
+- M5 STAC:
+  - `rgis_mcp.crosswalk`: a pure (stdlib-only, D8) GSToRE record to STAC 1.1 Item mapping, `to_item`, with dates from metadata, title, name or `lastupdate` (`rgis:datetime_source`), `proj:code` for imagery only (E24), rebuilt asset and link URLs, web-map-links WMS links with layer names from GetCapabilities, `sci:citation`, and `profile()`. The citation builder moved to `crosswalk/citation.py`.
+  - `rgis_get_dataset(as_stac=true)`; resources `rgis://dataset/{uuid}/stac` (`application/geo+json`) and `rgis://reference/stac-profile`.
+  - Golden items for the six DESIGN cases plus an enriched one, validated offline against vendored STAC 1.1.0, projection, web-map-links and scientific schemas (`scripts/vendor_stac_schemas.py`), and an import-boundary test.
+  - The nightly live check: `tests/live/` (opt-in with `RGIS_LIVE=1`, at most 12 GET/HEAD requests, per-test plans that tolerate one retry) and `.github/workflows/live.yml` (daily and on demand).
+  - One recorded imagery search inside a quad (the 2014 NAIP quarter-quad golden).
+  - NOTICE lists the vendored schemas and the bundled snapshots.
 
 ### Fixed
 
+- **M5 review** (15 confirmed findings, each with a regression test):
+  - **Dates:**
+    - Month-year ranges without a dash ("July 2025 June 2026") are read.
+    - Years glued to letters (`TY2021`, `soils1914`) are read in a lenient second pass.
+    - Open periods ("before 1844", "1900-present") and decades give no date instead of a false year.
+    - An FGDC publication-date period no longer overrides the title's content date.
+  - **Robustness:**
+    - The title-date patterns are bounded and linear.
+    - Every bad record raises `CrosswalkError`; a uuid with a trailing newline is refused.
+    - The crosswalk and `rgis_get_dataset` derive services by the same rule.
+    - `sanitize()` is idempotent, so `sci:citation` equals `citation`.
+    - "et al.." is fixed.
+    - The `/stac` resource reports a mapping failure as `invalid_argument`.
+  - **Tests:**
+    - Schema tests enforce RFC 3339 and IRI formats.
+    - The live suite tolerates one client retry, and its offline tests are no longer skipped by mistake.
 - **M4 review** (33 confirmed findings, each with a regression test in `tests/test_review_m4_*.py`):
   - **Previews:**
     - They never rely on the registry's trim, and `returned` always equals the features sent. An oversized feature keeps its bbox instead of its geometry, and smaller features are no longer dropped to make room for it.

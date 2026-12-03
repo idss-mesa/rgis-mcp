@@ -1,0 +1,17 @@
+{
+ "https://geojson.org/schema/Feature.json": "geojson.org_Feature_dcdfef25.json",
+ "https://geojson.org/schema/Geometry.json": "geojson.org_Geometry_f67b736b.json",
+ "https://proj.org/schemas/v0.7/projjson.schema.json": "proj.org_projjson.schema_47c730ac.json",
+ "https://schemas.stacspec.org/v1.1.0/item-spec/json-schema/bands.json": "schemas.stacspec.org_bands_69a440a2.json",
+ "https://schemas.stacspec.org/v1.1.0/item-spec/json-schema/basics.json": "schemas.stacspec.org_basics_cff6ce90.json",
+ "https://schemas.stacspec.org/v1.1.0/item-spec/json-schema/common.json": "schemas.stacspec.org_common_72d8e8d0.json",
+ "https://schemas.stacspec.org/v1.1.0/item-spec/json-schema/data-values.json": "schemas.stacspec.org_data-values_17c185a7.json",
+ "https://schemas.stacspec.org/v1.1.0/item-spec/json-schema/datetime.json": "schemas.stacspec.org_datetime_c314f28c.json",
+ "https://schemas.stacspec.org/v1.1.0/item-spec/json-schema/instrument.json": "schemas.stacspec.org_instrument_3264712d.json",
+ "https://schemas.stacspec.org/v1.1.0/item-spec/json-schema/item.json": "schemas.stacspec.org_item_707c15c8.json",
+ "https://schemas.stacspec.org/v1.1.0/item-spec/json-schema/licensing.json": "schemas.stacspec.org_licensing_d9849b94.json",
+ "https://schemas.stacspec.org/v1.1.0/item-spec/json-schema/provider.json": "schemas.stacspec.org_provider_1a51c2f2.json",
+ "https://stac-extensions.github.io/projection/v2.0.0/schema.json": "stac-extensions.github.io_schema_d7455089.json",
+ "https://stac-extensions.github.io/scientific/v1.0.0/schema.json": "stac-extensions.github.io_schema_3dbc4acd.json",
+ "https://stac-extensions.github.io/web-map-links/v1.2.0/schema.json": "stac-extensions.github.io_schema_9561df0d.json"
+}

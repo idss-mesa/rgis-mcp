@@ -1,0 +1,126 @@
+{
+ "type": "Feature",
+ "stac_version": "1.1.0",
+ "stac_extensions": [
+  "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+ ],
+ "id": "f96b7553-5217-4454-ae70-67fa9d2a4b0b",
+ "bbox": [
+  -106.754803192,
+  34.9962356126,
+  -106.682678747,
+  35.066279036
+ ],
+ "geometry": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     -106.754803192,
+     34.9962356126
+    ],
+    [
+     -106.682678747,
+     34.9962356126
+    ],
+    [
+     -106.682678747,
+     35.066279036
+    ],
+    [
+     -106.754803192,
+     35.066279036
+    ],
+    [
+     -106.754803192,
+     34.9962356126
+    ]
+   ]
+  ]
+ },
+ "properties": {
+  "title": "Albuquerque West, SW, NM , 2014 NAIP m_3510659_sw_13_1_20140609",
+  "datetime": "2014-06-09T00:00:00Z",
+  "updated": "2018-08-24T01:19:31Z",
+  "license": "other",
+  "providers": [
+   {
+    "name": "Earth Data Analysis Center (EDAC), University of New Mexico",
+    "description": "Hosts the New Mexico Resource Geographic Information System (RGIS).",
+    "roles": [
+     "host",
+     "processor"
+    ],
+    "url": "https://edac.unm.edu"
+   },
+   {
+    "name": "USDA-FSA Aerial Photography Field Office",
+    "roles": [
+     "producer"
+    ]
+   }
+  ],
+  "proj:code": "EPSG:26913",
+  "rgis:datetime_source": "title",
+  "rgis:license_status": "unverified",
+  "rgis:name": "m_3510659_sw_13_1_20140609",
+  "rgis:taxonomy": "geoimage",
+  "rgis:added": "2018-08-23",
+  "rgis:categories": [
+   "Digital Orthophotography > 2014 NAIP > NAIP Imagery - New Mexico (1m)"
+  ]
+ },
+ "links": [
+  {
+   "rel": "rgis:wms",
+   "href": "https://gstore.unm.edu/apps/rgis/datasets/f96b7553-5217-4454-ae70-67fa9d2a4b0b/services/ogc/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1",
+   "type": "application/vnd.ogc.wms_xml",
+   "title": "WMS 1.1.1 GetCapabilities"
+  },
+  {
+   "rel": "rgis:wcs",
+   "href": "https://gstore.unm.edu/apps/rgis/datasets/f96b7553-5217-4454-ae70-67fa9d2a4b0b/services/ogc/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+   "type": "application/xml",
+   "title": "WCS 1.0.0 GetCapabilities"
+  },
+  {
+   "rel": "describedby",
+   "href": "https://gstore.unm.edu/apps/rgis/datasets/f96b7553-5217-4454-ae70-67fa9d2a4b0b/metadata/FGDC-STD-001-1998.html",
+   "type": "text/html",
+   "title": "FGDC-STD-001-1998 metadata"
+  },
+  {
+   "rel": "via",
+   "href": "https://gstore.unm.edu/apps/rgis/datasets/f96b7553-5217-4454-ae70-67fa9d2a4b0b/services.json",
+   "type": "application/json",
+   "title": "GSToRE record"
+  }
+ ],
+ "assets": {
+  "original": {
+   "href": "https://gstore.unm.edu/apps/rgis/datasets/f96b7553-5217-4454-ae70-67fa9d2a4b0b/m_3510659_sw_13_1_20140609.original.tif",
+   "type": "application/zip",
+   "title": "Original data (TIF in a zip archive)",
+   "roles": [
+    "data"
+   ],
+   "rgis:inner_format": "tif"
+  },
+  "metadata-fgdc": {
+   "href": "https://gstore.unm.edu/apps/rgis/datasets/f96b7553-5217-4454-ae70-67fa9d2a4b0b/metadata/FGDC-STD-001-1998.xml",
+   "type": "application/xml",
+   "title": "FGDC-STD-001-1998 metadata",
+   "roles": [
+    "metadata"
+   ]
+  },
+  "metadata-iso": {
+   "href": "https://gstore.unm.edu/apps/rgis/datasets/f96b7553-5217-4454-ae70-67fa9d2a4b0b/metadata/ISO-19115:2003.xml",
+   "type": "application/xml",
+   "title": "ISO-19115:2003 metadata",
+   "roles": [
+    "metadata"
+   ]
+  }
+ }
+}

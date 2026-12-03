@@ -1,7 +1,7 @@
 # rgis-mcp agent workflow
 
-> **Early build (M4).** Discovery and access work. The STAC crosswalk arrives in M5 and
-> WCS raster subsets in v0.3 (DESIGN.md section 8).
+> **Early build (M5).** Discovery, access and the STAC crosswalk work. WCS raster subsets
+> arrive in v0.3 (DESIGN.md section 8).
 
 RGIS is New Mexico's Resource Geographic Information System clearinghouse, run by the Earth
 Data Analysis Center (EDAC) at UNM. rgis-mcp reads it through EDAC GSToRE v3. No account or
@@ -35,6 +35,9 @@ key is needed.
    sizes with HEAD requests. Without `'metadata'` the summary, use constraints and citation
    originators are left out. The same views are resources: `rgis://dataset/{uuid}`,
    `/metadata` and `/fields`.
+   - `as_stac=true` adds `stac`, the record as a STAC 1.1 Item (WMS layer names read from
+     GetCapabilities, the metadata time period and the citation); `rgis://dataset/{uuid}/stac`
+     returns only the Item, and `rgis://reference/stac-profile` documents the mapping.
 5. **Look at the data.**
    - `rgis_render_map(uuid=..., place=... or bbox=...)` returns a PNG (WMS, EPSG:4326). Width
      and height are at most `limits.max_map_pixels`: 1024 px by default, configurable up to

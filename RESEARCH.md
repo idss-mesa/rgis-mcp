@@ -108,6 +108,7 @@ Sample datasets for E4:
 - 1.1.0 returns **lat/lon** axis order. It also accepts a BBOX in `EPSG::32113` but refuses that as SRSNAME.
 - **FILTER and FEATUREID are broken.** There is no stable FID, and every attribute is typed as string.
 - `resultType=hits` on a layer with about 1M features took 13.6 s.
+- Verified 2026-12-03 (fixture recording): NAIP quarter-quad (DOQQ) imagery records are named like `m_3510659_sw_13_1_20140609` (quad cell, quarter, UTM zone, resolution, acquisition date) and titled "Albuquerque West, SW, NM, 2014 NAIP m_…". An imagery `box=` search inside the Albuquerque West quad matched 1,084 records (DEM, US Topo, PWT and 2011/2014 NAIP quarter quads). `query=quarter quad` matches nothing.
 - Verified 2026-12-03: GML output declares `encoding="ISO-8859-1"` in its XML declaration, so decoding must follow the declaration when Content-Type names no charset. With `PROPERTYNAME` listing attributes only, features come back without geometry. MapServer adds an XML comment "FeatureId item 'FID' not found" to collections. Lines arrive as `gml:LineString`, DOQQ index cells as `gml:Polygon`. Asking for `VERSION=2.0.0` gives an HTTP 200 `ServiceExceptionReport` ("does not support VERSION 2.0.0").
 
 **E17 WCS**

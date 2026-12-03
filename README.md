@@ -6,9 +6,9 @@ RGIS is the state's geospatial data clearinghouse, run by the
 [Earth Data Analysis Center (EDAC)](https://edac.unm.edu) at the University of New Mexico:
 <https://rgis.unm.edu>.
 
-> **Status: M4 (pre-alpha, private).** Discovery and access work: all seven v0.1 tools, the
-> guides and the `rgis_find_data_for_place` prompt. The STAC crosswalk arrives in M5
-> ([DESIGN.md §8](DESIGN.md#8-milestones)).
+> **Status: M5 (pre-alpha, private).** All seven v0.1 tools, the guides, the
+> `rgis_find_data_for_place` prompt and STAC 1.1 Items (`as_stac`). v0.1.0 is tagged after
+> three green nightly live checks ([DESIGN.md §8](DESIGN.md#8-milestones)).
 
 ## What RGIS exposes
 
@@ -41,13 +41,14 @@ in `research/`.
 | `rgis_resolve_place` | State, county, tribal area, USGS quad, GNIS name → bbox; accents handled *(available)* |
 | `rgis_browse_themes` | Walk the 22-theme / 366-folder RGIS tree, or the legacy categories *(available)* |
 | `rgis_search_datasets` | Text, file names, folders, categories, type, format, service, place/bbox (overlap, ranked by fit), dates added, `latest_only`; cursor paging *(available)* |
-| `rgis_get_dataset` | Record, services, downloads (sizes by HEAD), FGDC/ISO metadata summary, fields, citation, licence block *(available; STAC Item in M5)* |
+| `rgis_get_dataset` | Record, services, downloads (sizes by HEAD), FGDC/ISO metadata summary, fields, citation, licence block, STAC 1.1 Item with `as_stac` *(available)* |
 | `rgis_render_map` | WMS GetMap PNG (+ identify at a point) for a dataset and place or bbox *(available)* |
 | `rgis_preview_features` | WFS bbox query → up to 50 GeoJSON features, chosen columns, client-side `where` *(available)* |
 
 In addition:
 
-- **Resources:** `rgis://guide/{agent-workflow,data-policy,ogc-cookbook}`, `rgis://reference/*` and the `rgis://dataset/{uuid}[/metadata|/fields]` templates.
+- **Resources:** `rgis://guide/{agent-workflow,data-policy,ogc-cookbook}`, `rgis://reference/*` (including `stac-profile`) and the `rgis://dataset/{uuid}[/metadata|/fields|/stac]` templates.
+- **STAC:** a pure crosswalk (`rgis_mcp.crosswalk`) maps GSToRE records to STAC 1.1 Items; it is the contract shared with the future `rgis-stac` catalog.
 - **Coordinates:** boxes may be given in UTM or NM State Plane (`bbox_crs`); a pure-Python Transverse Mercator converts them. NAD27 is refused.
 - **Prompt:** `rgis_find_data_for_place`.
 - **WCS raster subsetting** (`rgis_get_raster_subset`) is planned for v0.3. It will be stdio-only and off by default.

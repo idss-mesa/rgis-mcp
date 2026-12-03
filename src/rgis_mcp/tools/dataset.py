@@ -4,17 +4,23 @@ DESIGN.md section 4 and D10. One ``services.json`` request (fallback ``search?uu
 then only what ``include`` asks for: the FGDC (or ISO) metadata summary, the field list
 (``attributes.json``, vector only), and download sizes by HEAD (at most
 ``limits.max_head_requests``; bodies are never fetched, D4).
+
+``as_stac`` (M5) maps the raw record to a STAC 1.1 Item with the pure crosswalk
+(:mod:`rgis_mcp.crosswalk`, D8), enriched with the metadata summary, the citation and the
+WMS layer names from GetCapabilities (D7; cached 24 h, 1 request when not cached).
 """
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import re
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field, field_validator
 
 from rgis_mcp.access.metadata import MetadataError, MetadataSummary, summarize
+from rgis_mcp.access.ogc import pick_layer
 from rgis_mcp.access.services import (
     Download,
     LoadedRecord,
@@ -24,9 +30,11 @@ from rgis_mcp.access.services import (
     service_url,
     services_of,
     services_or_derived,
+    wms_capabilities,
 )
 from rgis_mcp.catalog.records import TAXONOMY_TO_TYPE
 from rgis_mcp.context import ToolContext
+from rgis_mcp.crosswalk import CrosswalkError, Enrichment, build_citation, to_item
 from rgis_mcp.errors import RgisApiError, ToolError, map_api_error
 from rgis_mcp.gstore.endpoints import ATTRIBUTES, DOWNLOAD, METADATA, METADATA_STANDARDS
 from rgis_mcp.models.common import RgisInput, RgisOutput, Source, ToolResultBase
@@ -59,6 +67,13 @@ TRIBAL_NOTE = (
     "over data about them (CARE principles); read rgis://guide/data-policy before reuse."
 )
 Include = Literal["metadata", "fields", "sizes"]
+#: Metadata standard -> the crosswalk's ``rgis:temporal_metadata`` value.
+TEMPORAL_SOURCES: dict[str, Literal["fgdc", "iso"]] = {
+    "FGDC-STD-001-1998": "fgdc",
+    "ISO-19115:2003": "iso",
+}
+#: WMS layer names put in the STAC ``wms`` link when the dataset's own layer is not found.
+MAX_STAC_LAYERS = 20
 
 
 def _default_include() -> list[Include]:
@@ -73,6 +88,11 @@ class GetDatasetIn(RgisInput):
         description="metadata: FGDC/ISO summary, citation and licence fields (1 request); "
         "fields: attribute names and types (vector, 1 request); sizes: download sizes by HEAD "
         "(up to 4 requests).",
+    )
+    as_stac: bool = Field(
+        False,
+        description="Also return the record as a STAC 1.1 Item (stac). With WMS it reads the "
+        "layer names from GetCapabilities (1 request unless cached).",
     )
 
     @field_validator("include")
@@ -159,6 +179,11 @@ class GetDatasetOut(ToolResultBase):
     licence: LicenceOut
     record_source: Literal["services", "search", "index"] = Field(
         "services", description="services.json, a search hit (fallback) or the local index."
+    )
+    stac: dict[str, Any] | None = Field(
+        None,
+        description="With as_stac: the record as a STAC 1.1 Item (a GeoJSON Feature that keeps "
+        "STAC's own field names; mapping in rgis://reference/stac-profile).",
     )
 
     budget_list = "downloads"
@@ -284,25 +309,110 @@ async def _sizes(
 
 def _citation(loaded: LoadedRecord, meta: MetadataSummary | None, url: str, today: dt.date) -> str:
     rec = loaded.record
-    who = ", ".join(meta.originators[:3]) if meta and meta.originators else (rec.author or "")
-    if meta and len(meta.originators) > 3:
-        who += ", et al."
+    originators = list(meta.originators) if meta and meta.originators else [rec.author or ""]
     year = None
     if meta and meta.publication_date:
         year = meta.publication_date[:4]
     elif rec.added:
         year = rec.added[:4]
     title = (meta.title if meta and meta.title else None) or rec.title or rec.name
-    lead = (
-        f"{who} ({year}). "
-        if who and year
-        else (f"{who}. " if who else (f"({year}). " if year else ""))
+    return build_citation(originators=originators, year=year, title=title, url=url, accessed=today)
+
+
+async def _wms_layers(ctx: ToolContext, uuid: str, name: str, notes: list[str]) -> tuple[str, ...]:
+    """WMS layer names for the STAC ``wms`` link, from GetCapabilities (D7); ``()`` on failure.
+
+    The dataset's own layer when :func:`pick_layer` finds it, else every layer (at most
+    :data:`MAX_STAC_LAYERS`). A failure is a note: the Item then links GetCapabilities.
+    """
+    if _budget_left(ctx) < 1:
+        notes.append(
+            "The STAC Item names no WMS layer: this call's request budget is spent, so its "
+            "rgis:wms link points to GetCapabilities instead."
+        )
+        return ()
+    try:
+        caps = await wms_capabilities(ctx, uuid)
+    except (RgisApiError, ToolError) as exc:
+        code = exc.code if isinstance(exc, ToolError) else map_api_error(exc).code
+        notes.append(
+            f"The WMS capabilities could not be read ({code}); the STAC Item's rgis:wms link "
+            "points to GetCapabilities instead of naming a layer."
+        )
+        return ()
+    names = [layer.name for layer in caps.layers if layer.name]
+    chosen = pick_layer(names, name)
+    return (chosen,) if chosen else tuple(names[:MAX_STAC_LAYERS])
+
+
+def _is_publication_date(reference: str | None) -> bool:
+    """Whether the time period's reference (FGDC ``current``) is the publication date.
+
+    The crosswalk's own rule (case and blanks ignored), so the note matches the Item.
+    """
+    return reference is not None and "".join(reference.split()).lower() == "publicationdate"
+
+
+def _enrichment(
+    meta: MetadataSummary | None, citation: str, layers: tuple[str, ...], notes: list[str]
+) -> Enrichment:
+    start = end = reference = None
+    source = None
+    tp = meta.time_period if meta else None
+    if meta and tp and (tp.start or tp.end):
+        if tp.ongoing and not tp.end:
+            notes.append(
+                "The metadata time period is ongoing (no end date); the STAC datetime comes "
+                "from the title, the name or the record date instead."
+            )
+        else:
+            start, end = tp.start, tp.end
+            source = TEMPORAL_SOURCES.get(meta.standard)
+            reference = tp.reference
+            if _is_publication_date(reference):
+                notes.append(
+                    "The metadata time period is marked 'publication date', not the time "
+                    "the data describe; the STAC datetime takes a date in the title or name "
+                    "first and uses the metadata date only when there is none."
+                )
+    return Enrichment(
+        abstract=meta.abstract if meta else None,
+        start=start,
+        end=end,
+        temporal_source=source,
+        temporal_reference=reference,
+        originators=tuple(meta.originators) if meta else (),
+        citation=citation,
+        wms_layers=layers,
     )
-    return (
-        f"{lead}{title}. Distributed by the New Mexico Resource Geographic Information System "
-        f"(RGIS), Earth Data Analysis Center, University of New Mexico. {url} "
-        f"(accessed {today.isoformat()})."
-    )
+
+
+def _stac_item(
+    ctx: ToolContext, hit: dict[str, Any], enrichment: Enrichment, notes: list[str]
+) -> dict[str, Any] | None:
+    """The STAC Item, or ``None`` with a note (a :class:`CrosswalkError` is never raised)."""
+    base = ctx.gstore.base_url
+    try:
+        return to_item(hit, clean=sanitize, enrichment=enrichment, base=base)
+    except CrosswalkError as exc:
+        error = exc
+    if enrichment.start or enrichment.end:
+        # Metadata dates the crosswalk refuses (e.g. a year before 1800): drop them.
+        undated = dataclasses.replace(
+            enrichment, start=None, end=None, temporal_source=None, temporal_reference=None
+        )
+        try:
+            item = to_item(hit, clean=sanitize, enrichment=undated, base=base)
+        except CrosswalkError as exc:
+            error = exc
+        else:
+            notes.append(
+                "The metadata time period could not be used for the STAC datetime "
+                f"({sanitize(str(error))[:160]}); it comes from the record instead."
+            )
+            return item
+    notes.append(f"The STAC Item could not be built: {sanitize(str(error))[:160]}.")
+    return None
 
 
 def _tribal(loaded: LoadedRecord, meta: MetadataSummary | None) -> bool:
@@ -349,8 +459,8 @@ def _metadata_out(meta: MetadataSummary) -> MetadataOut:
         "FGDC/ISO metadata summary (abstract, time period, originators, constraints), the "
         "field list of a vector layer, and download sizes. Always returns a citation and a "
         "licence block (status unverified); its use constraints and disclaimer come from the "
-        "metadata, so only when include has 'metadata' (the default). Next: rgis_render_map "
-        "for a picture, rgis_preview_features for sample vector features."
+        "metadata, so only when include has 'metadata' (the default). as_stac adds a STAC 1.1 "
+        "Item. Next: rgis_render_map for a picture, rgis_preview_features for sample features."
     ),
     input_model=GetDatasetIn,
     output_model=GetDatasetOut,
@@ -361,6 +471,8 @@ def _metadata_out(meta: MetadataSummary) -> MetadataOut:
         "GET gstore.unm.edu/apps/rgis/datasets/{uuid}/attributes.json",
         "HEAD gstore.unm.edu/apps/rgis/datasets/{uuid}/{name}.{kind}.{ext}",
         "GET gstore.unm.edu/apps/rgis/search/datasets.json",
+        # as_stac: WMS GetCapabilities for the layer names (D7; metadata cache, 24 h).
+        "GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wms",
     ],
 )
 async def rgis_get_dataset(args: GetDatasetIn, ctx: ToolContext) -> GetDatasetOut:
@@ -392,6 +504,16 @@ async def rgis_get_dataset(args: GetDatasetIn, ctx: ToolContext) -> GetDatasetOu
             fields = await _fields(ctx, uuid, notes)
         else:
             notes.append("Only vector layers have a field list.")
+    layers: tuple[str, ...] = ()
+    stac_ready = args.as_stac and loaded.origin != "index" and bool(loaded.hit)
+    if args.as_stac and not stac_ready:
+        notes.append(
+            "as_stac needs the full GSToRE record, which could not be fetched (the record "
+            "comes from the local index); stac is omitted. Retry later."
+        )
+    if stac_ready and "wms" in services:
+        # Before the size HEADs: the layer names matter more to the Item than sizes do.
+        layers = await _wms_layers(ctx, uuid, rec.name, notes)
     if "sizes" in args.include and raw_downloads:
         await _sizes(ctx, uuid, downloads, raw_downloads, notes)
     if derived and services:
@@ -429,6 +551,12 @@ async def rgis_get_dataset(args: GetDatasetIn, ctx: ToolContext) -> GetDatasetOu
         )
     if not downloads and loaded.origin == "services":
         notes.append("The record lists no downloads.")
+    citation = _citation(loaded, meta, meta_url, dt.date.fromtimestamp(ctx_now(ctx)))
+    stac = (
+        _stac_item(ctx, loaded.hit, _enrichment(meta, citation, layers, notes), notes)
+        if stac_ready
+        else None
+    )
     return GetDatasetOut(
         uuid=uuid,
         name=sanitize(rec.name),
@@ -448,9 +576,10 @@ async def rgis_get_dataset(args: GetDatasetIn, ctx: ToolContext) -> GetDatasetOu
         metadata_standards=standards,
         metadata=_metadata_out(meta) if meta else None,
         fields=fields,
-        citation=_citation(loaded, meta, meta_url, dt.date.fromtimestamp(ctx_now(ctx))),
+        citation=citation,
         licence=licence,
         record_source=loaded.origin,  # type: ignore[arg-type]
+        stac=stac,
         notes=notes,
         next_steps=steps,
         source=Source(

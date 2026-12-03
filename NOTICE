@@ -18,11 +18,35 @@ Current contents
    turn descends from idss-mesa/edi-mcp and idss-mesa/neon-mcp (same licence and
    copyright holder).
 
+2. STAC JSON Schemas (tests/schemas/, vendored by scripts/vendor_stac_schemas.py on
+   2026-12-03 for offline validation in tests only; not shipped in the package):
+   - STAC 1.1.0 Item schemas, https://schemas.stacspec.org/v1.1.0/ (radiantearth/
+     stac-spec), Apache-2.0.
+   - Projection v2.0.0, Web Map Links v1.2.0 and Scientific Citation v1.0.0 extension
+     schemas, https://stac-extensions.github.io/ (stac-extensions/*), Apache-2.0.
+   - GeoJSON Feature and Geometry schemas, https://geojson.org/schema/ (geojson/schema),
+     MIT.
+   - PROJJSON schema v0.7, https://proj.org/schemas/ (OSGeo/PROJ), MIT.
+
 Data
 ----
 
-No RGIS data is vendored yet. RGIS datasets are published by the Earth Data Analysis
-Center (EDAC), University of New Mexico, on behalf of many originators; their terms of
-use are unverified and vary by dataset (research/questions.md Q1). Snapshots planned
-for M3 (the theme folder tree, county and tribal-area extents) will be listed here with
-their source URLs and fetch dates before they are committed.
+RGIS datasets are published by the Earth Data Analysis Center (EDAC), University of New
+Mexico, on behalf of many originators; their terms of use are unverified and vary by
+dataset (research/questions.md Q1). rgis-mcp bundles these small snapshots of GSToRE
+catalogue metadata (src/rgis_mcp/resources_static/), used as offline fallbacks:
+
+- folders.snapshot.json: GET gstore.unm.edu/apps/rgis/folders.json, 2026-12-02.
+- categories.snapshot.json: GET gstore.unm.edu/apps/rgis/search/categories.json,
+  2026-12-02.
+- counties.snapshot.json: GET gstore.unm.edu/apps/rgis/search/nm_counties.json,
+  2026-12-02.
+- tribal.snapshot.json: extents of the 2020 Census AIANNH layer for New Mexico, from
+  GET gstore.unm.edu/apps/rgis/datasets/c8d1a36f-5db3-4dd5-a140-1be1adbc5a13/services/
+  ogc/wfs, 2026-12-02 (U.S. Census Bureau TIGER/Line data, public domain).
+- index.snapshot.json.gz: compact records of the 1,968 vector and file datasets, from
+  GET gstore.unm.edu/apps/rgis/search/datasets.json (taxonomy=vector|file),
+  2026-12-02.
+
+tests/fixtures/ holds small recorded GSToRE responses (scrubbed of upstream internals)
+used only by the tests.

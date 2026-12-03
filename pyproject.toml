@@ -96,7 +96,7 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 markers = [
-    "live: hits the real GSToRE API with GET only (opt-in; set RGIS_MCP_LIVE=1)",
+    "live: hits the real GSToRE API with GET/HEAD only, at most 12 requests (opt-in: RGIS_LIVE=1 and -m live)",
 ]
 addopts = "-ra -m 'not live'"
 filterwarnings = ["ignore::DeprecationWarning:hypothesis.*"]

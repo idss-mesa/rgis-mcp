@@ -348,6 +348,14 @@ SCENARIOS: list[Scenario] = [
             PROPERTYNAME="NAME20,GEOID20",
         ),
     ),  # attributes only: no geometry property requested
+    # M5: a quarter-quad imagery record for the STAC crosswalk golden tests (DESIGN.md 6).
+    # Imagery inside one 7.5' quad (Albuquerque West, padded): quarter-quad tiles among them.
+    (
+        "GET",
+        ep.SEARCH_DATASETS,
+        {},
+        {"box": "-106.76,34.99,-106.615,35.135", "taxonomy": "geoimage", "limit": "10"},
+    ),
 ]
 
 EXTENSIONS = {
