@@ -1,0 +1,103 @@
+name: Documentation
+
+# Validates and builds the docs site on every PR and push. It deploys to GitHub Pages
+# only when every owner gate is open (see the deploy job). Nothing is published while
+# the repository is private.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  # Only superseded PR runs are cancelled; a run on main (and its deploy) always finishes.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  ZENSICAL_VERSION: "0.0.72"
+
+jobs:
+  build:
+    name: validate and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+      # The generators import the package (offline: no GSToRE request).
+      - run: uv sync --all-extras
+      - name: Generated pages are current
+        run: |
+          uv run python scripts/gen_tools_reference.py --check
+          uv run python scripts/gen_config_reference.py --check
+          uv run python scripts/gen_resource_docs.py --check
+          uv run python scripts/gen_llms_txt.py --check
+      # OKF v0.2 conformance, nav and llms coverage, links, leaks and the gates below.
+      - run: uv run pytest -q tests/test_docs_site.py --no-cov
+      - name: Strict build
+        run: uvx --from "zensical==${ZENSICAL_VERSION}" zensical build --clean --strict
+      - name: Agent surface (Markdown mirror, okf meta, robots.txt)
+        run: |
+          uv run python scripts/gen_agent_surface.py site
+          uv run python scripts/gen_agent_surface.py --check site
+      - name: Deploy gate (report only)
+        env:
+          VISIBILITY: ${{ github.event.repository.visibility }}
+          DEPLOY_SWITCH: ${{ vars.RGIS_DOCS_DEPLOY }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          {
+            echo "### Docs deploy gate"
+            echo "- repository visibility: '${VISIBILITY}' (deploys only when 'public')"
+            echo "- vars.RGIS_DOCS_DEPLOY: '${DEPLOY_SWITCH}' (deploys only when 'true')"
+            echo "- event: '${EVENT}', ref: '${REF}' (deploys only on a push or dispatch to main)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the site for Pages
+        if: >-
+          github.event_name != 'pull_request'
+          && github.ref == 'refs/heads/main'
+          && github.event.repository.visibility == 'public'
+          && vars.RGIS_DOCS_DEPLOY == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    # OWNER GATE (fails closed). Deploys only when all of these hold:
+    #   - a push or manual dispatch on main (never a pull request);
+    #   - the repository is public (a string compare: a missing field never passes);
+    #   - the owner has set the repository variable RGIS_DOCS_DEPLOY=true.
+    # Go-live: send Q9 to EDAC and wait for acknowledgement (or about 30 days), make the
+    # repository public, set Settings > Pages > Source to "GitHub Actions", set
+    # RGIS_DOCS_DEPLOY=true, then re-run this workflow. Unset the variable to stop deploys.
+    if: >-
+      github.event_name != 'pull_request'
+      && github.ref == 'refs/heads/main'
+      && github.event.repository.visibility == 'public'
+      && vars.RGIS_DOCS_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # Never turns Pages on; the owner does that in Settings. Fails if Pages is off.
+      - uses: actions/configure-pages@v6
+        with:
+          enablement: false
+      - uses: actions/deploy-pages@v5
+        id: deployment

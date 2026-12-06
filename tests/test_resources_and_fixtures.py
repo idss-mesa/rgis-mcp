@@ -31,6 +31,7 @@ def test_resource_list() -> None:
         "rgis://reference/categories",
         "rgis://reference/counties",
         "rgis://reference/endpoint-status",
+        "rgis://reference/plss",
         "rgis://reference/search-parameters",
         "rgis://reference/stac-profile",
         "rgis://reference/themes",
@@ -68,6 +69,10 @@ async def test_endpoint_status(server: RgisServer) -> None:
         "staleServed",
         "diskHits",
         "disk",
+        "diskFiles",
+        "diskBytes",
+        "diskMaxBytes",
+        "diskPruned",
         "families",
         "oldestAgeS",
     }
@@ -139,7 +144,7 @@ def test_committed_fixtures_pass_the_check() -> None:
 
 def test_every_scenario_is_recorded() -> None:
     recorded = set(load_manifest())
-    missing = [k for k in rf.scenario_keys() if k not in recorded]
+    missing = [k for k in rf.scenario_keys() if k not in recorded and k not in rf.PENDING_KEYS]
     assert missing == []
     assert any(k.startswith("HEAD ") for k in recorded)
 

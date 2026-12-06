@@ -109,15 +109,16 @@ class DatasetIndex:
         for row in rows:
             try:
                 records.append(DatasetRecord.from_compact(row))
-            except (KeyError, TypeError, ValueError):
-                continue
+            except (AttributeError, IndexError, KeyError, TypeError, ValueError):
+                continue  # a corrupt row (not an object, short category) is dropped
         raw = doc.get("totals")
         totals = (
             {str(k): v for k, v in raw.items() if isinstance(v, int)}
             if isinstance(raw, dict)
             else {}
         )
-        return cls(records, source, doc.get("retrieved"), totals)
+        retrieved = doc.get("retrieved")
+        return cls(records, source, retrieved if isinstance(retrieved, str) else None, totals)
 
 
 def load_snapshot(path: Path = SNAPSHOT_PATH) -> DatasetIndex:
@@ -226,13 +227,22 @@ class IndexService:
         return self._index
 
     def _from_disk(self) -> DatasetIndex | None:
+        """The disk copy of the index, or ``None`` to fall back to the bundled snapshot.
+
+        Never raises: a failing read (permissions, I/O) or a corrupt document is logged
+        and treated as no copy, so a tool call never fails because of the cache file.
+        """
         disk = self.client.cache.disk
         if disk is None:
             return None
-        found = disk.read("index", DISK_KEY)
-        if found is None:
+        try:
+            found = disk.read("index", DISK_KEY)
+            if found is None:
+                return None
+            index = DatasetIndex.from_document(found[0], "disk")
+        except Exception as exc:
+            log.warning("index.disk_unreadable", error=type(exc).__name__)
             return None
-        index = DatasetIndex.from_document(found[0], "disk")
         return index if index is not None and len(index) else None
 
     def age_s(self) -> float | None:
@@ -242,11 +252,12 @@ class IndexService:
             return None
         try:
             when = dt.datetime.fromisoformat(retrieved)
-        except ValueError:
+            if when.tzinfo is None:
+                when = when.replace(tzinfo=dt.UTC)
+            stamp = when.timestamp()
+        except (ValueError, TypeError, OverflowError, OSError):
             return None
-        if when.tzinfo is None:
-            when = when.replace(tzinfo=dt.UTC)
-        return max(0.0, self._wall() - when.timestamp())
+        return max(0.0, self._wall() - stamp)
 
     def is_stale(self) -> bool:
         age = self.age_s()

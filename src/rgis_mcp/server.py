@@ -29,6 +29,7 @@ import structlog
 from mcp import types as t
 
 from rgis_mcp import __version__
+from rgis_mcp.catalog.index import DISK_KEY as INDEX_DISK_KEY
 from rgis_mcp.catalog.index import IndexService
 from rgis_mcp.config import Config
 from rgis_mcp.context import (
@@ -525,7 +526,10 @@ class RgisServer:
         )
 
     def start_background(self) -> None:
-        """Start the index refresh (DESIGN.md D13) when configured; needs a running loop."""
+        """Start the disk-cache sweep (when a disk layer exists) and the index refresh
+        (DESIGN.md D13, when configured); needs a running loop."""
+        if self.gstore.cache.disk is not None:
+            self.gstore.cache.start_maintenance(index_keys=(INDEX_DISK_KEY,))
         if self.config.catalog.index_refresh:
             self.index.start()
 
@@ -542,6 +546,7 @@ class RgisServer:
 
     async def aclose(self) -> None:
         """Stop background work and close the upstream HTTP client."""
+        await self.gstore.cache.stop_maintenance()
         await self.index.stop()
         await self.gstore.aclose()
 

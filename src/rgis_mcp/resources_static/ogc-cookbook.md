@@ -53,6 +53,9 @@ order flips to south,west,north,east, so 1.1.1 is simpler.
 - **`FILTER` and `FEATUREID` are broken.** Filter by attribute on the client.
 - Every attribute is typed as a string, and features have no stable id.
 - Counting large layers (`resultType=hits`) can take 15 s or more.
+- **Paging with `STARTINDEX` (1.1.0) is unreliable here**: it neither offsets 0-based nor
+  1-based consistently, and 1.0.0 orders features differently. Split the box into smaller
+  boxes instead (`rgis_preview_features` lists them as `nextBoxes`), or use the downloads.
 
 ```
 .../wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME={typename}

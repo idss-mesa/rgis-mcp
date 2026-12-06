@@ -1,0 +1,248 @@
+<?xml version='1.0' encoding="ISO-8859-1" ?>
+<wfs:FeatureCollection
+   xmlns:ms="http://mapserver.gis.umn.edu/mapserver"
+   xmlns:gml="http://www.opengis.net/gml"
+   xmlns:wfs="http://www.opengis.net/wfs"
+   xmlns:ogc="http://www.opengis.net/ogc"
+   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+   xsi:schemaLocation="http://mapserver.gis.umn.edu/mapserver https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services/ogc/wfs?SERVICE=WFS&amp;VERSION=1.1.0&amp;REQUEST=DescribeFeatureType&amp;TYPENAME=NM911_Address_202611&amp;OUTPUTFORMAT=text/xml;%20subtype=gml/3.1.1  http://www.opengis.net/wfs http://schemas.opengis.net/wfs/1.1.0/wfs.xsd">
+      <gml:boundedBy>
+      	<gml:Envelope srsName="EPSG:4326">
+      		<gml:lowerCorner>35.050006 -106.700000</gml:lowerCorner>
+      		<gml:upperCorner>35.119995 -106.600001</gml:upperCorner>
+      	</gml:Envelope>
+      </gml:boundedBy>
+<!-- WARNING: FeatureId item 'FID' not found in typename 'NM911_Address_202611'. -->
+    <gml:featureMember>
+      <ms:NM911_Address_202611>
+        <gml:boundedBy>
+        	<gml:Envelope srsName="EPSG:4326">
+        		<gml:lowerCorner>35.050006 -106.644903</gml:lowerCorner>
+        		<gml:upperCorner>35.050006 -106.644903</gml:upperCorner>
+        	</gml:Envelope>
+        </gml:boundedBy>
+        <ms:msGeometry>
+          <gml:Point srsName="EPSG:4326">
+            <gml:pos>35.050006 -106.644903</gml:pos>
+          </gml:Point>
+        </ms:msGeometry>
+        <ms:STRUCT_ID>0</ms:STRUCT_ID>
+        <ms:ADD_NUMBER>506</ms:ADD_NUMBER>
+        <ms:ADD_SUFFIX></ms:ADD_SUFFIX>
+        <ms:STR_DIR></ms:STR_DIR>
+        <ms:STR_PRETYP></ms:STR_PRETYP>
+        <ms:STR_NAME>WESMECO</ms:STR_NAME>
+        <ms:STR_SUFFIX>DR</ms:STR_SUFFIX>
+        <ms:POST_DIR>SE</ms:POST_DIR>
+        <ms:STR_NAME_1>WESMECO DR SE</ms:STR_NAME_1>
+        <ms:ROAD_LABEL>WESMECO DR SE</ms:ROAD_LABEL>
+        <ms:MSAG_COM>ALBUQUERQUE</ms:MSAG_COM>
+        <ms:COMNAME>ALBUQUERQUE</ms:COMNAME>
+        <ms:STR_ALIAS></ms:STR_ALIAS>
+        <ms:ESN>36</ms:ESN>
+        <ms:ZIPCODE>87102</ms:ZIPCODE>
+        <ms:DPID>BE_CO</ms:DPID>
+        <ms:DATE_UPD>20261113</ms:DATE_UPD>
+        <ms:EXCEPTION>N</ms:EXCEPTION>
+      </ms:NM911_Address_202611>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:NM911_Address_202611>
+        <gml:boundedBy>
+        	<gml:Envelope srsName="EPSG:4326">
+        		<gml:lowerCorner>35.050074 -106.667902</gml:lowerCorner>
+        		<gml:upperCorner>35.050074 -106.667902</gml:upperCorner>
+        	</gml:Envelope>
+        </gml:boundedBy>
+        <ms:msGeometry>
+          <gml:Point srsName="EPSG:4326">
+            <gml:pos>35.050074 -106.667902</gml:pos>
+          </gml:Point>
+        </ms:msGeometry>
+        <ms:STRUCT_ID>0</ms:STRUCT_ID>
+        <ms:ADD_NUMBER>834</ms:ADD_NUMBER>
+        <ms:ADD_SUFFIX></ms:ADD_SUFFIX>
+        <ms:STR_DIR></ms:STR_DIR>
+        <ms:STR_PRETYP></ms:STR_PRETYP>
+        <ms:STR_NAME>ARENAL</ms:STR_NAME>
+        <ms:STR_SUFFIX>RD</ms:STR_SUFFIX>
+        <ms:POST_DIR>SW</ms:POST_DIR>
+        <ms:STR_NAME_1>ARENAL RD SW</ms:STR_NAME_1>
+        <ms:ROAD_LABEL>ARENAL RD SW</ms:ROAD_LABEL>
+        <ms:MSAG_COM></ms:MSAG_COM>
+        <ms:COMNAME>ALBUQUERQUE</ms:COMNAME>
+        <ms:STR_ALIAS></ms:STR_ALIAS>
+        <ms:ESN>36</ms:ESN>
+        <ms:ZIPCODE>87105</ms:ZIPCODE>
+        <ms:DPID>BE_CO</ms:DPID>
+        <ms:DATE_UPD>20261113</ms:DATE_UPD>
+        <ms:EXCEPTION>N</ms:EXCEPTION>
+      </ms:NM911_Address_202611>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:NM911_Address_202611>
+        <gml:boundedBy>
+        	<gml:Envelope srsName="EPSG:4326">
+        		<gml:lowerCorner>35.050203 -106.668155</gml:lowerCorner>
+        		<gml:upperCorner>35.050203 -106.668155</gml:upperCorner>
+        	</gml:Envelope>
+        </gml:boundedBy>
+        <ms:msGeometry>
+          <gml:Point srsName="EPSG:4326">
+            <gml:pos>35.050203 -106.668155</gml:pos>
+          </gml:Point>
+        </ms:msGeometry>
+        <ms:STRUCT_ID>0</ms:STRUCT_ID>
+        <ms:ADD_NUMBER>850</ms:ADD_NUMBER>
+        <ms:ADD_SUFFIX></ms:ADD_SUFFIX>
+        <ms:STR_DIR></ms:STR_DIR>
+        <ms:STR_PRETYP></ms:STR_PRETYP>
+        <ms:STR_NAME>ARENAL</ms:STR_NAME>
+        <ms:STR_SUFFIX>RD</ms:STR_SUFFIX>
+        <ms:POST_DIR>SW</ms:POST_DIR>
+        <ms:STR_NAME_1>ARENAL RD SW</ms:STR_NAME_1>
+        <ms:ROAD_LABEL>ARENAL RD SW</ms:ROAD_LABEL>
+        <ms:MSAG_COM></ms:MSAG_COM>
+        <ms:COMNAME>ALBUQUERQUE</ms:COMNAME>
+        <ms:STR_ALIAS></ms:STR_ALIAS>
+        <ms:ESN>36</ms:ESN>
+        <ms:ZIPCODE>87105</ms:ZIPCODE>
+        <ms:DPID>BE_CO</ms:DPID>
+        <ms:DATE_UPD>20261113</ms:DATE_UPD>
+        <ms:EXCEPTION>N</ms:EXCEPTION>
+      </ms:NM911_Address_202611>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:NM911_Address_202611>
+        <gml:boundedBy>
+        	<gml:Envelope srsName="EPSG:4326">
+        		<gml:lowerCorner>35.050008 -106.674392</gml:lowerCorner>
+        		<gml:upperCorner>35.050008 -106.674392</gml:upperCorner>
+        	</gml:Envelope>
+        </gml:boundedBy>
+        <ms:msGeometry>
+          <gml:Point srsName="EPSG:4326">
+            <gml:pos>35.050008 -106.674392</gml:pos>
+          </gml:Point>
+        </ms:msGeometry>
+        <ms:STRUCT_ID>0</ms:STRUCT_ID>
+        <ms:ADD_NUMBER>1497</ms:ADD_NUMBER>
+        <ms:ADD_SUFFIX></ms:ADD_SUFFIX>
+        <ms:STR_DIR></ms:STR_DIR>
+        <ms:STR_PRETYP></ms:STR_PRETYP>
+        <ms:STR_NAME>GALLEGOS</ms:STR_NAME>
+        <ms:STR_SUFFIX>RD</ms:STR_SUFFIX>
+        <ms:POST_DIR>SW</ms:POST_DIR>
+        <ms:STR_NAME_1>GALLEGOS RD SW</ms:STR_NAME_1>
+        <ms:ROAD_LABEL>GALLEGOS RD SW</ms:ROAD_LABEL>
+        <ms:MSAG_COM></ms:MSAG_COM>
+        <ms:COMNAME>ALBUQUERQUE</ms:COMNAME>
+        <ms:STR_ALIAS></ms:STR_ALIAS>
+        <ms:ESN>36</ms:ESN>
+        <ms:ZIPCODE>87105</ms:ZIPCODE>
+        <ms:DPID>BE_CO</ms:DPID>
+        <ms:DATE_UPD>20261113</ms:DATE_UPD>
+        <ms:EXCEPTION>N</ms:EXCEPTION>
+      </ms:NM911_Address_202611>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:NM911_Address_202611>
+        <gml:boundedBy>
+        	<gml:Envelope srsName="EPSG:4326">
+        		<gml:lowerCorner>35.050052 -106.667114</gml:lowerCorner>
+        		<gml:upperCorner>35.050052 -106.667114</gml:upperCorner>
+        	</gml:Envelope>
+        </gml:boundedBy>
+        <ms:msGeometry>
+          <gml:Point srsName="EPSG:4326">
+            <gml:pos>35.050052 -106.667114</gml:pos>
+          </gml:Point>
+        </ms:msGeometry>
+        <ms:STRUCT_ID>0</ms:STRUCT_ID>
+        <ms:ADD_NUMBER>815</ms:ADD_NUMBER>
+        <ms:ADD_SUFFIX></ms:ADD_SUFFIX>
+        <ms:STR_DIR></ms:STR_DIR>
+        <ms:STR_PRETYP></ms:STR_PRETYP>
+        <ms:STR_NAME>ARENAL</ms:STR_NAME>
+        <ms:STR_SUFFIX>RD</ms:STR_SUFFIX>
+        <ms:POST_DIR>SW</ms:POST_DIR>
+        <ms:STR_NAME_1>ARENAL RD SW</ms:STR_NAME_1>
+        <ms:ROAD_LABEL>ARENAL RD SW</ms:ROAD_LABEL>
+        <ms:MSAG_COM></ms:MSAG_COM>
+        <ms:COMNAME>ALBUQUERQUE</ms:COMNAME>
+        <ms:STR_ALIAS></ms:STR_ALIAS>
+        <ms:ESN>36</ms:ESN>
+        <ms:ZIPCODE>87105</ms:ZIPCODE>
+        <ms:DPID>BE_CO</ms:DPID>
+        <ms:DATE_UPD>20261113</ms:DATE_UPD>
+        <ms:EXCEPTION>N</ms:EXCEPTION>
+      </ms:NM911_Address_202611>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:NM911_Address_202611>
+        <gml:boundedBy>
+        	<gml:Envelope srsName="EPSG:4326">
+        		<gml:lowerCorner>35.050068 -106.666162</gml:lowerCorner>
+        		<gml:upperCorner>35.050068 -106.666162</gml:upperCorner>
+        	</gml:Envelope>
+        </gml:boundedBy>
+        <ms:msGeometry>
+          <gml:Point srsName="EPSG:4326">
+            <gml:pos>35.050068 -106.666162</gml:pos>
+          </gml:Point>
+        </ms:msGeometry>
+        <ms:STRUCT_ID>0</ms:STRUCT_ID>
+        <ms:ADD_NUMBER>1316</ms:ADD_NUMBER>
+        <ms:ADD_SUFFIX></ms:ADD_SUFFIX>
+        <ms:STR_DIR></ms:STR_DIR>
+        <ms:STR_PRETYP></ms:STR_PRETYP>
+        <ms:STR_NAME>LA VEGA</ms:STR_NAME>
+        <ms:STR_SUFFIX>DR</ms:STR_SUFFIX>
+        <ms:POST_DIR>SW</ms:POST_DIR>
+        <ms:STR_NAME_1>LA VEGA DR SW</ms:STR_NAME_1>
+        <ms:ROAD_LABEL>LA VEGA DR SW</ms:ROAD_LABEL>
+        <ms:MSAG_COM></ms:MSAG_COM>
+        <ms:COMNAME>ALBUQUERQUE</ms:COMNAME>
+        <ms:STR_ALIAS></ms:STR_ALIAS>
+        <ms:ESN>36</ms:ESN>
+        <ms:ZIPCODE>87105</ms:ZIPCODE>
+        <ms:DPID>BE_CO</ms:DPID>
+        <ms:DATE_UPD>20261113</ms:DATE_UPD>
+        <ms:EXCEPTION>N</ms:EXCEPTION>
+      </ms:NM911_Address_202611>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:NM911_Address_202611>
+        <gml:boundedBy>
+        	<gml:Envelope srsName="EPSG:4326">
+        		<gml:lowerCorner>35.050170 -106.665814</gml:lowerCorner>
+        		<gml:upperCorner>35.050170 -106.665814</gml:upperCorner>
+        	</gml:Envelope>
+        </gml:boundedBy>
+        <ms:msGeometry>
+          <gml:Point srsName="EPSG:4326">
+            <gml:pos>35.050170 -106.665814</gml:pos>
+          </gml:Point>
+        </ms:msGeometry>
+        <ms:STRUCT_ID>0</ms:STRUCT_ID>
+        <ms:ADD_NUMBER>1310</ms:ADD_NUMBER>
+        <ms:ADD_SUFFIX></ms:ADD_SUFFIX>
+        <ms:STR_DIR></ms:STR_DIR>
+        <ms:STR_PRETYP></ms:STR_PRETYP>
+        <ms:STR_NAME>LA VEGA</ms:STR_NAME>
+        <ms:STR_SUFFIX>DR</ms:STR_SUFFIX>
+        <ms:POST_DIR>SW</ms:POST_DIR>
+        <ms:STR_NAME_1>LA VEGA DR SW</ms:STR_NAME_1>
+        <ms:ROAD_LABEL>LA VEGA DR SW</ms:ROAD_LABEL>
+        <ms:MSAG_COM></ms:MSAG_COM>
+        <ms:COMNAME>ALBUQUERQUE</ms:COMNAME>
+        <ms:STR_ALIAS></ms:STR_ALIAS>
+        <ms:ESN>36</ms:ESN>
+        <ms:ZIPCODE>87105</ms:ZIPCODE>
+        <ms:DPID>BE_CO</ms:DPID>
+        <ms:DATE_UPD>20261113</ms:DATE_UPD>
+        <ms:EXCEPTION>N</ms:EXCEPTION>
+      </ms:NM911_Address_202611>
+    </gml:featureMember>
+</wfs:FeatureCollection>
+

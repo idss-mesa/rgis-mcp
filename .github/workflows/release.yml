@@ -1,0 +1,128 @@
+name: Release
+
+# Publishing needs ALL of:
+#   1. a public repository: github.event.repository.visibility == 'public' (a string compare
+#      that fails closed when the field is missing);
+#   2. the repository variable PUBLISH_ENABLED set to 'true' (unset by default);
+#   3. a pushed v* tag whose commit is on main, or a manual run whose `confirm` input is
+#      exactly "publish <tag>";
+#   4. the approval rules of the `pypi` environment.
+# A tag pushed while the repository is private (v0.1.0 included) runs `verify` only: tests,
+# build, dist checks. Its artifacts stay inside the workflow run. RELEASING.md lists the
+# owner's one-time steps. The MCP registry entry is published by hand with mcp-publisher,
+# and no container image is pushed anywhere.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag, e.g. v0.2.0"
+        required: true
+        type: string
+      confirm:
+        description: 'Type "publish <tag>" to publish; anything else only verifies'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+  UV_VERSION: "0.12.9" # keep equal to the Dockerfile uv pin (tests/test_release.py)
+
+jobs:
+  verify:
+    name: verify (tests, build, dist checks)
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.gate.outputs.publish }}
+    steps:
+      - name: Tag looks like vX.Y.Z
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::tag must be vX.Y.Z"; exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.12"
+      - run: uv sync --all-extras --frozen
+      - name: Tag is on main
+        run: git merge-base --is-ancestor "$(git rev-parse "refs/tags/$TAG^{commit}")" origin/main
+      - run: uv run python scripts/check_release.py --tag "$TAG"
+      - run: uv run pytest -q
+      - run: uv build
+      - run: uv run python scripts/check_dist.py dist
+      - run: uvx twine==7.0.0 check --strict dist/*
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+      - id: gate
+        name: Publish gate (report)
+        env:
+          VISIBILITY: ${{ github.event.repository.visibility }}
+          ENABLED: ${{ vars.PUBLISH_ENABLED }}
+          CONFIRM: ${{ inputs.confirm }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          publish=false
+          if [ "$VISIBILITY" = public ] && [ "$ENABLED" = true ]; then
+            if [ "$EVENT" = push ] || [ "$CONFIRM" = "publish $TAG" ]; then publish=true; fi
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish (visibility=${VISIBILITY:-unknown}, PUBLISH_ENABLED=${ENABLED:-unset}, event=$EVENT)" >> "$GITHUB_STEP_SUMMARY"
+
+  publish-pypi:
+    name: publish to PyPI (trusted publishing)
+    needs: verify
+    if: needs.verify.outputs.publish == 'true' && github.event.repository.visibility == 'public' && vars.PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - name: README is fit to be the PyPI description (frozen once uploaded)
+        run: |
+          if grep -nP 'prerelease-banner|\]\((?!https?://|#|mailto:)' README.md; then
+            echo "::error::README.md has the pre-release banner or repository-relative links"
+            exit 1
+          fi
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2
+
+  github-release:
+    name: GitHub release
+    needs: [verify, publish-pypi]
+    if: needs.verify.outputs.publish == 'true' && github.event.repository.visibility == 'public' && vars.PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: dist
+          path: dist/
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$TAG" dist/* --generate-notes --verify-tag --repo "$GITHUB_REPOSITORY"

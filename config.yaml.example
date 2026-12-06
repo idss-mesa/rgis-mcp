@@ -13,9 +13,16 @@ upstream:
   breaker_cooldown_s: 120
 
 cache:
-  enabled: true
+  enabled: true                                 # false: no response caching; the D13 index copy
+                                                # still lives in the disk directory (no re-crawl)
   stale_if_error_s: 604800                      # serve an expired copy for up to 7 days on failure
-  # disk_dir: ~/.cache/rgis-mcp                 # default on stdio; none over http
+  # disk_dir: ~/.cache/rgis-mcp                 # default on stdio ($XDG_CACHE_HOME/rgis-mcp if set
+                                                # and ~/.cache/rgis-mcp does not exist); none over
+                                                # http unless set here (the opt-in for http)
+  # disk_max_mb: 256                            # soft cap; least recently used entries go first
+  # disk_max_entry_kb: 4096                     # larger values stay in memory only
+  # disk_prune_interval_s: 21600                # sweep every 6 h (and shortly after start); 0: once
+  # `rgis-mcp --clear-cache` deletes the cache's own files (keeps the index copy) and exits.
 
 limits:
   default_limit: 10
@@ -23,6 +30,8 @@ limits:
   max_features: 50
   max_map_pixels: 1024
   max_image_bytes: 3000000         # largest map PNG returned (base64 must fit the hard result cap)
+  features_stream_fallback: true   # preview_features: read dataset.geojson (unfiltered) when a vector WFS fails
+  features_stream_max_bytes: 4000000  # byte cap on that fallback page (at most 51 features)
 
 raster:                                         # v0.3, stdio only
   enabled: false

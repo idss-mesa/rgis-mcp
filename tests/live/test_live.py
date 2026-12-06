@@ -5,9 +5,18 @@ The tests share one server and run in file order, so responses cached by an earl
 (the county's services.json) are reused by later ones. Each test is held to its entry in
 :data:`PLAN`; the session to 12 requests (``conftest.py``).
 
-A failure message starting ``DRIFT`` means the upstream answered with a different shape
-than the research recorded (fact ids refer to RESEARCH.md); ``UPSTREAM`` means a tool
-call failed outright (outage, timeout or a change the tool could not absorb).
+Messages:
+
+* ``UPSTREAM OUTAGE`` (a skip, then one session failure at the end): a request's last
+  attempt answered 429 or 502-504, or failed on the network; or any 5xx once the search
+  health probe in ``test_ping_reaches_search`` has failed. GSToRE is down or overloaded;
+  every later test skips without sending anything (``conftest.py``).
+* ``DRIFT (<fact>)``: GSToRE answered, but with a different shape or behaviour than the
+  research recorded (fact ids refer to RESEARCH.md). That includes a lone 500 or 520 from
+  a per-dataset route while search answers (an unknown uuid, a rejected parameter: E15,
+  E25), which the tools absorb with fallbacks. Never used for an outage.
+* ``UPSTREAM``: a tool call failed outright without an outage status (for example a
+  change the tool could not absorb).
 """
 
 from __future__ import annotations
@@ -23,7 +32,7 @@ import pytest
 from rgis_mcp.registry import get_tool
 from rgis_mcp.sanitize import LEAK_MARKERS
 from rgis_mcp.server import CallOutcome, RgisServer
-from tests.live.conftest import MAX_REQUESTS, GuardTransport, Sent
+from tests.live.conftest import MAX_REQUESTS, GuardTransport, Sent, active_guard, outage_gate
 
 pytestmark = [pytest.mark.live, pytest.mark.asyncio(loop_scope="session")]
 
@@ -52,7 +61,12 @@ INTERNAL_PREFIX = ".".join(["129", "24", ""])
 
 
 def drift(ok: bool, fact: str, message: str) -> None:
-    """Fail with a message naming the RESEARCH.md fact that no longer holds."""
+    """Fail with a message naming the RESEARCH.md fact that no longer holds.
+
+    Only reached after :func:`call` passed :func:`~tests.live.conftest.outage_gate`, so
+    the response behind it was not an outage (429, 502-504, a network error, or a 5xx
+    after the search health probe failed).
+    """
     if not ok:
         pytest.fail(f"DRIFT ({fact}): {message}", pytrace=False)
 
@@ -69,8 +83,11 @@ def assert_clean(payload: Any, tool: str) -> None:
 
 
 async def call(server: RgisServer, name: str, args: dict[str, Any]) -> CallOutcome:
-    """Call a tool; fail clearly on an error; check its outputSchema and leaks."""
+    """Call a tool; skip on an upstream outage; fail clearly on an error; check its
+    outputSchema and leaks."""
     outcome = await server.call(name, args)
+    guard = active_guard()
+    outage_gate(guard, guard.current_test if guard else "")  # an outage is never DRIFT
     assert outcome.input_required is None, f"{name} unexpectedly asked for input"
     if outcome.is_error:
         error = outcome.payload.get("error", {})

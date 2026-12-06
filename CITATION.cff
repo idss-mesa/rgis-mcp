@@ -9,6 +9,8 @@ authors:
     email: tswetnam@unm.edu
   - name: "IDSS / MESA contributors, University of New Mexico"
 repository-code: "https://github.com/idss-mesa/rgis-mcp"
+url: "https://idss-mesa.github.io/rgis-mcp/"
+abstract: "rgis-mcp is an independent Model Context Protocol server by IDSS-MESA at the University of New Mexico that lets AI agents find, describe, cite, map and preview the public geospatial datasets of New Mexico RGIS through EDAC's keyless, read-only GSToRE v3 API; it is not operated or endorsed by EDAC."
 license: MIT
 version: 0.1.0
 date-released: "2026-12-05"
@@ -19,3 +21,6 @@ keywords:
   - gis
   - edac
   - gstore
+  - stac
+  - ogc
+  - model-context-protocol

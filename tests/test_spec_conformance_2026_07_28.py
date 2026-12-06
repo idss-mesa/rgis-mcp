@@ -33,6 +33,12 @@ from tests.helpers.asgi import AppHarness, mcp_headers, rpc
 SERVER_INFO = "io.modelcontextprotocol/serverInfo"
 #: Tools that write local files (stdio only, readOnlyHint false): rgis_get_raster_subset (v0.3).
 WRITE_TOOLS = {"rgis_get_raster_subset"}
+PROMPT_NAMES = [
+    "rgis_find_data_for_place",
+    "rgis_sample_vector_data",
+    "rgis_imagery_for_area",
+    "rgis_cite_datasets",
+]
 
 
 # ---------------------------------------------------------------------------
@@ -148,12 +154,12 @@ async def test_server_discover(http_server: RgisServer) -> None:
     assert {"tools", "resources", "prompts"} <= set(result["capabilities"])
     text = result["instructions"]
     assert "rgis_search_datasets" in text and len(text) < 1200
-    # every tool the instructions name is registered, and the named prompt exists
+    # every tool the instructions name is registered, and the named prompts exist
     registered = {s.name for s in get_registered_tools(transport="http", raster_enabled=False)}
-    tools_part, prompt_part = text.split("Prompt:", 1)
+    tools_part, prompt_part = text.split("Prompts:", 1)
     named = set(re.findall(r"rgis_\w+", tools_part))
     assert len(named) == 6 and named <= registered
-    assert re.findall(r"rgis_\w+", prompt_part) == ["rgis_find_data_for_place"]
+    assert re.findall(r"rgis_\w+", prompt_part) == PROMPT_NAMES
     assert "GSToRE" in result["instructions"]
     assert result["cacheScope"] == "public" and result["ttlMs"] > 0
 
@@ -265,6 +271,7 @@ async def test_resources_and_prompts_over_http(http_server: RgisServer) -> None:
         "rgis://reference/categories",
         "rgis://reference/counties",
         "rgis://reference/endpoint-status",
+        "rgis://reference/plss",
         "rgis://reference/search-parameters",
         "rgis://reference/stac-profile",
         "rgis://reference/themes",
@@ -273,7 +280,7 @@ async def test_resources_and_prompts_over_http(http_server: RgisServer) -> None:
     assert guide["result"]["contents"][0]["mimeType"] == "text/markdown"
     assert status["result"]["contents"][0]["mimeType"] == "application/json"
     assert status["result"]["ttlMs"] == 60_000
-    assert [p["name"] for p in prompts["result"]["prompts"]] == ["rgis_find_data_for_place"]
+    assert [p["name"] for p in prompts["result"]["prompts"]] == PROMPT_NAMES
     assert [a["name"] for a in prompts["result"]["prompts"][0]["arguments"]] == ["place", "topic"]
     assert templates["result"]["resourceTemplates"][0]["uriTemplate"] == ("rgis://dataset/{uuid}")
     text = prompt["result"]["messages"][0]["content"]["text"]

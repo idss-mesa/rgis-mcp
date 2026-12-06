@@ -1,0 +1,26 @@
+# Single-host deployment of the read-only HTTP server (MCP at http://127.0.0.1:8080/mcp,
+# liveness /healthz, readiness /readyz). For anything beyond localhost, put a TLS proxy in
+# front and set PUBLIC_BASE_URL: its host joins the DNS-rebinding allow-list. One replica per
+# cache volume. Every instance has its own 1 request/s budget to GSToRE, so do not scale out
+# (DESIGN.md D9). No account, key or secret is needed.
+services:
+  rgis-mcp:
+    build: .
+    image: rgis-mcp:local
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      RGIS_MCP_SERVER__PUBLIC_BASE_URL: "${PUBLIC_BASE_URL:-}"
+      RGIS_MCP_SERVER__ALLOWED_HOSTS: "${ALLOWED_HOSTS:-localhost:8080,127.0.0.1:8080}"
+      # The Host guard stays on even if ALLOWED_HOSTS ends up empty (fails closed).
+      RGIS_MCP_SERVER__DNS_REBINDING_PROTECTION: "true"
+      # Soft cap on the disk cache (the D13 index copy is kept).
+      RGIS_MCP_CACHE__DISK_MAX_MB: "${CACHE_DISK_MAX_MB:-256}"
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - rgis-cache:/var/cache/rgis-mcp
+    restart: unless-stopped
+volumes:
+  rgis-cache: {}

@@ -38,8 +38,18 @@ _REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 log = structlog.get_logger("rgis_mcp.http")
 
 
+#: Binds for which the SDK turns DNS-rebinding protection on with loopback allow-lists.
+SDK_LOOPBACK_BINDS = ("127.0.0.1", "localhost", "::1")
+
+
 def transport_security(cfg: ServerConfig) -> TransportSecuritySettings | None:
-    """DNS-rebinding settings from config; ``None`` leaves the SDK default."""
+    """DNS-rebinding settings from config; ``None`` leaves the SDK default.
+
+    The SDK default only protects loopback binds. A non-loopback bind (``0.0.0.0`` in a
+    container) with no ``allowed_hosts``, ``allowed_origins`` or ``public_base_url`` and
+    ``dns_rebinding_protection`` not explicitly ``false`` fails closed: protection on with
+    empty allow-lists, so every request gets 421 until a host is named.
+    """
     hosts = list(cfg.allowed_hosts)
     origins = list(cfg.allowed_origins)
     if cfg.public_base_url:
@@ -56,7 +66,16 @@ def transport_security(cfg: ServerConfig) -> TransportSecuritySettings | None:
         return TransportSecuritySettings(
             enable_dns_rebinding_protection=True, allowed_hosts=hosts, allowed_origins=origins
         )
-    return None
+    if cfg.bind_address in SDK_LOOPBACK_BINDS:
+        return None
+    log.warning(
+        "http.host_guard_fail_closed",
+        bind_address=cfg.bind_address,
+        hint="set server.allowed_hosts or server.public_base_url; every Host gets 421",
+    )
+    return TransportSecuritySettings(
+        enable_dns_rebinding_protection=True, allowed_hosts=[], allowed_origins=[]
+    )
 
 
 class RequestContextMiddleware:

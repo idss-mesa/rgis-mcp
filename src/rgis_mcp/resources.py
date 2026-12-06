@@ -14,6 +14,8 @@ Derived JSON (no upstream request):
 * ``rgis://reference/themes``: every folder of the theme tree with its id (bundled snapshot).
 * ``rgis://reference/counties`` and ``rgis://reference/tribal-areas``: the extents
   ``rgis_resolve_place`` uses without a request.
+* ``rgis://reference/plss``: the bundled PLSS township snapshot (source, date, counts,
+  meridians) and the descriptions ``rgis_resolve_place`` accepts.
 * ``rgis://reference/categories``: the legacy theme > subtheme > groupname labels of the
   vector and file records, with counts, from the D13 index.
 * ``rgis://reference/stac-profile``: the GSToRE -> STAC 1.1 mapping the crosswalk
@@ -44,7 +46,14 @@ from mcp import types as t
 from rgis_mcp.crosswalk import profile as stac_profile
 from rgis_mcp.errors import ToolError
 from rgis_mcp.gstore.endpoints import FORBIDDEN_SUFFIXES
-from rgis_mcp.places.resolve import TRIBAL_ALIASES, counties, tribal_areas
+from rgis_mcp.places import plss
+from rgis_mcp.places.resolve import (
+    ALIQUOT_NOTE,
+    PLSS_UNAVAILABLE,
+    TRIBAL_ALIASES,
+    counties,
+    tribal_areas,
+)
 from rgis_mcp.snapshots import snapshot
 from rgis_mcp.themes import snapshot_tree
 from rgis_mcp.tools.places import TRIBAL_NOTE
@@ -147,6 +156,15 @@ DERIVED: tuple[_Derived, ...] = (
         "Tribal areas",
         "The 38 tribal areas of the 2020 Census AIANNH layer with bounding boxes and the name "
         "variants rgis_resolve_place accepts; includes a data-sovereignty note.",
+    ),
+    _Derived(
+        "rgis://reference/plss",
+        "application/json",
+        "PLSS townships",
+        "The PLSS (township, range, section) descriptions rgis_resolve_place accepts, and the "
+        "BLM CadNSDI 2021 township snapshot behind them when it is bundled ('available' says "
+        "whether it is): source, date, counts and meridians; how sections and aliquot parts "
+        "are found.",
     ),
     _Derived(
         "rgis://reference/categories",
@@ -322,7 +340,13 @@ def list_resource_templates() -> list[t.ResourceTemplate]:
 
 
 def endpoint_status(ctx: ToolContext) -> dict[str, Any]:
-    """The ``rgis://reference/endpoint-status`` document."""
+    """The ``rgis://reference/endpoint-status`` document.
+
+    Its cache block carries the same disk fields as ``rgis_ping`` (hits, files, bytes,
+    cap, last sweep), never the cache directory's path.
+    """
+    from rgis_mcp.tools.core import _iso
+
     gstore = ctx.gstore
     cache = gstore.cache_stats()
     up = ctx.config.upstream
@@ -351,6 +375,10 @@ def endpoint_status(ctx: ToolContext) -> dict[str, Any]:
             "staleServed": cache.stale_served,
             "diskHits": cache.disk_hits,
             "disk": cache.disk_dir is not None,
+            "diskFiles": cache.disk_files,
+            "diskBytes": cache.disk_bytes,
+            "diskMaxBytes": cache.disk_max_bytes,
+            "diskPruned": _iso(cache.disk_pruned_at),
             "families": cache.families,
             "oldestAgeS": cache.oldest_age_s,
         },
@@ -408,6 +436,67 @@ def tribal_reference() -> dict[str, Any]:
             }
             for a in tribal_areas()
         ],
+    }
+
+
+def plss_reference() -> dict[str, Any]:
+    """The ``rgis://reference/plss`` document (no rows: they would exceed the result cap)."""
+    rules = {
+        "examples": [
+            "T10N R4E",
+            "T10N R4E S15",
+            "T 10 N, R 4 E, Sec. 15",
+            "Township 10 North Range 4 East Section 15",
+            "10N 4E",
+            "T10N R04E S15 NMPM",
+            "NE1/4 SW1/4 Sec 15 T10N R4E",
+            "NESW S15 T10N R4E",
+            "N2 S15 T10N R4E",
+            "NM230100N0040E0",
+        ],
+        "townships": "From the bundled snapshot; no request. The New Mexico Principal "
+        "Meridian is assumed unless another meridian is named.",
+        "sections": "One WFS GetFeature on the sections layer at the section's computed "
+        "position (central third of its 1/36 cell), then one 3 x 3-cell window on a miss; "
+        "at most 3 requests with the cached GetCapabilities. When the section is not found "
+        "or the WFS fails, the 1/36 cell is returned, flagged approximate.",
+        "aliquots": ALIQUOT_NOTE + " Always approximate.",
+        "confidence": {
+            "township": 1.0,
+            "duplicateSurvey": 0.9,
+            "otherMeridian": 0.8,
+            "sectionFound": 1.0,
+            "sectionComputed": 0.6,
+            "aliquotOnFoundSection": 0.9,
+            "aliquotOnComputedSection": 0.5,
+        },
+    }
+    sections = {"uuid": plss.SECTION_UUID, "typename": plss.SECTION_LAYER}
+    table = plss.townships()
+    if table is None:
+        return {
+            "available": False,
+            "message": PLSS_UNAVAILABLE
+            + " Maintainers build it with `scripts/snapshot_static.py refresh plss`.",
+            "townshipsDataset": {"uuid": plss.TOWNSHIP_UUID, "typename": plss.TOWNSHIP_LAYER},
+            "sectionsDataset": sections,
+            "rules": rules,
+        }
+    return {
+        "available": True,
+        "source": table.source,
+        "retrieved": table.retrieved,
+        "townships": len(table.by_id),
+        "hits": table.meta.get("hits"),
+        "meridians": [
+            {"code": code, "name": plss.meridian_name(code), "townships": n}
+            for code, n in table.meridians.items()
+        ],
+        "townshipsDataset": {"uuid": plss.TOWNSHIP_UUID, "typename": plss.TOWNSHIP_LAYER},
+        "sectionsDataset": sections,
+        "note": "Boxes are bounding boxes of BLM CadNSDI 2021 polygons served by RGIS, not "
+        "legal or survey boundaries.",
+        "rules": rules,
     }
 
 
@@ -496,6 +585,7 @@ _DERIVED_DOCS = {
     "rgis://reference/themes": themes_reference,
     "rgis://reference/counties": counties_reference,
     "rgis://reference/tribal-areas": tribal_reference,
+    "rgis://reference/plss": plss_reference,
     "rgis://reference/stac-profile": stac_profile,
 }
 

@@ -19,9 +19,16 @@ from rgis_mcp.access.ogc import (
     WfsCapabilities,
     WmsCapabilities,
     parse_describe_feature_type,
+    parse_hits,
     parse_wfs_capabilities,
     parse_wms_capabilities,
     pick_layer,
+)
+from rgis_mcp.access.ogc_fetch import (
+    CAPABILITIES_MAX_BYTES,
+    WFS_VERSION,
+    fetch_wfs_capabilities,
+    fmt_bbox,
 )
 from rgis_mcp.catalog.records import Bbox, DatasetRecord, from_hit
 from rgis_mcp.context import ToolContext
@@ -30,19 +37,22 @@ from rgis_mcp.gstore.endpoints import (
     DOWNLOAD,
     SEARCH_DATASETS,
     SERVICES,
+    STREAM,
     WFS,
+    WFS_HITS,
     WMS,
     EndpointRefused,
 )
-from rgis_mcp.places.resolve import pad, resolve
+from rgis_mcp.places.resolve import no_place_error, pad, resolve
 from rgis_mcp.places.tm import GEOGRAPHIC, CrsError, bbox_to_wgs84
 from rgis_mcp.sanitize import sanitize
 
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
-#: Capability documents are small; refuse anything absurd.
-CAPABILITIES_MAX_BYTES = 2_000_000
 WMS_VERSION = "1.1.1"
-WFS_VERSION = "1.0.0"
+#: ``RESULTTYPE=hits`` exists from WFS 1.1.0 on; its bare lon/lat BBOX is honoured (E16).
+WFS_HITS_VERSION = "1.1.0"
+#: A hits answer is one empty FeatureCollection element.
+HITS_MAX_BYTES = 65_536
 #: Services a dataset type has when ``services[]`` is empty (RESEARCH.md E12).
 DERIVED_SERVICES: dict[str, tuple[str, ...]] = {
     "vector": ("wms", "wfs"),
@@ -276,16 +286,39 @@ def service_url(ctx: ToolContext, service: str, uuid: str) -> str:
 # ------------------------------------------------------------------ capabilities
 
 
-def _ogc_failure(exc: RgisApiError, uuid: str, what: str) -> ToolError:
+class OgcServiceError(ToolError):
+    """A dataset's own OGC service failed; :attr:`cause` says whether only that dataset did.
+
+    ``cause`` is set (``"HTTP 520"``, ``"an OGC exception"``) for a failure local to the
+    dataset: a 5xx or an exception report. It is ``None`` for anything service-wide or
+    caused by the caller (network errors, 429, 4xx), where a second route would only add
+    load (``rgis_preview_features`` falls back to the feature stream on a cause only).
+    """
+
+    def __init__(self, err: ToolError, cause: str | None) -> None:
+        super().__init__(err.code, err.message, details=err.details, hint=err.hint)
+        self.cause = cause
+
+
+def upstream_cause(exc: RgisApiError) -> str | None:
+    """A short label for a dataset-local upstream failure, or ``None`` (see above)."""
+    if exc.kind == "ows":
+        return "an OGC exception"
+    if exc.kind == "http" and exc.status >= 500:
+        return f"HTTP {exc.status}"
+    return None
+
+
+def _ogc_failure(exc: RgisApiError, uuid: str, what: str) -> OgcServiceError:
     err = map_api_error(exc, entity="dataset", identifier=uuid)
     if err.code == "not_found":
-        return ToolError(
+        err = ToolError(
             "not_found",
             f"Dataset {uuid} has no {what} (HTTP {exc.status}).",
             details={"uuid": uuid, "service": what},
             hint="rgis_get_dataset lists the services a dataset has.",
         )
-    return err
+    return OgcServiceError(err, upstream_cause(exc))
 
 
 async def wms_capabilities(ctx: ToolContext, uuid: str) -> WmsCapabilities:
@@ -312,24 +345,19 @@ async def wms_capabilities(ctx: ToolContext, uuid: str) -> WmsCapabilities:
 
 async def wfs_capabilities(ctx: ToolContext, uuid: str) -> WfsCapabilities:
     try:
-        text = await ctx.gstore.get_text(
-            WFS,
-            stats=ctx.stats,
-            parts={"uuid": uuid},
-            params={"SERVICE": "WFS", "VERSION": WFS_VERSION, "REQUEST": "GetCapabilities"},
-            cache_family="metadata",
-            max_bytes=CAPABILITIES_MAX_BYTES,
-        )
+        # Shared with the PLSS section lookup: the same request and cache entry.
+        text = await fetch_wfs_capabilities(ctx, uuid)
     except RgisApiError as exc:
         raise _ogc_failure(exc, uuid, "WFS") from None
     try:
         return parse_wfs_capabilities(text)
     except OgcError as exc:
-        raise ToolError(
+        err = ToolError(
             "upstream_error",
             f"The dataset's WFS capabilities could not be read: {exc.message}",
             details={"uuid": uuid},
-        ) from None
+        )
+        raise OgcServiceError(err, None if exc.code == "parse" else "an OGC exception") from None
 
 
 async def feature_schema(ctx: ToolContext, uuid: str, typename: str) -> FeatureSchema:
@@ -359,10 +387,65 @@ async def feature_schema(ctx: ToolContext, uuid: str, typename: str) -> FeatureS
         ) from None
 
 
+async def wfs_hits(ctx: ToolContext, uuid: str, typename: str, box: Bbox) -> int:
+    """How many features of ``typename`` lie in ``box``: one WFS 1.1.0 ``RESULTTYPE=hits``.
+
+    The request matches the recorded one (E16): the same bare lon/lat ``BBOX`` as the
+    1.0.0 GetFeature, no SRSNAME. Cached in the ``features`` family. Raises
+    :class:`RgisApiError` or :class:`OgcError`; callers treat any failure as "no count".
+    """
+    text = await ctx.gstore.get_text(
+        WFS_HITS,
+        stats=ctx.stats,
+        parts={"uuid": uuid},
+        params={
+            "SERVICE": "WFS",
+            "VERSION": WFS_HITS_VERSION,
+            "REQUEST": "GetFeature",
+            "TYPENAME": typename,
+            "BBOX": fmt_bbox(box),
+            "RESULTTYPE": "hits",
+        },
+        max_bytes=HITS_MAX_BYTES,
+    )
+    return parse_hits(text)
+
+
+async def feature_stream(
+    ctx: ToolContext, uuid: str, *, limit: int, offset: int, max_bytes: int
+) -> Any:
+    """One page of ``datasets/{uuid}/dataset.geojson`` (E18): ``limit`` features from
+    ``offset`` (0-based), with no area filter.
+
+    The client refuses the route without a ``limit`` of 1-51 and never follows its
+    redirects (D4). Raises :class:`RgisApiError` (including ``drift`` when the body has
+    no ``features``).
+    """
+    return await ctx.gstore.get_json(
+        STREAM,
+        stats=ctx.stats,
+        parts={"uuid": uuid, "fmt": "geojson"},
+        params={"limit": limit, "offset": offset or None},
+        required=("features",),
+        max_bytes=max_bytes,
+        strict_numbers=True,
+    )
+
+
 async def choose_layer(
-    ctx: ToolContext, uuid: str, names: list[str], requested: str | None, service: str
+    ctx: ToolContext,
+    uuid: str,
+    names: list[str],
+    requested: str | None,
+    service: str,
+    *,
+    loaded: list[LoadedRecord] | None = None,
 ) -> str:
-    """The layer (or typename) to use: the requested one, the only one, or the dataset's."""
+    """The layer (or typename) to use: the requested one, the only one, or the dataset's.
+
+    A record loaded on the way (several layers, not in the local index) is appended to
+    ``loaded`` when given.
+    """
     if not names:
         raise ToolError(
             "upstream_error",
@@ -381,8 +464,10 @@ async def choose_layer(
         return names[0]
     name, _taxonomy = await dataset_identity(ctx, uuid)
     if name is None:
-        loaded = await load_record(ctx, uuid)
-        name = loaded.record.name
+        record = await load_record(ctx, uuid)
+        if loaded is not None:
+            loaded.append(record)
+        name = record.record.name
     chosen = pick_layer(names, name)
     if chosen is None:
         raise ToolError(
@@ -443,12 +528,7 @@ async def resolve_area(
         return None
     found = await resolve(ctx, place, limit=3)
     if not found.candidates:
-        raise ToolError(
-            "not_found",
-            f"No place matched {place!r}.",
-            details={"place": place},
-            hint="rgis_resolve_place shows candidates; or pass bbox.",
-        )
+        raise no_place_error(place, found.notes)
     best = found.candidates[0]
     box, label = best.bbox, best.label
     km = pad_km if pad_km is not None else (POINT_PAD_KM if best.is_point else 0.0)
@@ -470,22 +550,21 @@ def span_km(box: Bbox) -> tuple[float, float]:
     return (box[2] - box[0]) * 111.32 * math.cos(mid), (box[3] - box[1]) * 111.32
 
 
-def fmt_bbox(box: Bbox) -> str:
-    """A box as OGC ``BBOX`` text: minimal decimal digits, at most 6 places."""
-    return ",".join(repr(round(v, 6)) for v in box)
-
-
 __all__ = [
+    "CAPABILITIES_MAX_BYTES",
     "DERIVED_SERVICES",
+    "WFS_VERSION",
     "Area",
     "Download",
     "LoadedRecord",
+    "OgcServiceError",
     "bbox_from_input",
     "check_uuid",
     "choose_layer",
     "dataset_identity",
     "downloads_of",
     "feature_schema",
+    "feature_stream",
     "fmt_bbox",
     "known_services",
     "load_record",
@@ -494,6 +573,8 @@ __all__ = [
     "services_of",
     "services_or_derived",
     "span_km",
+    "upstream_cause",
     "wfs_capabilities",
+    "wfs_hits",
     "wms_capabilities",
 ]

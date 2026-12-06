@@ -26,7 +26,7 @@ matching, and a note says so.
 | `data_type` | `taxonomy=vector\|geoimage\|file` | Vector and file only. Without `data_type`, an area, `latest_only` or `sort='title'` leaves imagery out; `unsupportedFilters` or a count hint says so. |
 | `format` | `format=` | A download format of the record (`shp`, `zip`, `tif`, `sid`, ...). |
 | `service` | `service=` | An advertised OGC service. `services` is empty for some layers whose WMS and WFS work (E12). |
-| `place`, `bbox` | `box=`: the dataset lies **inside** the box (E6); used for imagery only | Overlap (`bbox_match='overlaps'`, default) or containment (`'inside'`). A point place (a GNIS feature) becomes a box 2 km around it; `pad_km` sets another size. |
+| `place`, `bbox` | `box=`: the dataset lies **inside** the box (E6); used for imagery only | Overlap (`bbox_match='overlaps'`, default) or containment (`'inside'`). A point place (a GNIS feature) becomes a box 2 km around it; `pad_km` sets another size. A PLSS description (`T10N R4E`, `T10N R4E S15`) also works when the township snapshot is bundled (rgis://reference/plss says whether it is): townships cost no request, a section up to 3 WFS reads. |
 | `added_after`, `added_before` | `start_time=`, `end_time=` (YYYYMMDD) on the date added (`lastupdate`) | The same dates, inclusive. |
 | `latest_only` | Not available | Records whose name and title differ only by a date (`NM911_Address_202611`, `..._202610`) keep the newest. Conservative: different vintages with other name changes stay separate. |
 | `sort` | `newest`/`oldest` via `sort=lastupdate&dir=`; `title` is refused upstream (HTTP 400) | `relevance` with an area ranks by box fit (intersection over union); `newest`, `oldest`, `title`. |

@@ -27,6 +27,18 @@ Current contents
    - GeoJSON Feature and Geometry schemas, https://geojson.org/schema/ (geojson/schema),
      MIT.
    - PROJJSON schema v0.7, https://proj.org/schemas/ (OSGeo/PROJ), MIT.
+   None of these is in the wheel or the sdist.
+
+3. Documentation tooling adapted from idss-mesa/ameriflux-mcp (MIT, same copyright
+   holder): zensical.toml, scripts/gen_llms_txt.py, gen_tools_reference.py,
+   gen_config_reference.py, gen_agent_surface.py (from postbuild_agent_surface.py),
+   docs/stylesheets/extra.css and the structure of about/ai-agents.md,
+   getting-started/clients.md and about/license.md. The docs text is CC-BY-4.0. The
+   Dockerfile, install script and release workflow are adapted from the same template
+   and from idss-mesa/ncei-mcp.
+
+4. MCP registry server.json schema 2025-12-11 (tests/data/, from
+   modelcontextprotocol/registry, MIT), vendored for offline validation in tests only.
 
 Data
 ----

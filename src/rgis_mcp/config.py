@@ -154,16 +154,41 @@ class CacheTTLs(_Section):
 
 
 class CacheConfig(_Section):
-    """Response cache: in memory, plus a disk layer on stdio (v0.2)."""
+    """Response cache: in memory, plus a disk layer (stdio by default; http when disk_dir is set)."""
 
-    enabled: bool = Field(True, description="Cache GSToRE responses.")
+    enabled: bool = Field(
+        True,
+        description="Cache GSToRE responses. Off: no response is cached, but the D13 index "
+        "copy still lives in the disk directory (so a restart does not re-crawl).",
+    )
     max_entries: int = Field(1024, ge=1, description="Overall in-memory entry cap.")
     stale_if_error_s: int = Field(
         604800, ge=0, description="How long an expired entry may be served when a refresh fails."
     )
     disk_dir: Path | None = Field(
         None,
-        description="On-disk cache. Unset: ~/.cache/rgis-mcp on stdio, none over http.",
+        description="On-disk cache. Unset: ~/.cache/rgis-mcp on stdio ($XDG_CACHE_HOME/rgis-mcp "
+        "when that is set and ~/.cache/rgis-mcp does not exist yet), none over http. Set it to "
+        "enable the disk cache over http.",
+    )
+    disk_max_mb: int = Field(
+        256,
+        ge=8,
+        le=102_400,
+        description="Soft cap on the disk cache size in MB; a sweep evicts the least recently "
+        "used entries down to 90% of it (the D13 index copy is kept).",
+    )
+    disk_max_entry_kb: int = Field(
+        4096,
+        ge=64,
+        le=65_536,
+        description="Values larger than this (KB) stay in memory only (the D13 index is exempt).",
+    )
+    disk_prune_interval_s: int = Field(
+        21_600,
+        ge=0,
+        description="Disk sweep interval in seconds (default 6 h; the first sweep runs shortly "
+        "after start). 0 sweeps once, at start.",
     )
     ttl_s: CacheTTLs = Field(default_factory=CacheTTLs)
 
@@ -171,6 +196,21 @@ class CacheConfig(_Section):
     @classmethod
     def _expand(cls, value: Path | None) -> Path | None:
         return value.expanduser().resolve() if value is not None else None
+
+
+def default_disk_cache() -> Path:
+    """The stdio disk-cache directory when ``cache.disk_dir`` is unset.
+
+    ``~/.cache/rgis-mcp`` when it exists (so an existing cache, and its D13 index copy,
+    is not abandoned); else ``$XDG_CACHE_HOME/rgis-mcp`` when that variable is set to an
+    absolute path; else ``~/.cache/rgis-mcp``.
+    """
+    legacy = Path("~/.cache/rgis-mcp").expanduser()
+    if not legacy.exists():
+        xdg = os.environ.get("XDG_CACHE_HOME", "").strip()
+        if xdg and Path(xdg).is_absolute():
+            return (Path(xdg) / "rgis-mcp").resolve()
+    return legacy.resolve()
 
 
 class LimitsConfig(_Section):
@@ -202,6 +242,18 @@ class LimitsConfig(_Section):
     )
     max_bbox_degrees: float = Field(
         1.0, gt=0, description="Largest bbox span (degrees) for feature previews."
+    )
+    features_stream_fallback: bool = Field(
+        True,
+        description="When a vector dataset's WFS fails (5xx, 520 or an OGC exception), "
+        "rgis_preview_features reads the first features of its dataset.geojson stream "
+        "instead (one more request, never filtered to the area). Known vector datasets only.",
+    )
+    features_stream_max_bytes: int = Field(
+        4_000_000,
+        ge=65_536,
+        le=8 * 1024 * 1024,
+        description="Largest dataset.geojson page read for that fallback (at most 51 features).",
     )
     max_head_requests: int = Field(4, ge=0, description="Download-size HEADs per call.")
     tools_list_max_bytes: int = Field(
@@ -267,8 +319,10 @@ class ServerConfig(_Section):
     )
     dns_rebinding_protection: bool | None = Field(
         None,
-        description="Force DNS-rebinding protection on/off. "
-        "Unset: SDK default (on for loopback binds or when allow-lists are set).",
+        description="Force DNS-rebinding protection on/off. Unset: on for loopback binds "
+        "or when allow-lists are set; a non-loopback bind with no allowed_hosts, "
+        "allowed_origins or public_base_url fails closed (every Host gets 421). "
+        "false turns it off.",
     )
     json_response: bool = Field(
         False, description="Answer POST /mcp with application/json instead of a single SSE frame."
@@ -306,11 +360,15 @@ class Config(BaseModel):
         return transport == "stdio" and self.raster.enabled
 
     def effective_disk_cache(self, transport: str) -> Path | None:
-        """The disk cache directory: configured, else the default on stdio, else none."""
+        """The disk cache directory: configured, else the default on stdio, else none.
+
+        Kept when ``cache.enabled`` is false: the D13 index copy still uses it (responses
+        are not cached), so a restart does not cost a ~21-request re-crawl.
+        """
         if self.cache.disk_dir is not None:
             return self.cache.disk_dir
-        if transport == "stdio" and self.cache.enabled:
-            return Path("~/.cache/rgis-mcp").expanduser().resolve()
+        if transport == "stdio":
+            return default_disk_cache()
         return None
 
 

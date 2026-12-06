@@ -46,6 +46,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Load config, call rgis_ping in-process (no network), print a JSON report, exit 0/1.",
     )
+    parser.add_argument(
+        "--clear-cache",
+        action="store_true",
+        help="Delete this server's disk-cache files (the D13 index copy is kept) and exit.",
+    )
     parser.add_argument("--version", action="version", version=f"rgis-mcp {__version__}")
     return parser
 
@@ -75,6 +80,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         yaml.safe_dump(config.model_dump_redacted(), sys.stdout, sort_keys=False)
         return 0
 
+    if args.clear_cache:
+        return _clear_cache(config)
+
     setup_logging(config.server.log_level, transport=config.server.transport)
     if args.check:
         import asyncio
@@ -84,6 +92,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     from rgis_mcp.server import run
 
     run(config, transport=config.server.transport)
+    return 0
+
+
+def _clear_cache(config: Config) -> int:
+    """Remove only the files this cache wrote (never the D13 index copy); no network."""
+    import json
+
+    from rgis_mcp.gstore.cache import KEEP_FAMILIES, DiskCache
+
+    directory = config.effective_disk_cache(config.server.transport)
+    if directory is None:
+        print(json.dumps({"ok": True, "disk": False, "removed": 0}))
+        return 0
+    removed = DiskCache(directory).clear(keep=KEEP_FAMILIES)
+    # Local CLI output only: the path is never part of any tool or resource result.
+    print(json.dumps({"ok": True, "disk": True, "dir": str(directory), "removed": removed}))
     return 0
 
 

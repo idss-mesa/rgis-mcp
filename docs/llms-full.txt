@@ -1,0 +1,3261 @@
+# rgis-mcp documentation: full corpus
+
+Each page below begins with its canonical URL followed by its original Markdown, OKF frontmatter included.
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/
+
+---
+okf_version: "0.2"
+title: rgis-mcp
+description: "rgis-mcp is a Model Context Protocol (MCP 2026-07-28) server for RGIS, New Mexico's geospatial data clearinghouse (EDAC GSToRE v3): find, describe, cite, map and preview the state's public datasets."
+---
+
+# rgis-mcp
+
+**rgis-mcp** is a [Model Context Protocol](https://modelcontextprotocol.io/){target=_blank}
+server for **RGIS**, the New Mexico Resource Geographic Information System. RGIS is the
+state's geospatial data clearinghouse, run by the
+[Earth Data Analysis Center (EDAC)](https://edac.unm.edu){target=_blank} at the University
+of New Mexico ([rgis.unm.edu](https://rgis.unm.edu){target=_blank}). Its public, keyless data API is EDAC's
+**GSToRE v3**. On 2026-12-02 it held **91,619** records: 89,645 imagery tiles, 956 vector
+layers and 1,018 other files.
+
+rgis-mcp lets AI agents and coding assistants **find** RGIS datasets for a New Mexico place
+or topic, **describe** them (metadata, services, downloads), **cite** them with their
+originators, **map** them as PNG images from WMS and **preview** a few features from WFS as
+GeoJSON. It implements the **MCP 2026-07-28** specification (stateless core) on the Python
+`mcp` 2.x SDK, speaks stdio for local clients and stateless Streamable HTTP at `/mcp` when
+hosted.
+
+rgis-mcp is an independent client developed by [IDSS-MESA](https://github.com/idss-mesa){target=_blank}
+at the University of New Mexico. It is **not operated or endorsed by EDAC**; see
+[RGIS and EDAC](about/rgis-and-edac.md).
+
+!!! info "Version 0.2 (in progress)"
+
+    Seven tools, four prompts, three guides, the reference resources and STAC 1.1 Items.
+    v0.2 adds this documentation site, packaging (Docker, install script, release gates),
+    feature counts, the feature-stream fallback and the capped disk cache, all built in the
+    private repository; see the [roadmap](tools/roadmap.md). PLSS township and section
+    lookup is the one v0.2 item still planned.
+
+!!! warning "Licence unverified"
+
+    RGIS publishes no terms of use, so every licence rgis-mcp reports carries
+    `"status": "unverified"`. Cite EDAC/RGIS and each dataset's originator, and follow the
+    dataset's own use constraints. See the [data policy](guides/data-policy.md).
+
+## Install in one minute
+
+```bash
+uv tool install git+https://github.com/idss-mesa/rgis-mcp   # needs repository access while it is private
+claude mcp add rgis -- rgis-mcp
+```
+
+Then ask your agent to call `rgis_ping`. [Install](getting-started/install.md) covers the
+other routes and [Quickstart](getting-started/quickstart.md) walks through a first session.
+No account, key or GDAL install is needed.
+
+## Tools
+
+| Tool | Purpose |
+|---|---|
+| `rgis_ping` | Liveness, capabilities, optional one-request GSToRE check |
+| `rgis_resolve_place` | State, county, tribal area, USGS quad, GNIS name to a bounding box; accents handled |
+| `rgis_browse_themes` | Walk the 22-theme, 366-folder RGIS tree, or the legacy categories |
+| `rgis_search_datasets` | Words, file names, folders, categories, type, format, service, place or bbox (overlap, ranked by fit), dates added, `latest_only`; cursor paging |
+| `rgis_get_dataset` | Record, services, downloads (sizes by HEAD), FGDC/ISO metadata summary, fields, citation, licence block, STAC 1.1 Item with `as_stac` |
+| `rgis_render_map` | WMS GetMap PNG (plus identify at a point) for a dataset and a place or bbox |
+| `rgis_preview_features` | WFS bbox query to at most 50 GeoJSON features, chosen columns, client-side `where` |
+
+The [tool reference](tools/reference.md) is generated from the server's registry.
+
+!!! note "A good neighbour to EDAC"
+
+    GET and HEAD only, one shared limit of 1 request per second and at most 8 upstream
+    requests per tool call; files are never downloaded. See [Politeness](guides/politeness.md).
+
+## Documentation
+
+This site is an [Open Knowledge Format (OKF) v0.2](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md){target=_blank}
+bundle: every page carries YAML frontmatter with `type`, provenance and lifecycle fields,
+and the whole corpus is available to agents at [`llms.txt`](llms.txt) and
+[`llms-full.txt`](llms-full.txt). Agents should read [For AI agents](about/ai-agents.md).
+
+* [Getting started](getting-started/index.md) - Install rgis-mcp, connect an MCP client over stdio or HTTP, and configure it.
+* [Tools](tools/index.md) - The generated tool reference and one page per tool family, the resources and prompts, and the roadmap.
+* [Guides and policies](guides/index.md) - The agent workflow, data policy, tribal data, STAC crosswalk, politeness rules, OGC cookbook and troubleshooting.
+* [About](about/index.md) - How agents should read this site, RGIS and EDAC, citing, licences and the change log.
+
+## Where to get help
+
+* Bugs and feature requests for rgis-mcp: [GitHub issues](https://github.com/idss-mesa/rgis-mcp/issues){target=_blank}.
+* Questions about the data themselves: the dataset's originator, or EDAC through
+  [rgis.unm.edu](https://rgis.unm.edu){target=_blank}.
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/getting-started/install/
+
+---
+title: "Install"
+description: "Install rgis-mcp with uv from git, the install script or Docker (PyPI after the first release), verify it offline, upgrade and uninstall."
+type: Tutorial
+tags:
+  - getting-started
+  - install
+  - uv
+generated:
+  by: "claude/opus-5.5"
+  at: "2026-12-05T00:00:00Z"
+sources:
+  - id: uv
+    resource: "https://docs.astral.sh/uv/"
+    title: "uv documentation"
+    author: "team:astral"
+  - id: repo
+    resource: "https://github.com/idss-mesa/rgis-mcp"
+    title: "rgis-mcp source repository"
+    author: "team:idss-mesa"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# Install
+
+rgis-mcp is a Python package with one command-line program, `rgis-mcp`. Local clients
+start it over stdio; it can also run as an HTTP server (see [HTTP](http.md)).
+
+## Requirements
+
+- **Python 3.11 or newer.**
+- **[uv](https://docs.astral.sh/uv/){target=_blank}**[^uv], which installs Python for
+  you if needed.
+- **No GDAL, PROJ or GEOS.** rgis-mcp converts GML to GeoJSON and projected boxes to
+  WGS84 in pure Python, so there is no native geospatial stack to install.
+- No account, key or secret: RGIS's GSToRE API is public and keyless.
+
+## From git (works today)
+
+```bash
+uv tool install git+https://github.com/idss-mesa/rgis-mcp
+rgis-mcp --version
+```
+
+While the repository is private this needs read access to
+[idss-mesa/rgis-mcp](https://github.com/idss-mesa/rgis-mcp){target=_blank}[^repo] (an SSH
+key or a GitHub credential helper). `uv tool install` puts `rgis-mcp` on your `PATH`
+(usually `~/.local/bin`).
+
+For development, work from a clone instead:
+
+```bash
+git clone https://github.com/idss-mesa/rgis-mcp.git
+cd rgis-mcp
+uv sync --all-extras
+uv run rgis-mcp --check
+```
+
+and register `uv --directory /path/to/rgis-mcp run rgis-mcp` as the command in your client.
+
+## From PyPI (after the first PyPI release)
+
+```bash
+uvx rgis-mcp --version
+claude mcp add rgis -- uvx rgis-mcp
+```
+
+Nothing is published to PyPI while the repository is private; this works after the first
+public release. `uvx` runs rgis-mcp in a temporary environment and puts nothing on your
+`PATH`, so register `uvx rgis-mcp` as the command, as above. For a persistent install use
+`uv tool install rgis-mcp` and then `claude mcp add rgis -- rgis-mcp`.
+
+## Install script
+
+From a clone, `scripts/install.sh` installs rgis-mcp into the clone's `.venv` (with
+`uv sync --no-dev` when it is missing), checks that `rgis-mcp --version` runs, and
+registers it with the agent clients it finds: Claude Code, Claude Desktop, Codex CLI,
+Gemini CLI, Goose and OpenCode.
+
+```bash
+scripts/install.sh --dry-run                    # preview every change, write nothing
+scripts/install.sh                              # register with every detected agent
+scripts/install.sh --agents claude,goose        # only these agents
+scripts/install.sh --env RGIS_MCP_CACHE__DISK_MAX_MB=128   # extra setting (repeatable)
+scripts/install.sh --uninstall                  # remove the registration everywhere
+```
+
+`--env` accepts only `RGIS_MCP_<SECTION>__<FIELD>` settings; no key or secret is needed or
+stored. `scripts/install.sh --help` lists every option (`--scope`, `--name`, `--command`,
+`--prefer-files`, `--no-sync`, `--no-verify`). To register by hand instead, see
+[Clients](clients.md).
+
+## Docker
+
+The image runs the stateless HTTP transport on port 8080 as an unprivileged user. It is
+built locally; it is not pushed to any registry.
+
+```bash
+docker compose up -d                       # MCP at http://127.0.0.1:8080/mcp
+curl -s http://127.0.0.1:8080/healthz      # liveness; /readyz for readiness
+```
+
+- **Host guard.** `/mcp` accepts only the `Host` headers `localhost:8080` and
+  `127.0.0.1:8080` until you set `RGIS_MCP_SERVER__ALLOWED_HOSTS` or
+  `RGIS_MCP_SERVER__PUBLIC_BASE_URL` (see [HTTP](http.md)). If you publish another port,
+  for example `docker run -p 9090:8080`, add `localhost:9090,127.0.0.1:9090` to
+  `ALLOWED_HOSTS`. The image also sets `RGIS_MCP_SERVER__DNS_REBINDING_PROTECTION=true`, so
+  an empty `ALLOWED_HOSTS` refuses every host (HTTP 421) rather than accepting any.
+  `/healthz` and `/readyz` are not host-guarded.
+- **Cache volume.** The disk cache, including the copy of the local dataset index, lives
+  on a volume at `/var/cache/rgis-mcp`, capped by `cache.disk_max_mb`
+  (`RGIS_MCP_CACHE__DISK_MAX_MB`, 256 MB by default). Use one container per volume.
+- **One replica.** Every instance has its own 1 request/s budget to GSToRE, so do not
+  scale out. `docker-compose.yml` binds `127.0.0.1` only and runs the container read-only;
+  for anything beyond localhost, put a TLS proxy in front and set `PUBLIC_BASE_URL`.
+
+## Verify
+
+```bash
+rgis-mcp --version
+rgis-mcp --check          # offline: loads the config, calls rgis_ping in-process, prints JSON
+rgis-mcp --print-config   # the effective configuration (secrets redacted)
+```
+
+`--check` makes no network request. It prints a JSON report with `"ok": true`, the
+version, the protocol (`2026-07-28`), the transport, the tool names and the GSToRE base
+URL, and exits 0 (or 1 when something is wrong, 2 for a configuration error). To confirm
+that RGIS itself answers, ask your agent to call `rgis_ping(check_api=true)`, which makes
+one small search request.
+
+## Upgrade and uninstall
+
+```bash
+uv tool upgrade rgis-mcp        # or: uv tool install --reinstall git+https://github.com/idss-mesa/rgis-mcp
+rgis-mcp --clear-cache          # removes cached responses; keeps the local index copy
+uv tool uninstall rgis-mcp
+```
+
+`--clear-cache` deletes the cache's own response files but keeps the copy of the D13
+dataset index, and it makes no network request. To remove everything, delete the cache
+directory itself after uninstalling: `~/.cache/rgis-mcp` by default under stdio, or
+`$XDG_CACHE_HOME/rgis-mcp` on a new install where `XDG_CACHE_HOME` is set (and
+`~/.cache/rgis-mcp` did not exist), or the `cache.disk_dir` you configured (see
+[Configuration](configuration.md)). Remove the registration from each client too, for
+example `claude mcp remove rgis` (or `scripts/install.sh --uninstall`).
+
+[^uv]: uv documentation. <https://docs.astral.sh/uv/>
+[^repo]: rgis-mcp source repository. <https://github.com/idss-mesa/rgis-mcp>
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/getting-started/quickstart/
+
+---
+title: "Quickstart"
+description: "A first session: check the server, resolve a place, search, inspect a dataset, map it and preview features, and what each step costs upstream."
+type: Tutorial
+tags:
+  - getting-started
+  - quickstart
+  - tools
+generated:
+  by: "claude/opus-5.5"
+  at: "2026-12-05T00:00:00Z"
+sources:
+  - id: claude-code-mcp
+    resource: "https://docs.claude.com/en/docs/claude-code/mcp"
+    title: "Claude Code: MCP"
+    author: "team:anthropic"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# Quickstart
+
+This walk-through uses Claude Code; any MCP client works the same way (see
+[Clients](clients.md)). You can type the tool calls below as plain requests ("find roads
+data for Santa Fe County"); the agent picks the tools.
+
+## 1. Register the server
+
+```bash
+claude mcp add rgis -- rgis-mcp
+claude mcp list
+```
+
+## 2. Check the server
+
+`rgis_ping()` answers from the server alone (no upstream request): version, protocol,
+transport, the listed tools, the GSToRE base URL, and the circuit-breaker, cache and
+rate-limit state. `rgis_ping(check_api=true)` adds **one** small search to confirm that
+RGIS answers.
+
+## 3. Resolve a place
+
+```text
+rgis_resolve_place(name="Santa Fe County")
+```
+
+Counties, tribal areas, the state and USGS quad codes resolve from bundled snapshots with
+**no** upstream request. Other names (towns, peaks, quad names) go to GSToRE's GNIS and
+quad gazetteers (one request each, cached for 7 days). See [Places](../tools/places.md).
+
+## 4. Search
+
+```text
+rgis_search_datasets(query="roads", place="Santa Fe County")
+```
+
+With an area, vector and file datasets are matched by **overlap** against a local index
+and ranked by how well their extent fits the place, so county layers come before statewide
+ones. That index ships with the server, so this search usually costs one request (an
+imagery count) or none. Page with `nextCursor`. See [Discovery](../tools/discovery.md).
+
+## 5. Inspect a dataset
+
+```text
+rgis_get_dataset(uuid="<a uuid from the search>")
+```
+
+The default (`include=["metadata"]`) makes 2 to 3 requests: the record and its FGDC (or
+ISO) metadata. Add `"fields"` for attribute names (1 more) or `"sizes"` for download sizes
+(up to 4 HEAD requests); `include` **replaces** the default, so keep `"metadata"` in it.
+`as_stac=true` adds a STAC 1.1 Item. See [Datasets](../tools/datasets.md).
+
+## 6. Look at the data
+
+```text
+rgis_render_map(uuid="<uuid>", place="Santa Fe County")
+rgis_preview_features(uuid="<uuid>", place="Santa Fe", limit=5)
+```
+
+`rgis_render_map` returns a PNG from the dataset's WMS (a GetCapabilities request, cached
+for 24 h, then GetMap; maps take 5 to 10 s upstream). `rgis_preview_features` returns up to
+50 GeoJSON features from its WFS for an area at most 1 degree across (GetCapabilities,
+DescribeFeatureType when you pick `properties`, then one GetFeature). See
+[Maps](../tools/maps.md) and [Features](../tools/features.md).
+
+## The same flow as a prompt
+
+The `rgis_find_data_for_place` prompt packages steps 3 to 6 for a place and an optional
+topic. In Claude Code it appears as a slash command:
+
+```text
+/mcp__rgis__rgis_find_data_for_place "Santa Fe County" roads
+```
+
+It reminds the agent of the politeness limits, the unverified licence and the tribal-data
+guidance. Three more prompts cover sampling a vector layer (`rgis_sample_vector_data`),
+finding imagery for an area (`rgis_imagery_for_area`) and citing datasets
+(`rgis_cite_datasets`). See [Resources and prompts](../tools/resources-and-prompts.md).
+
+## What costs upstream requests
+
+| Step | Upstream requests |
+|---|---|
+| `rgis_ping()` | 0 (1 with `check_api=true`) |
+| `rgis_resolve_place` for a county, tribal area or quad code | 0 |
+| `rgis_resolve_place` for a town or feature | 1 to 2 (cached 7 days) |
+| `rgis_search_datasets` with a place, vector and file | 0 to 1 |
+| `rgis_search_datasets` with words only | 1 per page |
+| `rgis_get_dataset` (default) | 2 to 3 |
+| `rgis_render_map` | 1 to 3: GetCapabilities (cached 24 h), GetMap, and GetFeatureInfo with `point` |
+| `rgis_preview_features` | 1 to 4: GetCapabilities and DescribeFeatureType (cached 24 h), GetFeature, plus one WFS 1.1.0 hits request with `with_count=true`, or one `dataset.geojson` read when the WFS fails; choosing a layer of an unindexed dataset can add a record lookup |
+
+A place name that is not a county, tribal area or quad code adds a gazetteer lookup to
+the search, map and preview calls.
+
+Every tool call is capped at 8 upstream requests and all calls share 1 request per second
+(see [Politeness](../guides/politeness.md)). Cached answers cost nothing.
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/getting-started/clients/
+
+---
+title: "Clients"
+description: "Register rgis-mcp over stdio with Claude Code, Claude Desktop, Codex CLI, Gemini CLI, Goose, OpenCode, VS Code or any other client."
+type: Guide
+tags:
+  - getting-started
+  - clients
+  - claude-code
+  - codex
+  - gemini
+  - goose
+generated:
+  by: "claude/opus-5.5"
+  at: "2026-12-03T00:00:00Z"
+sources:
+  - id: claude-code-mcp
+    resource: "https://docs.claude.com/en/docs/claude-code/mcp"
+    title: "Claude Code: MCP"
+    author: "team:anthropic"
+  - id: codex-mcp
+    resource: "https://developers.openai.com/codex/cli/"
+    title: "OpenAI Codex CLI"
+    author: "team:openai"
+  - id: gemini-mcp
+    resource: "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md"
+    title: "Gemini CLI: MCP servers"
+    author: "team:google"
+  - id: goose-ext
+    resource: "https://goose-docs.ai/docs/getting-started/using-extensions"
+    title: "Goose: Using extensions"
+    author: "team:block"
+  - id: opencode-mcp
+    resource: "https://opencode.ai/docs/mcp-servers/"
+    title: "OpenCode: MCP servers"
+    author: "team:opencode"
+  - id: vscode-mcp
+    resource: "https://code.visualstudio.com/docs/copilot/chat/mcp-servers"
+    title: "VS Code: Use MCP servers"
+    author: "team:microsoft"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# Clients
+
+Local clients start rgis-mcp themselves over **stdio**; a hosted server is reached over
+**Streamable HTTP** (see [HTTP](http.md)). The examples use `rgis-mcp` on your `PATH` (see
+[Install](install.md)). When a client does not share your shell's `PATH`, use the
+absolute path that `command -v rgis-mcp` prints, or `uv` with
+`--directory /path/to/rgis-mcp run rgis-mcp` for a development clone. JSON-configured
+clients do not expand `~` or `$HOME`.
+
+rgis-mcp needs no account, key or environment variable. Settings such as a different
+GSToRE base URL go in the client's `env` block as `RGIS_MCP_<SECTION>__<FIELD>` (see
+[Configuration](configuration.md)).
+
+## Claude Code
+
+```bash
+claude mcp add rgis -s user -- rgis-mcp
+claude mcp list
+```
+
+`-s user` makes the server available in every project[^claude-code-mcp].
+
+## Claude Desktop
+
+Edit `claude_desktop_config.json` and restart the app:
+
+- macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
+- Linux: `~/.config/Claude/claude_desktop_config.json`
+
+```json
+{
+  "mcpServers": {
+    "rgis": {
+      "command": "/absolute/path/to/rgis-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+## Codex CLI
+
+```bash
+codex mcp add rgis -- rgis-mcp
+codex mcp list
+```
+
+This writes the server into `~/.codex/config.toml`[^codex-mcp]. Without the CLI, add the
+table yourself:
+
+```toml
+[mcp_servers.rgis]
+command = "/absolute/path/to/rgis-mcp"
+args = []
+```
+
+## Gemini CLI
+
+```bash
+gemini mcp add --scope user rgis rgis-mcp
+gemini mcp list
+```
+
+or add the entry to `~/.gemini/settings.json`[^gemini-mcp]:
+
+```json
+{
+  "mcpServers": {
+    "rgis": {
+      "command": "/absolute/path/to/rgis-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+## Goose
+
+Add an extension to `~/.config/goose/config.yaml` (Windows:
+`%APPDATA%\Block\goose\config\config.yaml`)[^goose-ext], then restart Goose. `goose
+configure` then *Add Extension* and *Command-line Extension* does the same interactively.
+
+```yaml
+extensions:
+  rgis:
+    enabled: true
+    type: stdio
+    name: rgis
+    cmd: /absolute/path/to/rgis-mcp
+    args: []
+    envs: {}
+    timeout: 300
+```
+
+## OpenCode
+
+Add to `~/.config/opencode/opencode.json`[^opencode-mcp]:
+
+```json
+{
+  "mcp": {
+    "rgis": {
+      "type": "local",
+      "command": ["/absolute/path/to/rgis-mcp"],
+      "enabled": true
+    }
+  }
+}
+```
+
+## VS Code
+
+Add to `.vscode/mcp.json` in a workspace, or to your user configuration[^vscode-mcp]:
+
+```json
+{
+  "servers": {
+    "rgis": {
+      "type": "stdio",
+      "command": "/absolute/path/to/rgis-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+## Any other stdio client
+
+Run `rgis-mcp` (the same as `rgis-mcp --transport stdio`). The server speaks MCP
+2026-07-28. Under stdio, logs go to stderr, so they never mix with the protocol on stdout.
+
+## A hosted server (HTTP)
+
+```bash
+claude mcp add --transport http rgis https://rgis-mcp.example.org/mcp
+```
+
+All seven tools work over HTTP. The planned raster tool (`rgis_get_raster_subset`, v0.3)
+will be stdio-only.
+
+[^claude-code-mcp]: Claude Code: MCP. <https://docs.claude.com/en/docs/claude-code/mcp>
+[^codex-mcp]: OpenAI Codex CLI. <https://developers.openai.com/codex/cli/>
+[^gemini-mcp]: Gemini CLI: MCP servers. <https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md>
+[^goose-ext]: Goose: Using extensions. <https://goose-docs.ai/docs/getting-started/using-extensions>
+[^opencode-mcp]: OpenCode: MCP servers. <https://opencode.ai/docs/mcp-servers/>
+[^vscode-mcp]: VS Code: Use MCP servers. <https://code.visualstudio.com/docs/copilot/chat/mcp-servers>
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/getting-started/http/
+
+---
+title: "HTTP"
+description: "Run rgis-mcp as a stateless Streamable HTTP server: binding, host and origin checks, health endpoints, the disk cache and a reverse proxy."
+type: Guide
+tags:
+  - getting-started
+  - http
+  - deployment
+  - streamable-http
+generated:
+  by: "claude/opus-5.5"
+  at: "2026-12-05T00:00:00Z"
+sources:
+  - id: mcp-transports
+    resource: "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports"
+    title: "MCP 2026-07-28: Transports"
+    author: "team:modelcontextprotocol"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# HTTP
+
+rgis-mcp can serve the stateless Streamable HTTP transport of MCP 2026-07-28[^mcp-transports]
+for hosted or shared deployments:
+
+```bash
+rgis-mcp --transport http                      # 127.0.0.1:8080, endpoint /mcp
+rgis-mcp --transport http --bind-address 0.0.0.0 --bind-port 8080
+```
+
+| Path | Method | What it does |
+|---|---|---|
+| `/mcp` | POST | MCP requests. Stateless: no sessions and no server-to-client stream. |
+| `/healthz` | GET | Liveness: always 200 with the version and protocol while the process serves. It checks nothing upstream. |
+| `/readyz` | GET | Readiness: 503 `warming` while startup work runs, then 200 `ready` (with `degraded: true` when startup could not complete everything). |
+
+## Settings
+
+All of these are `server.*` settings (see [Configuration](configuration.md)); each can be
+given as `RGIS_MCP_SERVER__<FIELD>`.
+
+| Setting | Default | Notes |
+|---|---|---|
+| `server.bind_address` | `127.0.0.1` | `--bind-address`. Bind `0.0.0.0` only behind a proxy or in a container. |
+| `server.bind_port` | `8080` | `--bind-port`. |
+| `server.public_base_url` | unset | The public URL of the deployment; its host and origin are added to the allow-lists below. |
+| `server.allowed_hosts` | empty | `Host` header allow-list (DNS-rebinding protection), for example `localhost:8080,127.0.0.1:8080`. |
+| `server.allowed_origins` | empty | `Origin` header allow-list. |
+| `server.dns_rebinding_protection` | unset | Unset: on for loopback binds or when an allow-list or `public_base_url` is set; a non-loopback bind with nothing allowed fails closed (every `Host` gets 421). `true` forces it on, `false` turns it off. |
+| `server.json_response` | `false` | Answer POST `/mcp` with `application/json` instead of a single SSE frame. |
+| `server.max_request_body_size` | 1 MiB | Larger request bodies are refused. |
+
+### Host and origin checks
+
+A request whose `Host` or `Origin` header is not allowed gets HTTP 421 or 403. When you
+bind a non-loopback address (`0.0.0.0`, as in a container behind `docker run -p`), set
+`server.allowed_hosts` (and `server.allowed_origins` for browser clients) or
+`server.public_base_url`, so that the server does not answer requests addressed to other
+host names. If you set none of them, a non-loopback bind fails closed: every request gets
+421 and the server logs `http.host_guard_fail_closed`, until you name your host (or set
+`server.dns_rebinding_protection=false`, which is unsafe outside a private network). The
+Docker image sets
+`RGIS_MCP_SERVER__ALLOWED_HOSTS=localhost:8080,127.0.0.1:8080` and
+`RGIS_MCP_SERVER__DNS_REBINDING_PROTECTION=true` by default, so it fails closed until you
+name your host, and an empty `ALLOWED_HOSTS` refuses every host instead of accepting any
+(see [Install](install.md#docker)).
+
+### Reverse proxy
+
+Terminate TLS at a reverse proxy (nginx, Caddy, a cloud load balancer) and forward `/mcp`,
+`/healthz` and `/readyz` to the server. Pass the original `Host` header through, and set
+`server.public_base_url` to the public `https://` URL so that host is allowed. Responses
+are single JSON or SSE frames, so no long-lived streaming configuration is needed.
+
+## Caching and background work under HTTP
+
+- **Disk cache:** on by default under stdio (`~/.cache/rgis-mcp`, or
+  `$XDG_CACHE_HOME/rgis-mcp`); over HTTP only when `cache.disk_dir` is set (the Docker
+  image sets `/var/cache/rgis-mcp`); capped by `cache.disk_max_mb`. Without it the
+  response cache is in memory only.
+- **Local index refresh:** the background refresh of the non-imagery index (about 21
+  requests a day, one at a time; see [Politeness](../guides/politeness.md)) also runs
+  under HTTP. `catalog.index_refresh=false` turns it off; the bundled snapshot is then
+  used as is.
+- **Raster:** the planned `rgis_get_raster_subset` (v0.3) writes files, so it will be
+  offered over stdio only.
+
+## One deployment, one rate limit
+
+Every client of a shared deployment draws from the same 1 request per second bucket
+towards EDAC (burst 3, 2 in flight), and each tool call is still capped at 8 upstream
+requests. A busy shared server therefore answers more slowly rather than loading GSToRE
+harder. Logs go to stderr and carry a request id.
+
+[^mcp-transports]: MCP 2026-07-28: Transports. <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports>
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/getting-started/configuration/
+
+---
+title: "Configuration"
+description: "Every setting with its environment variable, type and default (generated), and how flags, environment, YAML and defaults combine."
+type: Reference
+tags:
+  - getting-started
+  - configuration
+  - environment-variables
+generated:
+  by: "claude/opus-5.5"
+  at: "2026-12-03T00:00:00Z"
+sources:
+  - id: config
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/src/rgis_mcp/config.py"
+    title: "rgis-mcp config.py"
+    author: "team:idss-mesa"
+  - id: example
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/config.yaml.example"
+    title: "rgis-mcp config.yaml.example"
+    author: "team:idss-mesa"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# Configuration
+
+rgis-mcp works with no configuration at all. Every setting has a safe default, and none
+is a secret: RGIS is keyless.
+
+## Where settings come from
+
+Precedence, highest first:
+
+1. **Command-line flags:** `--transport`, `--bind-address`, `--bind-port`, `--log-level`.
+2. **Environment variables:** `RGIS_MCP_<SECTION>__<FIELD>`, with `__` between the
+   section and the field (and between nested levels), for example
+   `RGIS_MCP_UPSTREAM__REQUESTS_PER_SECOND=0.5` or `RGIS_MCP_CACHE__TTL_S__SEARCH=300`.
+   List fields take a comma-separated value
+   (`RGIS_MCP_SERVER__ALLOWED_HOSTS=localhost:8080,127.0.0.1:8080`). An empty value
+   counts as unset, and `null` or `none` set a field to null.
+3. **A YAML file** given with `--config config.yaml`. The repository's
+   [`config.yaml.example`](https://github.com/idss-mesa/rgis-mcp/blob/main/config.yaml.example){target=_blank}
+   lists the common keys.
+4. **Defaults** (the table below).
+
+A `.env` file is **not** loaded. Unknown keys are ignored with a warning.
+
+```bash
+rgis-mcp --print-config                 # the effective configuration, as YAML (secrets redacted)
+rgis-mcp --config config.yaml --check   # validate a file offline
+```
+
+A configuration error stops the server with exit code 2 and a message that names the
+field and the rule it broke, never the value you gave.
+
+The sections are `upstream` (GSToRE and politeness), `cache`, `limits`, `raster` (v0.3),
+`catalog` and `server`. The one reserved secret, `catalog.stac_token`, is for a future
+rgis-stac API; set it only in the environment.
+
+## All settings
+
+<!-- BEGIN GENERATED CONFIG (scripts/gen_config_reference.py; do not edit) -->
+
+70 settings, generated from `src/rgis_mcp/config.py`.
+
+| Setting (YAML path) | Environment variable | Type | Default | Description |
+| --- | --- | --- | --- | --- |
+| `upstream.base_url` | `RGIS_MCP_UPSTREAM__BASE_URL` | str | `https://gstore.unm.edu/apps/rgis/` | GSToRE v3 base URL for the RGIS app (alternative: the rgis.unm.edu/gstore proxy, which reaches the same backend). |
+| `upstream.user_agent_suffix` | `RGIS_MCP_UPSTREAM__USER_AGENT_SUFFIX` | str \| null | unset | Text appended to the User-Agent header. |
+| `upstream.connect_timeout_s` | `RGIS_MCP_UPSTREAM__CONNECT_TIMEOUT_S` | float | `10.0` | TCP/TLS connect timeout. |
+| `upstream.search_timeout_s` | `RGIS_MCP_UPSTREAM__SEARCH_TIMEOUT_S` | float | `30.0` | Read timeout for search (unfiltered searches take 12-19 s). |
+| `upstream.gazetteer_timeout_s` | `RGIS_MCP_UPSTREAM__GAZETTEER_TIMEOUT_S` | float | `20.0` | Read timeout for gazetteers. |
+| `upstream.folders_timeout_s` | `RGIS_MCP_UPSTREAM__FOLDERS_TIMEOUT_S` | float | `20.0` | Read timeout for folders.json and search/categories.json. |
+| `upstream.record_timeout_s` | `RGIS_MCP_UPSTREAM__RECORD_TIMEOUT_S` | float | `45.0` | Read timeout for services.json/attributes (28.8 s in one probe run, E12). |
+| `upstream.metadata_timeout_s` | `RGIS_MCP_UPSTREAM__METADATA_TIMEOUT_S` | float | `45.0` | Read timeout for FGDC/ISO metadata XML (16.6 s in one probe run, E13). |
+| `upstream.ogc_timeout_s` | `RGIS_MCP_UPSTREAM__OGC_TIMEOUT_S` | float | `25.0` | Read timeout for WMS/WFS/WCS. |
+| `upstream.head_timeout_s` | `RGIS_MCP_UPSTREAM__HEAD_TIMEOUT_S` | float | `10.0` | Timeout for download-size HEADs (a timeout reports 'unknown'). |
+| `upstream.requests_per_second` | `RGIS_MCP_UPSTREAM__REQUESTS_PER_SECOND` | float | `1.0` | Shared rate limit towards EDAC (one bucket for both hosts). |
+| `upstream.burst` | `RGIS_MCP_UPSTREAM__BURST` | int | `3` | Token-bucket burst. |
+| `upstream.max_concurrency` | `RGIS_MCP_UPSTREAM__MAX_CONCURRENCY` | int | `2` | Simultaneous upstream requests. |
+| `upstream.max_requests_per_call` | `RGIS_MCP_UPSTREAM__MAX_REQUESTS_PER_CALL` | int | `8` | Most upstream requests one tool call may make. |
+| `upstream.max_response_bytes` | `RGIS_MCP_UPSTREAM__MAX_RESPONSE_BYTES` | int | `8388608` | Largest upstream body read into memory. |
+| `upstream.max_attempts` | `RGIS_MCP_UPSTREAM__MAX_ATTEMPTS` | int | `2` | Tries per metadata request (search, folders, gazetteer, records, metadata) for network errors, 429 and 502-504; maps, features and HEADs are tried once. |
+| `upstream.backoff_base_s` | `RGIS_MCP_UPSTREAM__BACKOFF_BASE_S` | float | `1.0` | First retry delay (doubles). |
+| `upstream.max_wait_s` | `RGIS_MCP_UPSTREAM__MAX_WAIT_S` | float | `30.0` | Longest a call waits for the rate limiter before failing rate_limited. |
+| `upstream.max_redirects` | `RGIS_MCP_UPSTREAM__MAX_REDIRECTS` | int | `2` | Redirect hops followed; each is allow-list checked. |
+| `upstream.breaker_failures` | `RGIS_MCP_UPSTREAM__BREAKER_FAILURES` | int | `3` | Consecutive failures that open a family's circuit breaker. |
+| `upstream.breaker_cooldown_s` | `RGIS_MCP_UPSTREAM__BREAKER_COOLDOWN_S` | float | `120.0` | How long an open breaker refuses requests. |
+| `cache.enabled` | `RGIS_MCP_CACHE__ENABLED` | bool | `true` | Cache GSToRE responses. Off: no response is cached, but the D13 index copy still lives in the disk directory (so a restart does not re-crawl). |
+| `cache.max_entries` | `RGIS_MCP_CACHE__MAX_ENTRIES` | int | `1024` | Overall in-memory entry cap. |
+| `cache.stale_if_error_s` | `RGIS_MCP_CACHE__STALE_IF_ERROR_S` | int | `604800` | How long an expired entry may be served when a refresh fails. |
+| `cache.disk_dir` | `RGIS_MCP_CACHE__DISK_DIR` | Path \| null | unset | On-disk cache. Unset: ~/.cache/rgis-mcp on stdio ($XDG_CACHE_HOME/rgis-mcp when that is set and ~/.cache/rgis-mcp does not exist yet), none over http. Set it to enable the disk cache over http. |
+| `cache.disk_max_mb` | `RGIS_MCP_CACHE__DISK_MAX_MB` | int | `256` | Soft cap on the disk cache size in MB; a sweep evicts the least recently used entries down to 90% of it (the D13 index copy is kept). |
+| `cache.disk_max_entry_kb` | `RGIS_MCP_CACHE__DISK_MAX_ENTRY_KB` | int | `4096` | Values larger than this (KB) stay in memory only (the D13 index is exempt). |
+| `cache.disk_prune_interval_s` | `RGIS_MCP_CACHE__DISK_PRUNE_INTERVAL_S` | int | `21600` | Disk sweep interval in seconds (default 6 h; the first sweep runs shortly after start). 0 sweeps once, at start. |
+| `cache.ttl_s.folders` | `RGIS_MCP_CACHE__TTL_S__FOLDERS` | int | `86400` | Theme folder tree and categories (24 h). |
+| `cache.ttl_s.gazetteer` | `RGIS_MCP_CACHE__TTL_S__GAZETTEER` | int | `604800` | County/quad/GNIS lookups (7 d). |
+| `cache.ttl_s.search` | `RGIS_MCP_CACHE__TTL_S__SEARCH` | int | `600` | Search result pages (10 min). |
+| `cache.ttl_s.records` | `RGIS_MCP_CACHE__TTL_S__RECORDS` | int | `21600` | services.json and attributes (6 h). |
+| `cache.ttl_s.metadata` | `RGIS_MCP_CACHE__TTL_S__METADATA` | int | `86400` | Metadata summaries, capabilities (24 h). |
+| `cache.ttl_s.features` | `RGIS_MCP_CACHE__TTL_S__FEATURES` | int | `900` | WFS feature pages (15 min). |
+| `cache.ttl_s.maps` | `RGIS_MCP_CACHE__TTL_S__MAPS` | int | `600` | Rendered PNGs (10 min, memory LRU). |
+| `cache.ttl_s.downloads_head` | `RGIS_MCP_CACHE__TTL_S__DOWNLOADS_HEAD` | int | `21600` | Download-size HEAD results (6 h). |
+| `cache.ttl_s.index` | `RGIS_MCP_CACHE__TTL_S__INDEX` | int | `86400` | Local non-imagery index refresh (24 h, D13). |
+| `limits.default_limit` | `RGIS_MCP_LIMITS__DEFAULT_LIMIT` | int | `10` | Default search page size. |
+| `limits.max_limit` | `RGIS_MCP_LIMITS__MAX_LIMIT` | int | `50` | Largest page size any tool accepts. |
+| `limits.max_result_bytes` | `RGIS_MCP_LIMITS__MAX_RESULT_BYTES` | int | `50000` | Tool results are trimmed (with page.truncated) to fit this many bytes. |
+| `limits.hard_max_result_bytes` | `RGIS_MCP_LIMITS__HARD_MAX_RESULT_BYTES` | int | `200000` | A result still larger than this after trimming fails with result_too_large. |
+| `limits.max_features` | `RGIS_MCP_LIMITS__MAX_FEATURES` | int | `50` | Most WFS features one call returns. |
+| `limits.max_feature_bytes` | `RGIS_MCP_LIMITS__MAX_FEATURE_BYTES` | int | `65536` | Byte cap on a GeoJSON preview. |
+| `limits.max_map_pixels` | `RGIS_MCP_LIMITS__MAX_MAP_PIXELS` | int | `1024` | Largest map width/height. |
+| `limits.max_image_bytes` | `RGIS_MCP_LIMITS__MAX_IMAGE_BYTES` | int | `3000000` | Largest map PNG a result carries, in raw bytes. Images are sent as base64 (a third larger) beside the JSON, which max_result_bytes and hard_max_result_bytes govern; the default keeps one image under the ~5 MB a common host accepts. A larger map fails with result_too_large (use a smaller width). |
+| `limits.max_bbox_degrees` | `RGIS_MCP_LIMITS__MAX_BBOX_DEGREES` | float | `1.0` | Largest bbox span (degrees) for feature previews. |
+| `limits.features_stream_fallback` | `RGIS_MCP_LIMITS__FEATURES_STREAM_FALLBACK` | bool | `true` | When a vector dataset's WFS fails (5xx, 520 or an OGC exception), rgis_preview_features reads the first features of its dataset.geojson stream instead (one more request, never filtered to the area). Known vector datasets only. |
+| `limits.features_stream_max_bytes` | `RGIS_MCP_LIMITS__FEATURES_STREAM_MAX_BYTES` | int | `4000000` | Largest dataset.geojson page read for that fallback (at most 51 features). |
+| `limits.max_head_requests` | `RGIS_MCP_LIMITS__MAX_HEAD_REQUESTS` | int | `4` | Download-size HEADs per call. |
+| `limits.tools_list_max_bytes` | `RGIS_MCP_LIMITS__TOOLS_LIST_MAX_BYTES` | int | `60000` | Conformance bound on the serialized tools/list result. |
+| `raster.enabled` | `RGIS_MCP_RASTER__ENABLED` | bool | `false` | Offer rgis_get_raster_subset (stdio only). |
+| `raster.directory` | `RGIS_MCP_RASTER__DIRECTORY` | Path | `~/rgis-downloads` | Directory raster subsets are written to. |
+| `raster.max_pixels` | `RGIS_MCP_RASTER__MAX_PIXELS` | int | `1024` | Largest subset width/height. |
+| `catalog.backend` | `RGIS_MCP_CATALOG__BACKEND` | `gstore` \| `stac` | `gstore` | gstore (EDAC GSToRE v3, default) or stac (a future rgis-stac API). |
+| `catalog.stac_url` | `RGIS_MCP_CATALOG__STAC_URL` | str \| null | unset | rgis-stac STAC API root (backend=stac). |
+| `catalog.stac_token` | `RGIS_MCP_CATALOG__STAC_TOKEN` | SecretStr \| null | unset | Optional bearer token for stac_url (env only; never logged). |
+| `catalog.index_refresh` | `RGIS_MCP_CATALOG__INDEX_REFRESH` | bool | `true` | Refresh the local index of vector and file records in the background (about 20 requests every cache.ttl_s.index seconds, DESIGN.md D13). Off: the bundled snapshot or the disk copy is used as is. |
+| `catalog.index_page_size` | `RGIS_MCP_CATALOG__INDEX_PAGE_SIZE` | int | `100` | Records per request when refreshing the local index. |
+| `server.transport` | `RGIS_MCP_SERVER__TRANSPORT` | `stdio` \| `http` | `stdio` | stdio (local clients) or http (stateless Streamable HTTP at /mcp). |
+| `server.bind_address` | `RGIS_MCP_SERVER__BIND_ADDRESS` | str | `127.0.0.1` | HTTP bind address. |
+| `server.bind_port` | `RGIS_MCP_SERVER__BIND_PORT` | int | `8080` | HTTP bind port. |
+| `server.public_base_url` | `RGIS_MCP_SERVER__PUBLIC_BASE_URL` | str \| null | unset | Public URL of a hosted deployment; its host/origin join the allow-lists. |
+| `server.allowed_hosts` | `RGIS_MCP_SERVER__ALLOWED_HOSTS` | list[str] | `[]` | Host header allow-list (DNS-rebinding protection). |
+| `server.allowed_origins` | `RGIS_MCP_SERVER__ALLOWED_ORIGINS` | list[str] | `[]` | Origin header allow-list (DNS-rebinding protection). |
+| `server.dns_rebinding_protection` | `RGIS_MCP_SERVER__DNS_REBINDING_PROTECTION` | bool \| null | unset | Force DNS-rebinding protection on/off. Unset: on for loopback binds or when allow-lists are set; a non-loopback bind with no allowed_hosts, allowed_origins or public_base_url fails closed (every Host gets 421). false turns it off. |
+| `server.json_response` | `RGIS_MCP_SERVER__JSON_RESPONSE` | bool | `false` | Answer POST /mcp with application/json instead of a single SSE frame. |
+| `server.max_request_body_size` | `RGIS_MCP_SERVER__MAX_REQUEST_BODY_SIZE` | int | `1048576` | Largest accepted request body in bytes. |
+| `server.tools_list_ttl_ms` | `RGIS_MCP_SERVER__TOOLS_LIST_TTL_MS` | int | `300000` | ttlMs advertised on tools/list. |
+| `server.log_level` | `RGIS_MCP_SERVER__LOG_LEVEL` | `debug` \| `info` \| `warning` \| `error` \| `critical` | `info` | Log verbosity. |
+| `server.instructions_extra` | `RGIS_MCP_SERVER__INSTRUCTIONS_EXTRA` | str \| null | unset | Text appended to the server instructions. |
+
+<!-- END GENERATED CONFIG -->
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/tools/reference/
+
+---
+title: "Tool reference"
+description: "Every rgis-mcp tool with its inputs, result fields, upstream endpoints, transports and annotations, generated from the tool registry."
+type: MCP Tool Reference
+tags:
+  - tools
+  - reference
+  - generated
+generated:
+  by: "process:gen_tools_reference"
+  at: "2026-12-05T00:00:00Z"
+sources:
+  - id: registry
+    resource: "https://github.com/idss-mesa/rgis-mcp/tree/main/src/rgis_mcp/tools"
+    title: "rgis-mcp tool registry"
+    author: "team:idss-mesa"
+status: stable
+---
+
+# Tool reference
+
+Generated from the tool registry by `scripts/gen_tools_reference.py`; do not edit by hand. 7 tools are listed by default. Inputs are snake_case (camelCase is accepted too) and outputs are camelCase. Every tool has an `outputSchema`. Every result also carries the envelope `resolved`, `notes`, `nextSteps` and `source`, and a failure returns `structuredContent.error` with a stable `code` (see [Troubleshooting](../guides/troubleshooting.md)). Tools still to come are on the [roadmap](roadmap.md).
+
+| Tool | Title | Page | Transports | Default |
+| --- | --- | --- | --- | --- |
+| [`rgis_browse_themes`](#rgis_browse_themes) | Browse RGIS themes | [discovery](discovery.md) | http, stdio | on |
+| [`rgis_get_dataset`](#rgis_get_dataset) | Get an RGIS dataset | [metadata](datasets.md) | http, stdio | on |
+| [`rgis_ping`](#rgis_ping) | Check rgis-mcp status | [core](resources-and-prompts.md) | http, stdio | on |
+| [`rgis_preview_features`](#rgis_preview_features) | Preview RGIS vector features | [features](features.md) | http, stdio | on |
+| [`rgis_render_map`](#rgis_render_map) | Render an RGIS map | [maps](maps.md) | http, stdio | on |
+| [`rgis_resolve_place`](#rgis_resolve_place) | Resolve a New Mexico place | [places](places.md) | http, stdio | on |
+| [`rgis_search_datasets`](#rgis_search_datasets) | Search RGIS datasets | [discovery](discovery.md) | http, stdio | on |
+
+## rgis_browse_themes
+
+**Browse RGIS themes.** Walk RGIS's theme tree: the 22 top-level themes and 366 folders of the RGIS viewer (or, with scheme='categories', the legacy theme/subtheme/groupname labels). Give a path such as 'Climate/PRISM'; with_counts adds dataset counts. Next: pass a node's path as folder (or its labels as theme/subtheme/groupname) to rgis_search_datasets.
+
+| | |
+| --- | --- |
+| Surface | `discovery` (see [discovery.md](discovery.md)) |
+| Transports | http, stdio |
+| Default | on |
+| Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
+| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/folders.json`<br>`GET gstore.unm.edu/apps/rgis/search/categories.json`<br>`GET gstore.unm.edu/apps/rgis/search/datasets.json` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `scheme` | `folders` \\| `categories` |  | `"folders"` | folders: the RGIS viewer's theme tree (366 folders; search folder= filter). categories: legacy theme/subtheme/groupname labels (search theme=, subtheme=, groupname= filters; noisy). |
+| `path` | string \\| null |  | null | Node path as returned in path: 'Climate/PRISM' for folders, 'Climate > PRISM' for categories; omit for the top level. (max length 300) |
+| `folder_id` | string \\| null |  | null | A folder id (folders only). (max length 40) |
+| `depth` | integer |  | `1` | 1: children; 2: grandchildren too (categories: one request per child, within the call budget). (>= 1; <= 2) |
+| `with_counts` | boolean |  | false | Count datasets in the node's first 6 children (one search request each). |
+
+**Result fields** (besides the common envelope)
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `scheme` | `folders` \\| `categories` |  |
+| `node` | ThemeNode |  |
+| `children` | array of ThemeNode |  |
+| `countsComplete` | boolean \\| null | False when only some children were counted. |
+| `treeSource` | `live` \\| `snapshot` |  |
+| `treeRetrieved` | string \\| null | Snapshot date when tree_source=snapshot. |
+
+## rgis_get_dataset
+
+**Get an RGIS dataset.** One RGIS dataset by uuid: title, type, dates, box, categories, its OGC services (WMS, WFS, WCS) and download links (zip archives; never fetched). include adds the FGDC/ISO metadata summary (abstract, time period, originators, constraints), the field list of a vector layer, and download sizes. Always returns a citation and a licence block (status unverified); its use constraints and disclaimer come from the metadata, so only when include has 'metadata' (the default). as_stac adds a STAC 1.1 Item. Next: rgis_render_map for a picture, rgis_preview_features for sample features.
+
+| | |
+| --- | --- |
+| Surface | `metadata` (see [datasets.md](datasets.md)) |
+| Transports | http, stdio |
+| Default | on |
+| Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
+| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services.json`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/metadata/{standard}.xml`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/attributes.json`<br>`HEAD gstore.unm.edu/apps/rgis/datasets/{uuid}/{name}.{kind}.{ext}`<br>`GET gstore.unm.edu/apps/rgis/search/datasets.json`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wms` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `uuid` | string | yes |  | Dataset uuid from rgis_search_datasets. (max length 64) |
+| `include` | array of `metadata` \\| `fields` \\| `sizes` |  |  | metadata: FGDC/ISO summary, citation and licence fields (1 request); fields: attribute names and types (vector, 1 request); sizes: download sizes by HEAD (up to 4 requests). (max items 3) |
+| `as_stac` | boolean |  | false | Also return the record as a STAC 1.1 Item (stac). With WMS it reads the layer names from GetCapabilities (1 request unless cached). |
+
+**Result fields** (besides the common envelope)
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `uuid` | string |  |
+| `name` | string |  |
+| `title` | string |  |
+| `type` | `vector` \\| `imagery` \\| `file` |  |
+| `added` | string \\| null | Date added to RGIS (YYYY-MM-DD; E26). |
+| `modified` | string \\| null | Metadata last modified (ISO 8601). |
+| `bbox` | array of number \\| null | [west, south, east, north], WGS84. |
+| `epsg` | integer \\| null | Serving CRS as GSToRE reports it (E24). |
+| `author` | string \\| null |  |
+| `categories` | array of string | 'Theme > Subtheme > Group'. |
+| `services` | array of ServiceOut |  |
+| `downloads` | array of DownloadOut |  |
+| `metadataStandards` | array of string |  |
+| `metadata` | MetadataOut \\| null |  |
+| `fields` | array of FieldOut \\| null |  |
+| `citation` | string |  |
+| `licence` | LicenceOut |  |
+| `recordSource` | `services` \\| `search` \\| `index` | services.json, a search hit (fallback) or the local index. |
+| `stac` | object \\| null | With as_stac: the record as a STAC 1.1 Item (a GeoJSON Feature that keeps STAC's own field names; mapping in rgis://reference/stac-profile). |
+
+## rgis_ping
+
+**Check rgis-mcp status.** Liveness and capability report: server version, protocol, transport, listed and planned tools (WCS raster subsetting is v0.3), the GSToRE base URL, and circuit-breaker, cache (memory and disk, with its size cap and last sweep) and rate-limit state. Makes no upstream request unless check_api=true, which sends one small GSToRE search to confirm RGIS answers. Next: rgis_ping(check_api=true) to confirm connectivity.
+
+| | |
+| --- | --- |
+| Surface | `core` (see [resources-and-prompts.md](resources-and-prompts.md)) |
+| Transports | http, stdio |
+| Default | on |
+| Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
+| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/search/datasets.json` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `check_api` | boolean |  | false | Also make one small GSToRE search request (vector datasets, limit 1) to confirm RGIS answers and report the vector dataset count. |
+
+**Result fields** (besides the common envelope)
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `pong` | `ok` |  |
+| `version` | string |  |
+| `protocolVersion` | string |  |
+| `transport` | `stdio` \\| `http` |  |
+| `tools` | array of string | Tools this deployment lists. |
+| `plannedTools` | array of string | Tools designed but not built yet (rgis_get_raster_subset is v0.3, stdio-only and off by default; D12). |
+| `rasterEnabled` | boolean |  |
+| `endpoints` | Endpoints |  |
+| `upstream` | UpstreamCheck \\| null | Present when check_api was set. |
+| `health` | Health | Breaker, cache and rate-limit state of this process. |
+
+## rgis_preview_features
+
+**Preview RGIS vector features.** Up to 50 features of an RGIS vector layer in a small area (at most 1 degree), from its WFS, as GeoJSON. Give bbox (WGS84, or UTM / NM State Plane with bbox_crs) or place; default is a 0.05-degree box at the layer centre. properties picks fields; include_geometry=false gives attributes only; where filters the fetched page (partial); with_count adds the total in the area. A full page lists nextBoxes (quadrants) to query, as WFS paging is unavailable. If the WFS fails, returns unfiltered stream features (areaApplied=false). Next: rgis_get_dataset for downloads.
+
+| | |
+| --- | --- |
+| Surface | `features` (see [features.md](features.md)) |
+| Transports | http, stdio |
+| Default | on |
+| Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
+| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wfs`<br>`GET gstore.unm.edu/apps/rgis/search/{nm_gnis,nm_quads}.json`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services.json`<br>`GET gstore.unm.edu/apps/rgis/search/datasets.json`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/dataset.geojson` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `uuid` | string | yes |  | Vector dataset uuid. (max length 64) |
+| `bbox` | array of number \\| null |  | null | [west, south, east, north]; WGS84 unless bbox_crs; at most 1 degree wide. (min items 4; max items 4) |
+| `bbox_crs` | integer \\| null |  | null | EPSG code of bbox: 4326 (default), UTM (26912-26914, 32612-32614) or NM State Plane (32112-32114 m, 2257-2259 US ft). NAD27 is refused. |
+| `place` | string \\| null |  | null | A place name instead of bbox. (max length 120) |
+| `limit` | integer |  | `10` | Features to return (at most 50 by default). (>= 1; <= 500) |
+| `properties` | array of string \\| null |  | null | Only these attribute fields (names from the layer). (max items 30) |
+| `include_geometry` | boolean |  | true | False: attributes only; geometry is not downloaded (smaller). |
+| `coord_precision` | integer |  | `6` | Decimal places of coordinates. (>= 1; <= 8) |
+| `where` | object of string \\| null |  | null | field -> value equality (case-insensitive), applied to the fetched page only (WFS filters are broken upstream); results are partial. |
+| `layer` | string \\| null |  | null | A WFS typename, if several. (max length 120) |
+| `with_count` | boolean |  | false | Also count the features in the area (one more WFS request; slow on very large layers). Ignores where. |
+| `cursor` | string \\| null |  | null | nextCursor of a stream-fallback result: continues that dataset.geojson stream (not area-filtered). (max length 256) |
+
+**Result fields** (besides the common envelope)
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `type` | `FeatureCollection` |  |
+| `features` | array of Feature |  |
+| `uuid` | string |  |
+| `typename` | string \\| null | The WFS typename; absent when the WFS failed before naming it. |
+| `bbox` | array of number \\| null | Area queried [west, south, east, north], WGS84; in stream mode the area asked for (not applied), absent when none is known. |
+| `via` | `wfs` \\| `stream` | wfs: the layer's WFS. stream: its dataset.geojson stream, used because the WFS failed; see areaApplied. |
+| `areaApplied` | boolean | False in stream mode: the features are NOT filtered to the area. |
+| `returned` | integer |  |
+| `truncated` | boolean | True when more features may exist than were returned: the page was full (limit reached) or features were left out to fit the size cap. |
+| `partial` | boolean | True when where was applied to one page only. |
+| `resolvedPlace` | string \\| null |  |
+| `geometryType` | string \\| null |  |
+| `fields` | array of FieldDef \\| null | The layer's fields (when properties, where or include_geometry=false needed them). |
+| `count` | integer \\| null | with_count: features in the area (WFS 1.1.0 hits), before where. |
+| `countStatus` | `ok` \\| `skipped` \\| `failed` \\| `notRequested` | ok, skipped (call budget spent, or no WFS), failed (see notes) or notRequested. |
+| `nextBoxes` | array of array of number \\| null | When the page is full: the 4 quadrants of bbox (WGS84, rounded outward) to query one at a time, since WFS paging is unavailable upstream. |
+| `nextCursor` | string \\| null | Stream mode only: pass as cursor for the next features of the stream. |
+| `warnings` | array of string |  |
+| `attribution` | string |  |
+
+## rgis_render_map
+
+**Render an RGIS map.** A PNG map of one RGIS dataset from its WMS (EPSG:4326), returned as an image plus the layer, extent and size. Give bbox (WGS84, or UTM / NM State Plane with bbox_crs) or place; default is the layer's own extent. point=[lon, lat] also identifies up to 5 vector features there. Maps take 5-10 s upstream; keep width small (default 512). Next: rgis_preview_features for the features' attributes and geometry, or rgis_get_dataset for metadata.
+
+| | |
+| --- | --- |
+| Surface | `maps` (see [maps.md](maps.md)) |
+| Transports | http, stdio |
+| Default | on |
+| Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
+| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wms`<br>`GET gstore.unm.edu/apps/rgis/search/{nm_gnis,nm_quads}.json`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services.json`<br>`GET gstore.unm.edu/apps/rgis/search/datasets.json` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `uuid` | string | yes |  | Dataset uuid. (max length 64) |
+| `bbox` | array of number \\| null |  | null | [west, south, east, north]; WGS84 unless bbox_crs. Default: the layer's box, or 1 km on each side of point when only point is given. (min items 4; max items 4) |
+| `bbox_crs` | integer \\| null |  | null | EPSG code of bbox: 4326 (default), NAD83 UTM 26912-26914, WGS84 UTM 32612-32614, NM State Plane 32112-32114 (m) or 2257-2259 (US ft). NAD27 is refused. |
+| `place` | string \\| null |  | null | A place name instead of bbox. (max length 120) |
+| `width` | integer |  | `512` | Image width in pixels; at most the server's limits.max_map_pixels (1024 by default). (>= 64; <= 2048) |
+| `height` | integer \\| null |  | null | Image height (at most limits.max_map_pixels, 1024 by default); default keeps the area's proportions. The box is widened (and reported) rather than the image stretched. (>= 64; <= 2048) |
+| `transparent` | boolean |  | false | Transparent background (for overlays). |
+| `point` | array of number \\| null |  | null | [lon, lat] to identify features there (vector layers; 1 more request). (min items 2; max items 2) |
+| `layer` | string \\| null |  | null | A WMS layer name, when the service has several. (max length 120) |
+
+**Result fields** (besides the common envelope)
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `uuid` | string |  |
+| `layer` | string |  |
+| `bbox` | array of number | Extent actually drawn [west, south, east, north], EPSG:4326; it may be wider than the area asked for, so the image keeps true proportions. |
+| `width` | integer |  |
+| `height` | integer |  |
+| `srs` | string |  |
+| `mimeType` | string |  |
+| `imageBytes` | integer |  |
+| `resolvedPlace` | string \\| null |  |
+| `identify` | array of IdentifiedFeature \\| null | Features at point (at most 5); null when no point was given. |
+| `attribution` | string |  |
+
+## rgis_resolve_place
+
+**Resolve a New Mexico place.** Turn a New Mexico place name into WGS84 bounding boxes: the state, the 33 counties, 38 tribal areas (with name variants such as San Juan/Ohkay Owingeh) and USGS 7.5' quad codes without a request, then GSToRE's GNIS and quad gazetteers. PLSS townships ('T10N R4E', no request) and sections ('NE1/4 Sec 15 T10N R4E', up to 3 WFS reads) resolve when the township snapshot is bundled; rgis://reference/plss says whether it is. Accents are handled. Next: pass a candidate's bbox, or the name itself as place, to rgis_search_datasets.
+
+| | |
+| --- | --- |
+| Surface | `places` (see [places.md](places.md)) |
+| Transports | http, stdio |
+| Default | on |
+| Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
+| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/search/{nm_gnis,nm_quads}.json`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wfs` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `name` | string | yes |  | A county ('Doña Ana'), tribal area ('Zuni', 'Ohkay Owingeh'), named feature ('Española', 'Sandia Peak'), USGS quad name or code ('35106-A5'), 'New Mexico', or a PLSS description ('T10N R4E', 'T10N R4E S15', 'NE1/4 SW1/4 Sec 15 T10N R4E NMPM'; resolved when the township snapshot is bundled, which rgis://reference/plss reports). A 'kind:' prefix ('tribal:San Juan') picks the kind. (min length 1; max length 120) |
+| `kind` | `auto` \\| `state` \\| `county` \\| `tribal` \\| `quad` \\| `gnis` \\| `plss` |  | `"auto"` | auto recognises PLSS descriptions, then tries local sources (state, county, tribal, quad codes) and the GNIS gazetteer; the others restrict to one source (plss parses PLSS township, range, section and aliquot parts; the lookup needs the township snapshot, and rgis://reference/plss says whether it is bundled). |
+| `limit` | integer |  | `5` | Most candidates returned. (>= 1; <= 10) |
+| `pad_km` | number |  | `0.0` | Grow each box by this many km (useful for GNIS points). (>= 0; <= 100) |
+
+**Result fields** (besides the common envelope)
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `candidates` | array of PlaceOut |  |
+
+## rgis_search_datasets
+
+**Search RGIS datasets.** Search the RGIS catalog (956 vector layers, 1,018 files, 89.6k imagery tiles): words, file names, theme folders, categories, type, format, OGC service, a place or bbox (overlap, ranked by fit), dates added, latest_only to collapse monthly versions. Compact results; page with next_cursor. Next: rgis_get_dataset(uuid) for metadata, services and downloads.
+
+| | |
+| --- | --- |
+| Surface | `discovery` (see [discovery.md](discovery.md)) |
+| Transports | http, stdio |
+| Default | on |
+| Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
+| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/search/datasets.json`<br>`GET gstore.unm.edu/apps/rgis/folders.json`<br>`GET gstore.unm.edu/apps/rgis/search/{nm_gnis,nm_quads}.json` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `query` | string \\| null |  | null | Full-text words (GSToRE), or a dataset file/layer name such as 'NM911_Address_202611' (matched in the local index). (max length 200) |
+| `title` | string \\| null |  | null | Words in the dataset title. (max length 200) |
+| `keywords` | string \\| null |  | null | Metadata keywords. (max length 200) |
+| `author` | string \\| null |  | null | max length 200 |
+| `folder` | string \\| null |  | null | A theme folder path ('Climate/PRISM') or id from rgis_browse_themes; includes subfolders. (max length 300) |
+| `theme` | string \\| null |  | null | Legacy category theme label. (max length 120) |
+| `subtheme` | string \\| null |  | null | max length 120 |
+| `groupname` | string \\| null |  | null | max length 120 |
+| `data_type` | `vector` \\| `imagery` \\| `file` \\| null |  | null | vector (956 layers with WMS/WFS), imagery (89.6k orthophoto and raster tiles) or file (1,018 downloads). Omitted with an area: vector and file. |
+| `format` | string \\| null |  | null | Download format, e.g. shp, tif. (max length 20) |
+| `service` | `wms` \\| `wfs` \\| `wcs` \\| null |  | null |  |
+| `bbox` | array of number \\| null |  | null | [west, south, east, north]; WGS84 degrees unless bbox_crs. (min items 4; max items 4) |
+| `bbox_crs` | integer \\| null |  | null | EPSG code of bbox: 4326 (default), UTM (26912-26914, 32612-32614) or NM State Plane (32112-32114 m, 2257-2259 US ft); converted to WGS84. NAD27 is refused. |
+| `place` | string \\| null |  | null | A place name resolved like rgis_resolve_place ('Bernalillo County', 'tribal:Zuni', '35106-A5'); its first candidate is used. (max length 120) |
+| `pad_km` | number \\| null |  | null | Grow the place's box by this many km. Default: 2 km for point places (GNIS features), 0 otherwise. (>= 0; <= 100) |
+| `bbox_match` | `overlaps` \\| `inside` |  | `"overlaps"` | overlaps: datasets touching the area (statewide layers included); inside: datasets lying within it. |
+| `added_after` | string \\| null |  | null | Added to RGIS on or after (YYYY[-MM[-DD]]). (max length 10) |
+| `added_before` | string \\| null |  | null | Added to RGIS on or before (YYYY[-MM[-DD]]). (max length 10) |
+| `sort` | `relevance` \\| `newest` \\| `oldest` \\| `title` \\| null |  | null | Default: relevance with query or an area (an area ranks by fit), else newest. |
+| `latest_only` | boolean |  | false | Keep only the newest of datasets differing by a date (vector, file). |
+| `limit` | integer |  | `10` | >= 1; <= 50 |
+| `cursor` | string \\| null |  | null | next_cursor of a previous result; repeats that search's filters. (max length 16384) |
+| `view` | `compact` \\| `standard` |  | `"compact"` | compact: id, name, title, type, date; standard adds the rest. |
+
+**Result fields** (besides the common envelope)
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `total` | integer \\| null | Matches in all; absent when not known exactly (complete=false). |
+| `returned` | integer |  |
+| `nextCursor` | string \\| null |  |
+| `complete` | boolean | False when matches beyond those fetched may exist (see hints). |
+| `results` | array of DatasetHit |  |
+| `strategy` | `gstore` \\| `index` \\| `gstore+filter` | gstore: GSToRE search; index: the local vector/file index; gstore+filter: GSToRE matches filtered locally. |
+| `appliedFilters` | object of string |  |
+| `unsupportedFilters` | array of Unsupported |  |
+| `resolvedPlace` | ResolvedPlace \\| null |  |
+| `index` | IndexInfo \\| null |  |
+| `hints` | array of string |  |
+| `attribution` | string |  |
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/tools/places/
+
+---
+title: "Places"
+description: "rgis_resolve_place: counties, tribal areas, USGS quads and GNIS names to WGS84 boxes; accents, name variants and projected boxes (bbox_crs)."
+type: Guide
+tags:
+  - tools
+  - places
+  - gazetteer
+  - coordinates
+generated:
+  by: "claude/opus-5.5"
+  at: "2026-12-03T00:00:00Z"
+sources:
+  - id: design
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/DESIGN.md"
+    title: "rgis-mcp DESIGN.md (D16 coordinates, D17 places)"
+    author: "team:idss-mesa"
+  - id: research
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/RESEARCH.md"
+    title: "rgis-mcp RESEARCH.md (E11, E19, E24, E25)"
+    author: "team:idss-mesa"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# Places
+
+`rgis_resolve_place` turns a New Mexico place name into WGS84 bounding boxes
+(`[west, south, east, north]` in degrees). The search, map and feature tools accept the
+same names directly as `place`, so an agent calls this tool when it wants to see or choose
+between the candidates.
+
+## Kinds and sources
+
+| Kind | Source | Upstream requests |
+|---|---|---|
+| `state` | "New Mexico", from the bundled county snapshot | 0 |
+| `county` | The 33 counties (bundled `nm_counties` snapshot) | 0 |
+| `tribal` | The 38 tribal areas of the 2020 Census AIANNH layer on RGIS (bundled snapshot) | 0 |
+| `quad` | USGS 7.5-minute quad codes (`35106-A5`) from a deterministic grid; quad names from GSToRE's `nm_quads` gazetteer | 0 for a code, 1 for a name |
+| `gnis` | GSToRE's `nm_gnis` gazetteer: towns, peaks, schools and other named features | 1 |
+
+`kind="auto"` (the default) tries the local sources first and then the GNIS gazetteer.
+Gazetteer answers are cached for 7 days and always requested with `limit=10`. A
+`kind:` prefix in the name picks the kind, which matters when a name is ambiguous:
+`tribal:San Juan` is Ohkay Owingeh, `county:San Juan` is the county.
+
+Each candidate carries `label`, `kind`, `bbox`, `confidence` (1.0 for an exact match,
+lower for prefix, fuzzy or partial matches), `source` (`snapshot`, `gazetteer` or
+`grid`, plus `wfs` for PLSS), `isPoint`, and where they apply `quadCode`, `gnisId` and
+`featureClass`; PLSS candidates add `plssId`, `firstDivisionId`, `approximate` and
+`notes`.
+
+## Accents and spelling
+
+Names are accent-folded before any gazetteer call, because GSToRE's gazetteers find
+nothing for accented queries (RESEARCH E11). `Española`, `Doña Ana` and `Peñasco` all
+work, as do their unaccented spellings. Some names are stored upstream with lost
+characters (`?` in place of a letter); such candidates are flagged `textGarbled: true`.
+
+## Tribal areas
+
+The 38 areas are 24 reservations and pueblos, 12 off-reservation trust lands and 2
+joint-use areas. The resolver accepts the usual name variants, for example
+**Ohkay Owingeh** and San Juan, **Kewa** and Santo Domingo, **Diné** and Navajo; the full
+list is in `rgis://reference/tribal-areas`. A reservation that also has off-reservation
+trust land gets an extra "all lands in New Mexico" candidate covering both. The boxes are
+bounding boxes of statistical boundaries, not legal boundaries, and every tribal result
+carries a data-sovereignty note; see [Tribal data](../guides/tribal-data.md).
+
+## Points and padding
+
+GNIS features are points (`isPoint: true`). `pad_km` (0 to 100) grows every box by that
+many kilometres. `rgis_search_datasets` searches a point place as a box 2 km around it
+unless you pass `pad_km`. Few datasets match a bare point, so pad generously for
+"near X" questions.
+
+## Projected boxes: `bbox_crs`
+
+Agents normally give WGS84 longitude and latitude. `rgis_search_datasets`,
+`rgis_render_map` and `rgis_preview_features` also accept a box in a projected
+coordinate system with `bbox_crs` (DESIGN D16):
+
+| `bbox_crs` | Meaning | Handling |
+|---|---|---|
+| `4326`, `4269` | WGS84, NAD83 geographic | Passed through |
+| `26912`, `26913`, `26914` | NAD83 / UTM zones 12N to 14N (m) | Converted |
+| `32612`, `32613`, `32614` | WGS84 / UTM zones 12N to 14N (m) | Converted |
+| `32112`, `32113`, `32114` | NAD83 / New Mexico State Plane East, Central, West (m) | Converted |
+| `2257`, `2258`, `2259` | NAD83 / New Mexico State Plane East, Central, West (US survey ft) | Converted |
+| NAD27 (`4267`, `26701` to `26722`, `32012` to `32014`) | NAD27 geographic, UTM and State Plane | Refused with `invalid_argument` |
+
+Conversion uses a pure-Python Transverse Mercator (Karney 2011 series) with densified
+edges, so the WGS84 box always encloses the projected one. Only EPSG:4326 boxes are ever
+sent to GSToRE: its search returns HTTP 520 for a projected `epsg=` and its WMS refuses
+State Plane (RESEARCH E19). **NAD27 is refused** because moving NAD27 coordinates to NAD83
+needs the NADCON datum-shift grids; in New Mexico the shift is tens of metres and varies
+across the state, and a formula without the grids would place boxes wrongly without
+saying so. Convert NAD27 data in GIS software first.
+
+## PLSS (planned for v0.2)
+
+Planned for v0.2 (needs the township snapshot): `kind="plss"` for Public Land Survey
+System descriptions such as `T10N R4E` or `T10N R4E S15` on the New Mexico Principal
+Meridian. Townships will come from a bundled snapshot of the BLM CadNSDI township layer
+on RGIS (no request); a section will need a small, cached WFS lookup. The resolver is in
+the tree, but this build bundles no township snapshot yet, so a PLSS description gets a
+note asking for a `bbox` instead. A PLSS `place` in the search, map and feature tools then
+fails with `not_found`, and that note is its `details.reason` and part of its hint.
+`rgis://reference/plss` lists the accepted forms and says whether the snapshot is present.
+
+## Next steps
+
+Pass a candidate's `bbox`, or the name itself as `place`, to `rgis_search_datasets`
+([Discovery](discovery.md)), `rgis_render_map` ([Maps](maps.md)) or
+`rgis_preview_features` ([Features](features.md)).
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/tools/discovery/
+
+---
+title: "Discovery"
+description: "rgis_browse_themes and rgis_search_datasets: the theme tree, filters, the gstore, index and gstore+filter strategies, area overlap, cursors and hints."
+type: Guide
+tags:
+  - tools
+  - discovery
+  - search
+  - themes
+generated:
+  by: "claude/opus-5.5"
+  at: "2026-12-03T00:00:00Z"
+sources:
+  - id: design
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/DESIGN.md"
+    title: "rgis-mcp DESIGN.md (section 4, D13)"
+    author: "team:idss-mesa"
+  - id: research
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/RESEARCH.md"
+    title: "rgis-mcp RESEARCH.md (E5-E8, E10)"
+    author: "team:idss-mesa"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# Discovery
+
+Two tools find datasets: `rgis_browse_themes` walks the RGIS theme tree, and
+`rgis_search_datasets` searches the catalogue. About 98% of the 91,619 records are
+imagery tiles; the 956 vector layers and 1,018 files are what most questions are about.
+
+## rgis_browse_themes
+
+The RGIS viewer organises datasets in **22 top-level themes and 366 folders**. Give a
+`path` such as `Climate/PRISM` (or a `folder_id`) and a `depth` of 1 or 2 to see a node
+and its children (`id`, `name`, `path`, `hasChildren`, `children`). The tree comes from
+GSToRE's `folders.json` (cached 24 h); when that fails, from the bundled snapshot, and the
+result says so (`treeSource`, `treeRetrieved`).
+
+- `with_counts=true` adds `datasetCount` to the children, at a cost of one `limit=1`
+  search each, at most 6 per call (`countsComplete` is false when more children exist).
+- `scheme="categories"` walks the **legacy** labels instead: theme, subtheme and
+  groupname. They are noisy (2024 NAIP sits under a "2018 NAIP" label, RESEARCH E10), so
+  prefer folders.
+
+Pass a node's path as `folder`, or its labels as `theme`, `subtheme` and `groupname`, to
+`rgis_search_datasets`. The whole folder tree is also the resource
+`rgis://reference/themes`, and the categories with counts are `rgis://reference/categories`.
+
+## rgis_search_datasets
+
+### Filters
+
+| Group | Inputs |
+|---|---|
+| Text | `query`, `title`, `keywords`, `author` |
+| Catalogue | `folder`, `theme`, `subtheme`, `groupname` |
+| Type and format | `data_type` (`vector`, `imagery`, `file`), `format`, `service` |
+| Place | `place` or `bbox` (with `bbox_crs`), `pad_km`, `bbox_match` (`overlaps` or `inside`) |
+| Dates added | `added_after`, `added_before` (when a record was added or republished, not what period the data covers) |
+| Order and paging | `sort` (`relevance`, `newest`, `oldest`, `title`), `latest_only`, `limit` 1 to 50, `cursor` |
+| Output | `view` (`compact`, the default, or `standard`) |
+
+[Search parameters](search-parameters.md) says how each filter is applied.
+
+### Strategies
+
+Each call picks one strategy and reports it in `strategy`:
+
+- **`gstore`**: a plain pass-through to GSToRE's `search/datasets.json`, paged upstream,
+  with `version=3` always sent (version 2 truncates its JSON, RESEARCH E5). Used with no
+  area (or for imagery), no `latest_only` and no title sort. One request per page.
+- **`index`**: a local index of every vector and file record (about 1,974), refreshed
+  daily in the background and bundled as a snapshot (DESIGN D13). Used for an area,
+  `latest_only` or a dataset name without other text or folder filters. It makes no
+  request besides, sometimes, one imagery count. `index.source` says whether the answer
+  came from a live crawl, the disk copy or the bundled snapshot.
+- **`gstore+filter`**: text or folder filters combined with an area, `latest_only` or a
+  title sort. Up to 4 pages of 100 GSToRE matches are fetched and filtered locally;
+  `complete=false` (and no `total`) when more matches exist or the call budget ran out.
+
+When GSToRE search fails, vector and file questions are answered from the index with word
+matching, and a note says so.
+
+### Areas: overlap versus GSToRE's "inside"
+
+GSToRE's own `box=` filter matches only datasets that lie **entirely inside** the box
+(RESEARCH E6), so a statewide roads layer never matches a county. rgis-mcp tests
+**overlap** against the local index instead (`bbox_match="overlaps"`, the default) and,
+with `sort="relevance"`, ranks results by how well each extent fits the area
+(intersection over union), so county layers come before statewide ones.
+`bbox_match="inside"` keeps only datasets inside the area. Imagery keeps GSToRE's inside
+test, which suits small tiles; with an area and no `data_type` the result counts the
+imagery tiles inside the area in a hint.
+
+A `bbox` outside New Mexico gives a hint, not an error: some datasets, such as PRISM,
+cover the conterminous US.
+
+### Dataset names, duplicates and versions
+
+- No GSToRE parameter matches a dataset's file or layer name (RESEARCH E7). A `query`
+  that is an exact name (`NM911_Address_202611`), or a name prefix of at least 6
+  characters containing `_`, is looked up in the index; other words stay full-text
+  search, and names containing them are listed as a hint.
+- GSToRE pages can repeat a record (RESEARCH E8); duplicates are removed and counted in a
+  note.
+- Many layers come in monthly or yearly versions. `latest_only=true` keeps the newest
+  of records whose name and title differ only by a date. Without `data_type`,
+  `latest_only` and `sort="title"` cover vector and file data only and report
+  `data_type` in `unsupportedFilters`.
+
+### Results, cursors and hints
+
+- `view="compact"` results are about 60 to 90 tokens each: uuid, title, type, date and a
+  few flags. `view="standard"` adds boxes, services, formats and categories.
+- Page with `nextCursor`: pass it back as `cursor` alone. It carries the normalised
+  filters and the resolved area, so later pages make no place lookup, and it is
+  re-validated like fresh input (a forged cursor gets `invalid_argument`).
+- `total` is GSToRE's count for `gstore`, the index count for `index`, and absent when
+  `complete=false`.
+- A filter the active strategy cannot apply is listed in `unsupportedFilters`, never
+  silently dropped. `appliedFilters` shows what was used and `hints` suggest next moves.
+- Every result carries a generic EDAC/RGIS `attribution`; the per-dataset citation comes
+  from `rgis_get_dataset` ([Datasets](datasets.md)).
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/tools/search-parameters/
+
+---
+title: "Search parameters"
+description: "How rgis_search_datasets applies each filter, by strategy (a mirror of the rgis://reference/search-parameters resource)."
+type: Reference
+tags:
+  - tools
+  - search
+  - reference
+  - generated
+generated:
+  by: "process:gen_resource_docs"
+  at: "2026-12-03T00:00:00Z"
+sources:
+  - id: resource
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/src/rgis_mcp/resources_static/search-parameters.md"
+    title: "rgis://reference/search-parameters (bundled resource)"
+    author: "team:idss-mesa"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# Search parameters
+
+This page mirrors the server resource `rgis://reference/search-parameters`, which an agent
+can read at any time without an upstream request. The text below the line is copied from
+the bundled file by `scripts/gen_resource_docs.py`; [Discovery](discovery.md) explains the
+strategies in prose.
+
+---
+
+<!-- BEGIN GENERATED GUIDE search-parameters.md (scripts/gen_resource_docs.py; do not edit) -->
+
+## rgis_search_datasets parameters
+
+How each filter of `rgis_search_datasets` is applied. The result's `strategy` and
+`appliedFilters` say what happened on each call.
+
+### Strategies
+
+| strategy | When | What it does |
+|---|---|---|
+| `gstore` | No area (or `data_type='imagery'`), no `latest_only`, no title sort | GSToRE `search/datasets.json?version=3`, paged upstream. `total` is GSToRE's count. |
+| `index` | An area or `latest_only` without text or folder filters, or a dataset file/layer name in `query` (an exact name, or a name prefix of 6+ characters with `_`, such as `NM911_Address`) | The local index of every vector and file record (about 1,974), refreshed every 24 h. `index.source` says whether it is a live crawl, the disk copy or the bundled snapshot. |
+| `gstore+filter` | Text or folder filters plus an area, `latest_only` or `sort='title'` | Up to 4 pages of 100 GSToRE matches (without `box`), filtered and sorted locally. `complete=false` when more matches exist. |
+
+If GSToRE search fails, vector and file questions are answered from the local index with word
+matching, and a note says so.
+
+### Filters
+
+| Parameter | GSToRE | Local index |
+|---|---|---|
+| `query` | Full-text `query=` | A file or layer name such as `NM911_Address_202611` is looked up by name (GSToRE cannot, RESEARCH.md E7). Fallback: every word must start a word of the title, name, author or category. |
+| `title`, `keywords` | `title=`, `keywords=` | Fallback only, as for `query`. |
+| `author` | `author=` | Words in the author. |
+| `folder` | `folders=<id>`, includes subfolders | Not available (records carry no folder). |
+| `theme`, `subtheme`, `groupname` | Legacy category labels | Exact label match (case and accents ignored). |
+| `data_type` | `taxonomy=vector\|geoimage\|file` | Vector and file only. Without `data_type`, an area, `latest_only` or `sort='title'` leaves imagery out; `unsupportedFilters` or a count hint says so. |
+| `format` | `format=` | A download format of the record (`shp`, `zip`, `tif`, `sid`, ...). |
+| `service` | `service=` | An advertised OGC service. `services` is empty for some layers whose WMS and WFS work (E12). |
+| `place`, `bbox` | `box=`: the dataset lies **inside** the box (E6); used for imagery only | Overlap (`bbox_match='overlaps'`, default) or containment (`'inside'`). A point place (a GNIS feature) becomes a box 2 km around it; `pad_km` sets another size. A PLSS description (`T10N R4E`, `T10N R4E S15`) also works when the township snapshot is bundled (rgis://reference/plss says whether it is): townships cost no request, a section up to 3 WFS reads. |
+| `added_after`, `added_before` | `start_time=`, `end_time=` (YYYYMMDD) on the date added (`lastupdate`) | The same dates, inclusive. |
+| `latest_only` | Not available | Records whose name and title differ only by a date (`NM911_Address_202611`, `..._202610`) keep the newest. Conservative: different vintages with other name changes stay separate. |
+| `sort` | `newest`/`oldest` via `sort=lastupdate&dir=`; `title` is refused upstream (HTTP 400) | `relevance` with an area ranks by box fit (intersection over union); `newest`, `oldest`, `title`. |
+
+### Paging
+
+`limit` is 1 to 50 (default 10). Pass `next_cursor` back as `cursor` alone: it carries the
+filters and the resolved area, so later pages need no place lookup. Results the result-size
+budget cannot hold are trimmed from the end and the cursor continues after them.
+
+### GSToRE quirks handled
+
+- `version=3` is always sent; version 2 truncates its JSON (E5).
+- Pages can repeat a record (E8); duplicates are removed and counted in a note.
+- `limit=0` reports `total: 0`, so counts use `limit=1` (2026-12-02).
+- Dates are when a record was added or republished, not what period the data covers (E26).
+
+<!-- END GENERATED GUIDE -->
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/tools/datasets/
+
+---
+title: "Datasets"
+description: "rgis_get_dataset: the record, services, downloads and sizes, the FGDC/ISO metadata summary, fields, citation, licence block and STAC Items."
+type: Guide
+tags:
+  - tools
+  - metadata
+  - citation
+  - licence
+  - stac
+generated:
+  by: "claude/opus-5.5"
+  at: "2026-12-03T00:00:00Z"
+sources:
+  - id: design
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/DESIGN.md"
+    title: "rgis-mcp DESIGN.md (section 4, D4, D10)"
+    author: "team:idss-mesa"
+  - id: research
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/RESEARCH.md"
+    title: "rgis-mcp RESEARCH.md (E12, E13, E18, E23, E24, E26)"
+    author: "team:idss-mesa"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# Datasets
+
+`rgis_get_dataset(uuid=...)` describes one dataset: its title, type (`vector`, `imagery`
+or `file`), dates, box, categories, OGC services, download links, a citation and a licence
+block. Take the uuid from a search result; never guess one.
+
+## What `include` adds
+
+`include` is a subset of `metadata`, `fields` and `sizes`. It **replaces** the default
+`["metadata"]` rather than adding to it, so keep `"metadata"` in the list:
+
+| `include` | Adds | Upstream requests |
+|---|---|---|
+| `[]` | Nothing: record, services, downloads, citation and a minimal licence | 1 |
+| `["metadata"]` (default) | The metadata summary and the licence's use constraints | 2 to 3 |
+| `["metadata", "fields"]` | Also the attribute fields of a vector layer (`attributes.json`) | 3 to 4 |
+| `["metadata", "sizes"]` | Also download sizes, by HEAD request | up to 4 more |
+
+### Metadata
+
+The summary (`metadata`) gives the abstract, purpose, originators, publisher and dates,
+the time period, progress and update frequency, theme and place keywords, the contact
+organisation, a box and online links. It reads **FGDC first, then ISO 19115**: FGDC
+carries the licence fields and is much smaller and faster than the regenerated ISO
+document (RESEARCH E13). A metadata failure becomes a note, not an error.
+`metadataStandards` lists what the record offers.
+
+### The record and its fallbacks
+
+The record comes from `datasets/{uuid}/services.json`. When that fails upstream (not a 404)
+it comes from `search/datasets.json?uuid=...`, and then from the local index;
+`recordSource` (`services`, `search` or `index`) says which. Records can take up to about
+29 s upstream (RESEARCH E12), so they are cached for 6 hours.
+
+### Services
+
+`services` lists the WMS, WFS and WCS GetCapabilities URLs. Some records list no services
+even though they work; then the services are derived from the type (vector: WMS and WFS;
+imagery: WMS and WCS) and marked `derived: true`. "File" datasets have no services.
+
+### Downloads and sizes
+
+`downloads` lists the original and derived files (all zip archives) with their format and
+URL. **rgis-mcp never fetches a download body** (DESIGN D4): files reach 23.7 GB.
+With `"sizes"`, up to 4 HEAD requests (`limits.max_head_requests`) read
+`Content-Length`, originals first, then by format. A HEAD that fails, stalls or has no
+length gives `sizeStatus: "unknown"`; files not checked are `"not_checked"`. Tell users the
+size before suggesting a download.
+
+## Citation and licence
+
+`citation` is built from the metadata: originators, year and title, "Distributed by the New
+Mexico Resource Geographic Information System (RGIS), Earth Data Analysis Center,
+University of New Mexico", the dataset URL and the access date.
+
+`licence` always has `"status": "unverified"` (RESEARCH E23, DESIGN D10): RGIS publishes
+no terms of use. From the FGDC metadata it carries `useConstraints` (`useconst`),
+`accessConstraints`, `credit` (`datacred`), the `originators` and the distribution
+liability `disclaimer` (`distliab`). Those fields come from the metadata, so they are
+filled only when `include` has `"metadata"`. See the [data policy](../guides/data-policy.md)
+and [Citing](../about/citing.md).
+
+A dataset about tribal lands (detected from its title, name or categories) gets a note
+pointing to the data policy; see [Tribal data](../guides/tribal-data.md).
+
+## STAC Items: `as_stac`
+
+`as_stac=true` adds `stac`, the record as a STAC 1.1 Item. With the metadata it carries
+the time period and citation; a WMS GetCapabilities request (cached 24 h) supplies layer
+names for the `wms` link when the call budget allows. The resource
+`rgis://dataset/{uuid}/stac` returns only the Item. On the index fallback there is no raw
+record, so `stac` is null with a note. The mapping is described in
+[STAC crosswalk](../guides/stac-crosswalk.md).
+
+## The same views as resources
+
+| Resource template | Runs | Requests |
+|---|---|---|
+| `rgis://dataset/{uuid}` | `include=[]` | 1 |
+| `rgis://dataset/{uuid}/metadata` | `include=["metadata"]` | 2 to 3 |
+| `rgis://dataset/{uuid}/fields` | `include=["fields"]` | 2 |
+| `rgis://dataset/{uuid}/stac` | `include=["metadata"]`, `as_stac=true`; only the Item | 2 to 4 |
+
+## Feature counts
+
+`rgis_get_dataset` does not count features. For the number of features of a vector layer
+in an area, call `rgis_preview_features(uuid=..., place=... or bbox=..., with_count=true)`:
+it adds `count` and `countStatus` from one WFS 1.1.0 `RESULTTYPE=hits` request, which
+honours the box. Counting large layers can take 15 s or more, and a count that fails is a
+note, never an error. See [Features](features.md#feature-counts).
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/tools/maps/
+
+---
+title: "Maps"
+description: "rgis_render_map: WMS PNG maps in EPSG:4326 with layer names from GetCapabilities, size caps and identify at a point."
+type: Guide
+tags:
+  - tools
+  - maps
+  - wms
+generated:
+  by: "claude/opus-5.5"
+  at: "2026-12-03T00:00:00Z"
+sources:
+  - id: design
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/DESIGN.md"
+    title: "rgis-mcp DESIGN.md (section 4, D7, D9)"
+    author: "team:idss-mesa"
+  - id: research
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/RESEARCH.md"
+    title: "rgis-mcp RESEARCH.md (E14, E17, E19)"
+    author: "team:idss-mesa"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# Maps
+
+`rgis_render_map(uuid=..., place=... or bbox=...)` draws one dataset from its WMS and
+returns the PNG as MCP image content, beside a JSON result with the `layer`, the `bbox`
+actually drawn, `width`, `height`, `srs`, `mimeType`, `imageBytes` and an `attribution`.
+
+## How the map is requested
+
+- **WMS 1.1.1 GetMap in EPSG:4326** (`SRS=EPSG:4326`, box west,south,east,north). The
+  RGIS WMS (MapServer 6.0.3) refuses NM State Plane (EPSG:32113) with "Invalid SRS"
+  (RESEARCH E19), so projected boxes are converted first: pass them with `bbox_crs`
+  (see [Places](places.md)).
+- **The layer name comes from GetCapabilities** (cached 24 h), never from the dataset's
+  raw name (DESIGN D7): names that start with a digit are served with a `g_` prefix
+  (RESEARCH E14). Pass `layer` only when a dataset's WMS lists several layers.
+- With no area, the map shows the layer's whole extent; with only `point`, a box reaching
+  1 km on each side of the point.
+- The image is never stretched: when the area's ground proportions do not fit the image
+  size, the shorter side of the box is widened and the box actually drawn is reported.
+
+## Size limits
+
+- `width` and `height` run from 64 px to `limits.max_map_pixels`: **1024 px by default**,
+  configurable up to 2048 (the WMS's own limit). The default width is 512; keep maps
+  small, since rendering takes 5 to 10 s upstream.
+- `limits.max_image_bytes` (3 MB by default) caps the PNG, because it travels as base64
+  inside the result and must fit the hard result-size cap. A larger map fails with
+  `result_too_large` and a hint to lower `width`.
+- `transparent=true` asks for a transparent background, for overlaying.
+
+## Identify: `point`
+
+`point=[lon, lat]` also runs a WMS GetFeatureInfo at that point and returns up to 5
+features under it in `identify` (vector layers; GML or plain-text answers are parsed).
+It costs one more request.
+
+## Failures
+
+A GetMap is **never retried** (DESIGN D9). An HTTP 520 from a dataset's WMS usually means
+that dataset's service is broken upstream (RESEARCH E17): it gives `upstream_error` for
+that one dataset and does not pause maps for other datasets. Try another dataset or use
+the download links from `rgis_get_dataset`. See [Troubleshooting](../guides/troubleshooting.md).
+
+## Next steps
+
+`rgis_preview_features` returns the attributes and geometry of the features
+([Features](features.md)); `rgis_get_dataset` gives metadata, downloads and the citation
+([Datasets](datasets.md)). For full layers in QGIS or GDAL, see the
+[OGC cookbook](../guides/ogc-cookbook.md).
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/tools/features/
+
+---
+title: "Features"
+description: "rgis_preview_features: up to 50 WFS features as GeoJSON for a small area, chosen columns, client-side where, optional counts, nextBoxes and the feature-stream fallback."
+type: Guide
+tags:
+  - tools
+  - features
+  - wfs
+  - geojson
+generated:
+  by: "claude/opus-5.5"
+  at: "2026-12-05T00:00:00Z"
+sources:
+  - id: design
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/DESIGN.md"
+    title: "rgis-mcp DESIGN.md (section 4, D4-D7)"
+    author: "team:idss-mesa"
+  - id: research
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/RESEARCH.md"
+    title: "rgis-mcp RESEARCH.md (E14-E16, E18)"
+    author: "team:idss-mesa"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# Features
+
+`rgis_preview_features(uuid=..., place=... or bbox=...)` returns a few features of a
+vector layer as a GeoJSON FeatureCollection, with `returned`, `truncated`, `partial`,
+`warnings`, the layer's `typename` and the `bbox` queried. It is a **preview**, not a
+download: for whole layers use the download links from `rgis_get_dataset` or the WFS
+directly ([OGC cookbook](../guides/ogc-cookbook.md)).
+
+## How features are requested
+
+- **WFS 1.0.0 GetFeature**, with the box in longitude/latitude. GSToRE's WFS returns GML2,
+  which rgis-mcp converts to GeoJSON in pure Python. WFS 1.1.0 is not used for features,
+  because it returns latitude/longitude axis order (RESEARCH E16); it is used only for the
+  optional count (`with_count`, below).
+- **A feature request sends only `SERVICE`, `VERSION`, `REQUEST`, `TYPENAME`, `BBOX`,
+  `MAXFEATURES` and `PROPERTYNAME`**, and every GetFeature carries `MAXFEATURES`. A count
+  is a separate WFS 1.1.0 request with `RESULTTYPE=hits` and no `MAXFEATURES`. `FILTER`,
+  `FEATUREID` and `RESOURCEID` are broken upstream and `STARTINDEX` is unreliable, so all
+  four are refused before any request, on every redirect hop too (DESIGN D5, D6).
+- The typename comes from GetCapabilities (cached 24 h), never from the dataset's raw name
+  (DESIGN D7, RESEARCH E14). Pass `layer` only when a WFS lists several.
+- Field names given in `properties` or `where` are checked against DescribeFeatureType
+  first (cached 24 h), because a wrong PROPERTYNAME makes MapServer fail with an HTTP 520.
+  Names are case-sensitive on the WFS path; close matches are suggested. `where` values are
+  compared case-insensitively. In stream mode (below) field names in `properties` and
+  `where` are matched case-insensitively too.
+
+## Inputs
+
+| Input | Meaning |
+|---|---|
+| `bbox` or `place` | The area, at most **1 degree** across (`limits.max_bbox_degrees`). `bbox_crs` accepts UTM and NM State Plane boxes (see [Places](places.md)). With neither, a 0.05-degree box at the centre of the layer's extent. |
+| `limit` | 1 to `limits.max_features` (50 by default). |
+| `properties` | Only these attribute fields. Names come from `rgis_get_dataset(include=["metadata","fields"])` or from the `fields` list this tool returns. |
+| `include_geometry` | `false` returns attributes only and does not download geometry (much smaller). |
+| `coord_precision` | Decimal places of coordinates, 1 to 8 (default 6). |
+| `where` | Up to 5 `{"FIELD": "value"}` equality tests (values compared case-insensitively), applied **on the client** to the page fetched. The result is then marked `partial: true`: matches outside that page are not seen. |
+| `with_count` | `true` also counts the features in the area (one more WFS request). See [Feature counts](#feature-counts). |
+| `cursor` | The `nextCursor` of a stream-fallback result, to read the next features of that dataset's stream. See [Fallback for a broken WFS](#fallback-for-a-broken-wfs). |
+
+## Limits
+
+- The GeoJSON is capped at `limits.max_feature_bytes` (**64 KB** by default). Features
+  that do not fit are left out, `truncated` is true and a warning says so; large polygons
+  may come back with only a `bbox` in place of their geometry.
+- WFS attributes are all typed as strings, and features have no stable id (RESEARCH E16).
+- A GetFeature is never retried. An HTTP 520 means that dataset's WFS is broken upstream;
+  it affects that dataset only.
+
+## Feature counts
+
+`with_count=true` adds `count`, the number of features in the area, from one WFS 1.1.0
+`RESULTTYPE=hits` request, which honours the box (RESEARCH E16). It counts features in the
+area before `where`, not matches for `where`. The request runs after the GetFeature, costs
+one more of the call's 8 upstream requests, and can take 15 s or more on layers with about
+a million features (the NM911 address points). `countStatus` says what happened:
+
+| `countStatus` | Meaning |
+|---|---|
+| `ok` | `count` is set. |
+| `skipped` | No request was left in the call's budget, or the result came from the stream (counting needs the WFS). A note says which. |
+| `failed` | The count request failed or its answer was unusable; a note gives the reason. |
+| `notRequested` | `with_count` was not set (the default). |
+
+A count that fails is a note, never an error: the features are returned either way.
+
+## Fallback for a broken WFS
+
+When a **known vector** dataset's WFS fails in a way that belongs to that dataset (an HTTP
+5xx such as GSToRE's 520, or an OGC exception), rgis-mcp reads the first features of its
+`datasets/{uuid}/dataset.geojson` stream instead (RESEARCH E18), with one more request.
+The stream is always read with a small `limit` (at most 51: a page of 50 plus one
+look-ahead row) and never in full (DESIGN D4), its size is capped by
+`limits.features_stream_max_bytes`, and a redirect of a stream request is never followed.
+The fallback is not tried for an unknown uuid, `not_found`, a network error, a 429 or a
+spent call budget, and `limits.features_stream_fallback: false` turns it off.
+
+A stream result says so:
+
+- `via` is `"stream"` (otherwise `"wfs"`).
+- `areaApplied` is **`false`**: the stream has no area filter, so the features are **not**
+  limited to `bbox` or `place`. A note gives which features of the stream these are and,
+  with geometry, how many of them fall inside the area. Do not present them as being
+  inside the user's place.
+- `nextCursor` reads the next features of the same stream: pass it back as `cursor` with
+  the same `uuid`. Cursors exist in stream mode only, and stop at offset 1000.
+- `with_count` is `skipped` (counting needs the WFS), and `typename` may be absent.
+
+If the stream fails too, the original WFS error stands, annotated with the fallback's
+outcome and the dataset's download formats, with a hint to `rgis_get_dataset`.
+
+## Paging
+
+WFS 1.1.0 `STARTINDEX` paging is **not** used. On GSToRE's MapServer 6.0.3 it did not
+offset consistently when tested on 2026-12-03, and 1.0.0 and 1.1.0 can order the same
+features differently, so pages could skip or repeat features. Instead, a full WFS page
+lists `nextBoxes`: the four quadrants of the box queried (north-west, north-east,
+south-west, south-east; WGS84, rounded outward), to query one by one. A box too small to
+split gives none. For whole layers use the downloads.
+
+## Next steps
+
+`rgis_get_dataset` gives the download links and the citation ([Datasets](datasets.md));
+`rgis_render_map` draws the layer ([Maps](maps.md)).
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/tools/resources-and-prompts/
+
+---
+title: "Resources and prompts"
+description: "The guides, reference resources, dataset templates and prompts rgis-mcp serves (generated table), what each costs upstream, and rgis_ping."
+type: Reference
+tags:
+  - tools
+  - resources
+  - prompts
+  - status
+generated:
+  by: "claude/opus-5.5"
+  at: "2026-12-05T00:00:00Z"
+sources:
+  - id: resources
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/src/rgis_mcp/resources.py"
+    title: "rgis-mcp resources.py"
+    author: "team:idss-mesa"
+  - id: prompts
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/src/rgis_mcp/prompts.py"
+    title: "rgis-mcp prompts.py"
+    author: "team:idss-mesa"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# Resources and prompts
+
+Besides its tools, rgis-mcp serves MCP **resources** (documents an agent reads) and
+**prompts** (task templates a user picks). The table at the end of this page is generated
+from the server's own lists, so it always matches what `resources/list`,
+`resources/templates/list` and `prompts/list` return.
+
+## Where to start
+
+- Read **`rgis://guide/agent-workflow`** first. It explains the usual path from a question
+  to a dataset, the GSToRE quirks, the politeness limits and the error codes. It is
+  mirrored on this site as [Agent workflow](../guides/agent-workflow.md).
+- Read **`rgis://guide/data-policy`** before advising on redistribution, citation or
+  tribal data ([Data policy](../guides/data-policy.md)).
+- Read **`rgis://guide/ogc-cookbook`** when a user wants whole layers in QGIS or GDAL
+  ([OGC cookbook](../guides/ogc-cookbook.md)).
+- After an `upstream_unavailable` error, read **`rgis://reference/endpoint-status`**: the
+  GSToRE routes known to be broken, and the live circuit-breaker, cache, rate-limit and
+  index state of this server.
+
+- `rgis://reference/plss` lists the PLSS descriptions `rgis_resolve_place` will accept and
+  says whether this build bundles the township snapshot they need (PLSS lookup is planned
+  for v0.2; see [Places](places.md#plss-planned-for-v02)).
+
+The guides and `rgis://reference/*` documents cost **no upstream request**: they come
+from bundled files, snapshots or the server's own state.
+
+## What the dataset templates cost
+
+The `rgis://dataset/{uuid}` templates run `rgis_get_dataset`, so they do make upstream
+requests (and are cached for an hour):
+
+| Template | Upstream requests |
+|---|---|
+| `rgis://dataset/{uuid}` | 1 |
+| `rgis://dataset/{uuid}/metadata` | 2 to 3 |
+| `rgis://dataset/{uuid}/fields` | 2 |
+| `rgis://dataset/{uuid}/stac` | 2 to 4 |
+
+A resource read that fails because of the caller (an unknown URI, a malformed uuid) is a
+JSON-RPC `-32602` error; an upstream or internal failure is `-32603`.
+
+## Prompts
+
+`rgis_find_data_for_place(place, topic?)` walks an agent through resolving a place,
+searching, inspecting the two or three best datasets and previewing them, with the
+politeness, licence and tribal-data reminders. In Claude Code it is the slash command
+`/mcp__rgis__rgis_find_data_for_place`.
+
+Three more prompts script other common paths:
+
+- `rgis_sample_vector_data(dataset, place?, fields?)`: find a vector dataset (by uuid, file
+  or layer name, or title words), check its fields and preview a few features with their
+  attributes from its WFS. `place` must be small enough for a preview (at most 1 degree
+  across; default the layer's centre); `fields` is a comma-separated list of up to 10
+  attribute names.
+- `rgis_imagery_for_area(place, year?, product?)`: find aerial imagery and other raster
+  tiles (NAIP, DOQQ, DEM, US Topo) covering a place, with acquisition dates, sizes and a map
+  preview. `year` is `YYYY` or `YYYY-YYYY`; `product` holds imagery words such as `NAIP`.
+- `rgis_cite_datasets(uuids, style?)`: citations, credit lines and use constraints for up
+  to 10 datasets a work used, with EDAC/RGIS as distributor. `style` is `text` (default) or
+  `bibtex`.
+
+Each is also a slash command in Claude Code (`/mcp__rgis__<prompt name>`). All four are in
+the generated table below.
+
+## rgis_ping
+
+`rgis_ping` is the `core` tool. Without arguments it makes **no** upstream request and
+reports the server version, protocol, transport, the listed and planned tools, whether
+raster is enabled, the GSToRE base URL, and the health of each endpoint family: its
+circuit-breaker state, the cache (entries, hits, the oldest entry's age, and for the disk
+layer its hits, files, bytes, size cap and last sweep) and the rate limiter. `check_api=true` adds one small GSToRE search to confirm that RGIS answers.
+`rgis-mcp --check` runs the same report offline from the command line.
+
+## Every resource, template and prompt
+
+<!-- BEGIN GENERATED RESOURCES (scripts/gen_resource_docs.py; do not edit) -->
+
+**Resources** (no upstream request)
+
+| URI | Title | MIME type | Description |
+| --- | --- | --- | --- |
+| `rgis://guide/agent-workflow` | Agent workflow | `text/markdown` | How to go from a question to an RGIS dataset: check the server, resolve the place, search, inspect, preview; GSToRE quirks, politeness limits and error codes. |
+| `rgis://guide/data-policy` | Data policy | `text/markdown` | Licence status (unverified), how to cite a dataset and its originators, tribal lands and Indigenous data (CARE principles), personal data, downloads and politeness. Read it before advising on redistribution or tribal data. |
+| `rgis://guide/ogc-cookbook` | OGC cookbook | `text/markdown` | Using RGIS WMS, WFS, WCS and downloads directly (QGIS, GDAL): URL patterns, layer names from GetCapabilities, axis order, the broken FILTER and FEATUREID, size limits. |
+| `rgis://reference/categories` | Categories | `application/json` | The legacy theme > subtheme > groupname labels used by vector and file datasets, with dataset counts, for rgis_search_datasets(theme=, subtheme=, groupname=). From the local index. |
+| `rgis://reference/counties` | New Mexico counties | `application/json` | The 33 counties with WGS84 bounding boxes (bundled nm_counties snapshot). |
+| `rgis://reference/endpoint-status` | Endpoint status | `application/json` | GSToRE routes and behaviours known to be broken, plus live circuit-breaker, cache and rate-limit state of this server. Read it after an upstream_unavailable error. |
+| `rgis://reference/plss` | PLSS townships | `application/json` | The PLSS (township, range, section) descriptions rgis_resolve_place accepts, and the BLM CadNSDI 2021 township snapshot behind them when it is bundled ('available' says whether it is): source, date, counts and meridians; how sections and aliquot parts are found. |
+| `rgis://reference/search-parameters` | Search parameters | `text/markdown` | How rgis_search_datasets applies each filter: the gstore, index and gstore+filter strategies, area overlap versus GSToRE's inside-only box, latest_only, sorting, cursors and the GSToRE quirks handled. |
+| `rgis://reference/stac-profile` | STAC profile | `application/json` | How a GSToRE record maps to a STAC 1.1 Item (rgis_get_dataset as_stac, rgis://dataset/{uuid}/stac): extensions, datetime rules, assets, links and the rgis: properties. Shared contract with rgis-stac. |
+| `rgis://reference/themes` | Theme folders | `application/json` | Every folder of the RGIS theme tree (22 themes, 366 folders) with its path and id, for rgis_search_datasets(folder=...). From the bundled snapshot. |
+| `rgis://reference/tribal-areas` | Tribal areas | `application/json` | The 38 tribal areas of the 2020 Census AIANNH layer with bounding boxes and the name variants rgis_resolve_place accepts; includes a data-sovereignty note. |
+
+**Resource templates** (each runs `rgis_get_dataset`, so it makes upstream requests)
+
+| URI template | Title | MIME type | Description |
+| --- | --- | --- | --- |
+| `rgis://dataset/{uuid}` | Dataset | `application/json` | One dataset: type, services, downloads, citation and licence (rgis_get_dataset with include=[]). Makes 1 upstream request. |
+| `rgis://dataset/{uuid}/metadata` | Dataset metadata | `application/json` | The dataset plus its FGDC or ISO metadata summary: abstract, originators, time period, keywords and use constraints. Makes 2-3 upstream requests. |
+| `rgis://dataset/{uuid}/fields` | Dataset fields | `application/json` | The dataset plus its attribute fields (vector only). Makes 2 upstream requests. |
+| `rgis://dataset/{uuid}/stac` | Dataset STAC Item | `application/geo+json` | Only the dataset as a STAC 1.1 Item (GeoJSON Feature with STAC field names), enriched with its metadata and WMS layer names; mapping in rgis://reference/stac-profile. Makes 2-4 upstream requests. |
+
+**Prompts**
+
+| Prompt | Title | Arguments | Description |
+| --- | --- | --- | --- |
+| `rgis_find_data_for_place` | Find RGIS data for a place | `place` (required): A New Mexico place: 'Bernalillo County', 'Zuni', 'Santa Fe', 'quad:Albuquerque West' or 'New Mexico'.<br>`topic`: What the data is about: 'roads', 'soils', 'flood zones', '2024 aerial imagery'. Optional. | Walk through finding, inspecting and previewing New Mexico RGIS datasets for a place (county, tribal area, quad, town or feature) and an optional topic. |
+| `rgis_sample_vector_data` | Sample an RGIS vector layer | `dataset` (required): A vector dataset: its uuid, its file or layer name ('NM911_Address_202611', 'tl_2020_35_aiannh20') or title words ('road centerlines').<br>`place`: Where to sample, small enough for a preview (at most 1 degree across): 'Santa Fe', 'Zuni', '35106-A6'. Default: the layer's centre.<br>`fields`: Comma-separated attribute names to show (up to 10). | Find a vector dataset, check its fields and preview a few features with their attributes from its WFS, for an optional place. |
+| `rgis_imagery_for_area` | Find RGIS imagery for an area | `place` (required): A county, tribal area, USGS quad ('35106-A6', 'quad:Albuquerque West') or town or feature.<br>`year`: Acquisition year or range: '2014' or '2011-2020'.<br>`product`: Imagery words: 'NAIP', 'DOQQ', 'US Topo', 'DEM'. | Find aerial imagery and other raster tiles (NAIP, DOQQ, DEM, US Topo) covering a New Mexico place, with acquisition dates, sizes and a map preview. |
+| `rgis_cite_datasets` | Cite RGIS datasets | `uuids` (required): RGIS dataset uuids (from rgis_search_datasets), separated by commas, spaces or new lines; up to 10.<br>`style`: text (default) or bibtex. | Citations, credit lines and use constraints for RGIS datasets a work used, with EDAC/RGIS as distributor. |
+
+<!-- END GENERATED RESOURCES -->
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/tools/roadmap/
+
+---
+title: "Roadmap"
+description: "What v0.2 adds (mostly built; PLSS planned), the raster tool in v0.3 and the rgis-stac backend in v0.4."
+type: Reference
+tags:
+  - tools
+  - roadmap
+generated:
+  by: "claude/opus-5.5"
+  at: "2026-12-05T00:00:00Z"
+sources:
+  - id: design
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/DESIGN.md"
+    title: "rgis-mcp DESIGN.md (section 8, milestones)"
+    author: "team:idss-mesa"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# Roadmap
+
+v0.1 (milestones M0 to M5) delivered the seven tools, the guides and reference resources,
+the `rgis_find_data_for_place` prompt and the STAC crosswalk. v0.1.0 is tagged after three
+green nightly live checks.
+
+## v0.2
+
+Most of v0.2 is built in the private repository; it is released when the repository goes
+public.
+
+| Item | Status |
+|---|---|
+| This documentation site (OKF v0.2, `llms.txt`) | built; published when the repository is public |
+| Docker image (HTTP on 8080, host allow-list by default, cache volume; see [Install](../getting-started/install.md#docker)) | built (not pushed to any registry) |
+| `server.json` for the MCP registry (`io.github.idss-mesa/rgis-mcp`) | built; published by hand at go-public |
+| Release workflow (PyPI; publishes only from a public repository, behind owner gates) | built |
+| Install script (`scripts/install.sh`) | built |
+| Disk cache: size cap (`cache.disk_max_mb`), periodic sweep, `--clear-cache` | built |
+| Opt-in feature counts (`with_count`, WFS 1.1.0 `RESULTTYPE=hits`) | built (see [Features](features.md#feature-counts)) |
+| Bounded `dataset.geojson` fallback for a broken WFS (`via`, `areaApplied`, `nextCursor`) | built (see [Features](features.md#fallback-for-a-broken-wfs)) |
+| `nextBoxes` (the four quadrants of a full page's box) instead of paging | built |
+| WFS 1.1.0 `STARTINDEX` paging | dropped for v0.2: inconsistent on GSToRE's MapServer (see [Features](features.md#paging)) |
+| PLSS places (`kind=plss`: townships and sections) | planned for v0.2 (needs the township snapshot) |
+| Prompts `rgis_sample_vector_data`, `rgis_imagery_for_area`, `rgis_cite_datasets` | built (see [Resources and prompts](resources-and-prompts.md)) |
+
+The repository goes public only after EDAC has been told about the project and its
+request pattern, and the owner has confirmed it.
+
+## v0.3
+
+- **`rgis_get_raster_subset`**: WCS 1.0.0 GetCoverage subsets of imagery, with `FORMAT`
+  from DescribeCoverage and pixel caps. It writes files into a confined directory, so it
+  is **off by default** (`raster.enabled`) and offered **over stdio only** (DESIGN D12).
+  WCS fails on the LiDAR rasters tested (RESEARCH E17).
+- A search-only adapter for the `rgisarchive` app, if EDAC agrees.
+
+## v0.4
+
+- The STAC crosswalk moves to an `rgis-crosswalk` package in the sibling project
+  rgis-stac.
+- A `stac` catalog backend: `RGIS_MCP_CATALOG__BACKEND=stac` with
+  `RGIS_MCP_CATALOG__STAC_URL` swaps search and record lookup to an rgis-stac STAC API,
+  with a parity suite against the GSToRE backend. Item-level access (WMS, WFS, metadata,
+  sizes) stays with GSToRE. See [STAC crosswalk](../guides/stac-crosswalk.md).
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/guides/agent-workflow/
+
+---
+title: "Agent workflow"
+description: "How an agent goes from a question to an RGIS dataset (a mirror of the rgis://guide/agent-workflow resource)."
+type: Guide
+tags:
+  - guides
+  - agents
+  - workflow
+  - generated
+generated:
+  by: "process:gen_resource_docs"
+  at: "2026-12-03T00:00:00Z"
+sources:
+  - id: resource
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/src/rgis_mcp/resources_static/agent-workflow.md"
+    title: "rgis://guide/agent-workflow (bundled resource)"
+    author: "team:idss-mesa"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# Agent workflow
+
+The server serves this guide as the resource `rgis://guide/agent-workflow`, and its
+instructions tell agents to read it first. The text below the line is copied from the
+bundled file by `scripts/gen_resource_docs.py`. For the tools in detail, see the
+[tool pages](../tools/index.md).
+
+---
+
+<!-- BEGIN GENERATED GUIDE agent-workflow.md (scripts/gen_resource_docs.py; do not edit) -->
+
+## rgis-mcp agent workflow
+
+> **Pre-alpha (version 0.1.0; v0.2 in progress).** Discovery, access, feature counts and
+> the feature-stream fallback, the STAC crosswalk and four prompts work. PLSS township and
+> section lookup is planned; WCS raster subsets arrive in v0.3 (DESIGN.md section 8).
+
+RGIS is New Mexico's Resource Geographic Information System clearinghouse, run by the Earth
+Data Analysis Center (EDAC) at UNM. rgis-mcp reads it through EDAC GSToRE v3. No account or
+key is needed.
+
+### The usual path
+
+1. **Check the server.** `rgis_ping(check_api=true)` confirms GSToRE answers and shows
+   circuit-breaker, cache and rate-limit state.
+2. **Resolve the place.** `rgis_resolve_place(name=...)` turns the state, a county, a tribal
+   area, a USGS quad code or name, or a GNIS feature into bounding boxes. Counties, tribal
+   areas and quad codes resolve locally with no request. Accented names (Española, Doña Ana)
+   work. Prefix a kind when a name is ambiguous: `tribal:San Juan` (Ohkay Owingeh) versus
+   `county:San Juan`.
+   - PLSS legal descriptions resolve when the township snapshot is bundled;
+     `rgis://reference/plss` says whether it is. `T10N R4E` is a township (from the BLM
+     CadNSDI 2021 snapshot, no request), `T10N R4E S15` a section (up to 3 WFS reads) and
+     `NE1/4 SW1/4 Sec 15 T10N R4E` an aliquot part (computed and flagged approximate). The
+     New Mexico Principal Meridian is assumed unless another is named; `kind='plss'` or a
+     `plss:` prefix forces PLSS parsing. The same strings work as `place` in search,
+     render_map and preview_features.
+3. **Find datasets.**
+   - `rgis_browse_themes` walks the 22 themes and 366 folders (`path='Climate/PRISM'`,
+     `with_counts=true`).
+   - `rgis_search_datasets` takes words, a `folder`, legacy `theme`/`subtheme`/`groupname`
+     labels, `data_type`, `format`, `service`, a `place` or `bbox`, `added_after` and
+     `added_before`, and `latest_only`. Results are compact; `view='standard'` adds boxes,
+     services, formats and categories. Page with `next_cursor`.
+   - About 98% of records are imagery tiles. With an area and no `data_type`, search lists
+     vector and file datasets and reports how many imagery tiles lie inside the area.
+   - Read `rgis://reference/search-parameters` for how each filter is applied.
+4. **Inspect one dataset.** `rgis_get_dataset(uuid=...)` returns the type, services
+   (WMS/WFS/WCS GetCapabilities URLs), downloads, a citation and the licence block. By
+   default (`include=['metadata']`) it adds a metadata summary (abstract, originators, time
+   period, keywords, use constraints). `include` replaces that default rather than adding
+   to it, so keep `'metadata'` in the list: `include=['metadata','fields']` also returns
+   vector attribute fields, and `include=['metadata','sizes']` also reads up to 4 download
+   sizes with HEAD requests. Without `'metadata'` the summary, use constraints and citation
+   originators are left out. The same views are resources: `rgis://dataset/{uuid}`,
+   `/metadata` and `/fields`.
+   - `as_stac=true` adds `stac`, the record as a STAC 1.1 Item (WMS layer names read from
+     GetCapabilities, the metadata time period and the citation); `rgis://dataset/{uuid}/stac`
+     returns only the Item, and `rgis://reference/stac-profile` documents the mapping.
+5. **Look at the data.**
+   - `rgis_render_map(uuid=..., place=... or bbox=...)` returns a PNG (WMS, EPSG:4326). Width
+     and height are at most `limits.max_map_pixels`: 1024 px by default, configurable up to
+     2048. Pass `point=[lon, lat]` to identify the features under a point. With no area it
+     draws the layer's whole extent, or, when only `point` is given, a box reaching 1 km on
+     each side of the point.
+   - `rgis_preview_features(uuid=..., place=... or bbox=...)` returns up to 50 GeoJSON
+     features from WFS (vector only, area at most 1 degree across). `properties` picks
+     columns (names from `include=['metadata','fields']`), `include_geometry=false` returns attributes
+     only, and `where={'FIELD': 'value'}` filters the fetched page on the client, so the
+     result is marked `partial`.
+     `with_count=true` adds the count in the area, a full page lists `nextBoxes` to query
+     instead of paging, and a broken WFS gives stream features with `areaApplied=false`.
+   - Boxes in UTM (EPSG:26912-26914, 32612-32614) or NM State Plane (32112-32114 m,
+     2257-2259 US ft) are accepted with `bbox_crs`. NAD27 is refused.
+6. **Use the data elsewhere.** `rgis://guide/ogc-cookbook` shows the service URLs for QGIS
+   and GDAL. rgis-mcp never downloads files; it reports links and sizes.
+
+**Prompts.** Four prompts script common paths: `rgis_find_data_for_place` (place, topic),
+`rgis_sample_vector_data` (dataset, place, fields), `rgis_imagery_for_area` (place, year,
+product) and `rgis_cite_datasets` (uuids, style).
+
+### Things to know
+
+- **Search by area.** GSToRE's own `box=` filter only matches datasets that lie *entirely
+  inside* the box, so statewide layers never match a county. rgis-mcp tests overlap against a
+  local index of the vector and file records (DESIGN.md D13) and ranks results by how well
+  each box fits the area, so county-sized layers come before statewide ones. Use
+  `bbox_match='inside'` for local layers only. Imagery keeps GSToRE's "inside" test, which
+  suits small tiles.
+- **Names.** No GSToRE search parameter matches a dataset's file or layer name; the local
+  index does.
+- **Versions and duplicates.** Many layers have monthly or yearly versions, and results can
+  repeat; `latest_only` collapses a series.
+- **Politeness.** EDAC runs GSToRE on shared university infrastructure. rgis-mcp sends at
+  most 1 request per second across all tools and at most 8 per tool call
+  (`call_budget_exceeded` past that). Prefer narrow searches and small limits.
+- **Errors.** `upstream_unavailable` with a `retryAfterSeconds` detail means a family's
+  circuit breaker is open; read `rgis://reference/endpoint-status` and retry later.
+  `upstream_error` after an HTTP 520 usually means one dataset's service is broken upstream;
+  try another dataset.
+- **Licence.** RGIS terms of use are unverified. Cite EDAC/RGIS and each dataset's
+  originator, and follow its use constraints. Read `rgis://guide/data-policy`, which also
+  covers tribal lands and Indigenous data (CARE principles).
+- **Layer names.** Names that start with a digit are served with a `g_` prefix; the tools
+  read the real name from GetCapabilities. Pass `layer` only if a dataset has several.
+
+<!-- END GENERATED GUIDE -->
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/guides/data-policy/
+
+---
+title: "Data policy"
+description: "Why RGIS licences are unverified, how to cite EDAC/RGIS and each originator, and the FGDC use constraints (with a mirror of rgis://guide/data-policy)."
+type: Policy
+tags:
+  - guides
+  - policy
+  - licence
+  - citation
+  - generated
+generated:
+  by: "process:gen_resource_docs"
+  at: "2026-12-03T00:00:00Z"
+sources:
+  - id: resource
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/src/rgis_mcp/resources_static/data-policy.md"
+    title: "rgis://guide/data-policy (bundled resource)"
+    author: "team:idss-mesa"
+  - id: research
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/RESEARCH.md"
+    title: "rgis-mcp RESEARCH.md (E23 licence, E25 tribal data)"
+    author: "team:idss-mesa"
+  - id: fgdc
+    resource: "https://www.fgdc.gov/metadata/csdgm-standard"
+    title: "FGDC Content Standard for Digital Geospatial Metadata"
+    author: "team:fgdc"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# Data policy
+
+**Why the licence is "unverified".** RGIS publishes no terms of use: rgis.unm.edu has
+none, and the GSToRE Terms of Service page said only "Coming soon" when checked in
+December 2026 (RESEARCH E23). RGIS also redistributes data from many originators
+(federal, state, tribal and local agencies), each with its own constraints. So rgis-mcp
+never guesses a licence: every licence block it returns says `"status": "unverified"`,
+and it will keep saying so until EDAC confirms the terms. That question is open with EDAC.
+
+**What to cite.** Cite **EDAC/RGIS** as the distributor and **each dataset's originator**
+as the author. `rgis_get_dataset` builds a `citation` that does both; see
+[Citing](../about/citing.md).
+
+**Where the constraints come from.** The per-dataset FGDC metadata carries the use
+constraints (`useconst`), access constraints (`accconst`), a credit line (`datacred`) and
+the distribution liability disclaimer (`distliab`). `rgis_get_dataset` returns them in its
+`licence` block when `include` has `"metadata"` (the default). They are the authority for
+how a dataset may be used; tribal data carries extra considerations, covered in
+[Tribal data](tribal-data.md).
+
+The server serves the guide below as the resource `rgis://guide/data-policy`. The text
+below the line is copied from the bundled file by `scripts/gen_resource_docs.py`.
+
+---
+
+<!-- BEGIN GENERATED GUIDE data-policy.md (scripts/gen_resource_docs.py; do not edit) -->
+
+## RGIS data policy: licence, citation and tribal data
+
+> rgis-mcp is an independent client. It is not run or endorsed by EDAC, and nothing here is
+> legal advice. Each dataset's own metadata is the authority on how it may be used.
+
+### Licence status: unverified
+
+RGIS publishes no terms of use. As of 2026-12, the GSToRE Terms of Service page says only
+"Coming soon". The CC BY 3.0 link on edac.unm.edu covers that site's icons, not the data.
+Constraints differ by originator: some records say "Use Constraints: None", others ask for
+acknowledgement or carry a "reference purposes only" disclaimer.
+
+So rgis-mcp labels every licence `"status": "unverified"` and does not guess one. When a user
+needs to redistribute or publish data:
+
+1. Call `rgis_get_dataset(uuid=...)` and read `licence`. It carries the FGDC
+   `useConstraints`, `accessConstraints`, `credit`, the originators and the distribution
+   liability `disclaimer`.
+2. Follow the originator's constraints, not RGIS's. RGIS redistributes other agencies' data.
+3. When in doubt, tell the user to contact EDAC (<https://edac.unm.edu>) or the originator.
+
+### Citing
+
+`rgis_get_dataset` returns a `citation` built from the metadata: the originators, year and
+title, "Distributed by the New Mexico Resource Geographic Information System (RGIS), Earth
+Data Analysis Center, University of New Mexico", the dataset URL and the access date. Search results carry only a
+generic EDAC/RGIS attribution. Cite the dataset, not this server. Keep any credit line
+(`datacred`) the originator asks for.
+
+### Tribal lands and Indigenous data
+
+RGIS holds layers about the 23 tribal nations in New Mexico: reservations, pueblos,
+off-reservation trust lands and joint-use areas from the 2020 Census, plus statewide tribal
+lands layers whose originators include the NM Indian Affairs Department and the 19 Pueblos
+District. Boundaries in these layers are statistical or administrative. They do not settle
+jurisdiction, title or the extent of a nation's lands, and a nation's own records come first.
+
+Treat these data with the CARE Principles for Indigenous Data Governance
+(<https://www.gida-global.org/care>):
+
+- **Collective benefit.** Use them in ways that can benefit the communities they describe.
+- **Authority to control.** Tribal nations have authority over data about their peoples,
+  lands and resources. Before publishing analysis of a nation's lands, suggest that the user
+  contact that nation.
+- **Responsibility.** Say where the data came from and what it cannot show.
+- **Ethics.** Avoid uses that could harm the community, such as pinpointing cultural or
+  sacred sites.
+
+Agents should mention this when a request centres on tribal lands, and should prefer the name
+a nation uses for itself (for example Ohkay Owingeh, not San Juan Pueblo).
+`rgis://reference/tribal-areas` lists the name variants rgis-mcp accepts.
+
+### Personal and sensitive data
+
+Some layers describe people or property: NM911 address points, parcels and structures. Use
+them for mapping and analysis. Do not use them to profile or locate individuals, and do not
+copy them into public outputs beyond what the task needs.
+
+### Downloads and politeness
+
+rgis-mcp never downloads data. `rgis_get_dataset` returns download links, and with
+`include=['metadata','sizes']` up to 4 HEAD requests read their sizes. (`include` replaces the
+default `['metadata']`; leaving `'metadata'` out drops the use constraints this guide asks you
+to read.) Files are zipped and reach 23.7 GB for one NAIP tile. Tell the user the size before suggesting a download.
+
+EDAC runs GSToRE on shared university infrastructure. This server sends at most 1 request per
+second and 8 per tool call. Scripts written for users should do the same: download one file
+at a time and do not crawl the catalogue.
+
+<!-- END GENERATED GUIDE -->
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/guides/tribal-data/
+
+---
+title: "Tribal data"
+description: "Indigenous data sovereignty and the CARE principles, the 38 tribal areas behind rgis_resolve_place, name variants and what agents should do."
+type: Policy
+tags:
+  - guides
+  - policy
+  - tribal-data
+  - CARE
+  - indigenous-data-sovereignty
+generated:
+  by: "claude/opus-5.5"
+  at: "2026-12-03T00:00:00Z"
+sources:
+  - id: care
+    resource: "https://www.gida-global.org/care"
+    title: "CARE Principles for Indigenous Data Governance"
+    author: "team:gida"
+  - id: aiannh
+    resource: "https://www.census.gov/geographies/reference-files/time-series/geo/tallies.html"
+    title: "US Census Bureau: American Indian, Alaska Native and Native Hawaiian areas"
+    author: "team:us-census-bureau"
+  - id: research
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/RESEARCH.md"
+    title: "rgis-mcp RESEARCH.md (E25)"
+    author: "team:idss-mesa"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# Tribal data
+
+New Mexico is home to 23 tribal nations: 19 Pueblos, the Jicarilla Apache Nation, the
+Mescalero Apache Tribe, the Navajo Nation and the Fort Sill Apache Tribe. RGIS holds
+layers about their lands, from the 2020 Census and from statewide tribal-lands layers
+whose originators include the New Mexico Indian Affairs Department (IAD) and pueblo
+governments. Data about tribal lands and peoples are subject to **Indigenous data
+sovereignty**: the right of nations to govern data about their peoples, lands and
+resources.
+
+## The CARE principles
+
+rgis-mcp asks agents to treat these data with the
+[CARE Principles for Indigenous Data Governance](https://www.gida-global.org/care){target=_blank}[^care]:
+
+- **Collective benefit.** Use the data in ways that can benefit the communities they
+  describe.
+- **Authority to control.** Tribal nations have authority over data about their peoples,
+  lands and resources. Before publishing analysis of a nation's lands, suggest that the
+  user contact that nation.
+- **Responsibility.** Say where the data came from and what it cannot show.
+- **Ethics.** Avoid uses that could harm the community, such as pinpointing cultural or
+  sacred sites.
+
+## The tribal areas in rgis-mcp
+
+`rgis_resolve_place` and the resource `rgis://reference/tribal-areas` use a bundled
+snapshot of the **38 areas** of the 2020 Census AIANNH layer on RGIS (RESEARCH E25)[^aiannh]:
+
+- 24 reservations and pueblos;
+- 12 off-reservation trust lands;
+- 2 joint-use areas.
+
+They are **bounding boxes of statistical boundaries**. They do not settle jurisdiction,
+title or the extent of a nation's lands, and a nation's own records come first. A
+reservation that also has off-reservation trust land gets an extra "all lands in New
+Mexico" candidate covering both. Every tribal result carries a note saying so.
+
+## Names
+
+Prefer the name a nation uses for itself. The resolver accepts both that name and the
+older or Census name, for example:
+
+| Name the nation uses | Older or Census name |
+|---|---|
+| Ohkay Owingeh | San Juan, San Juan Pueblo |
+| Kewa Pueblo | Santo Domingo |
+| Diné, Diné Bikéyah | Navajo Nation |
+| Walatowa | Jemez |
+| Tamaya | Santa Ana |
+| Haak'u | Acoma |
+| A:shiwi | Zuni |
+| Kha'p'o Owingeh | Santa Clara |
+
+Results are labelled with the Census name, so mention the nation's own name when you
+present them.
+
+The full list of variants is in `rgis://reference/tribal-areas`. Prefix the kind when a
+name is shared with a county: `tribal:San Juan` (Ohkay Owingeh) versus `county:San Juan`.
+
+## The note in rgis_get_dataset
+
+A dataset whose title, name or categories point to tribal lands gets a note from
+`rgis_get_dataset` pointing to `rgis://guide/data-policy`, the guide that carries this
+policy inside the server ([Data policy](data-policy.md)).
+
+## Acknowledging originators
+
+Some tribal layers name the New Mexico Indian Affairs Department or pueblo governments as
+originators and ask for acknowledgement. Keep every originator and credit line
+(`datacred`) that `rgis_get_dataset` returns in the citation. EDAC's own guidance on
+presenting tribal boundary data has been requested and is pending; this page will follow
+it when it arrives.
+
+## What agents should do
+
+- Mention data sovereignty and the CARE principles when a request centres on tribal lands
+  or peoples.
+- **Cite the originator** of every tribal dataset, not only RGIS.
+- Use the boxes to find data, not to state where a nation's lands begin or end.
+- **Do not infer or redistribute sensitive information**, such as the locations of
+  cultural or sacred sites, and do not combine layers to reveal it.
+- Suggest that users contact the nation concerned before publishing analysis of its
+  lands.
+
+[^care]: CARE Principles for Indigenous Data Governance. <https://www.gida-global.org/care>
+[^aiannh]: US Census Bureau: American Indian, Alaska Native and Native Hawaiian areas. <https://www.census.gov/geographies/reference-files/time-series/geo/tallies.html>
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/guides/stac-crosswalk/
+
+---
+title: "STAC crosswalk"
+description: "How a GSToRE record becomes a STAC 1.1 Item: ids, boxes, datetimes, projection, assets, links, extensions and the rgis-stac contract."
+type: Reference
+tags:
+  - guides
+  - stac
+  - crosswalk
+  - metadata
+generated:
+  by: "claude/opus-5.5"
+  at: "2026-12-03T00:00:00Z"
+sources:
+  - id: stac-spec
+    resource: "https://github.com/radiantearth/stac-spec/tree/v1.1.0"
+    title: "SpatioTemporal Asset Catalog specification 1.1.0"
+    author: "team:radiantearth"
+  - id: design
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/DESIGN.md"
+    title: "rgis-mcp DESIGN.md (section 6, D8)"
+    author: "team:idss-mesa"
+  - id: research
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/RESEARCH.md"
+    title: "rgis-mcp RESEARCH.md (E10, E12, E18, E22, E24, E26)"
+    author: "team:idss-mesa"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# STAC crosswalk
+
+GSToRE has no STAC, OGC API or CSW catalogue (RESEARCH E22). rgis-mcp maps each GSToRE
+record to a **STAC 1.1 Item**[^stac-spec] with a pure crosswalk, profile version **1.1.0**
+(`crosswalk.stac.PROFILE_VERSION`). The full rule set is the resource
+`rgis://reference/stac-profile`; this page summarises it.
+
+## Getting Items
+
+- `rgis_get_dataset(uuid=..., as_stac=true)` adds the Item as `stac` beside the usual
+  result ([Datasets](../tools/datasets.md)).
+- The resource `rgis://dataset/{uuid}/stac` returns only the Item, as
+  `application/geo+json` (2 to 4 upstream requests).
+
+## Identity, box and geometry
+
+- `id` is the dataset uuid (lower-case, validated).
+- `bbox` is the record's WGS84 box (west, south, east, north); `geometry` is that box as a
+  polygon with a counter-clockwise ring.
+- `title` comes from the record's description (cut to 300 characters), else its name;
+  `description` from the metadata abstract when it was read.
+
+## Datetime
+
+GSToRE's dates are when a record was added or republished, not what period the data
+covers (RESEARCH E26). The Item's time comes from the first of these that gives a date:
+
+1. the **metadata** time period (FGDC, else ISO);
+2. a date, month, year or range parsed from the **title**, then from the **name**
+   (`2024 NAIP`, `July 2025 June 2026`, `NM911_Address_202611`);
+3. **`lastupdate`**, the date added, as a last resort.
+
+A single date becomes `datetime`; a period becomes `start_datetime` and `end_datetime`
+with `datetime: null`. `rgis:datetime_source` records which rule applied (`metadata`,
+`title`, `name` or `lastupdate`). A metadata period that is only a "publication date"
+moves after the title and name. Open periods ("1900-present"), decades and text naming
+several years give no date.
+
+## Projection
+
+**`proj:code` is never taken from `spatial.epsg` for vector data**: for vectors that field
+is the CRS GSToRE serves, not the data's own CRS (RESEARCH E24). Vector Items carry
+`rgis:serving_epsg` instead; rgis-stac will set `proj:code` from the metadata CRS. Imagery
+Items get `proj:code` from a plausible `spatial.epsg`.
+
+## Assets
+
+| Key | What |
+|---|---|
+| `original` (or `original-<ext>` when there are several) | The original download |
+| `derived-<ext>` | Each derived download |
+| `metadata-fgdc`, `metadata-iso`, `metadata-gstore` | The metadata documents the record lists |
+| `attributes` | `attributes.json` (vector only) |
+
+Every download is a zip (RESEARCH E18), so download assets are typed `application/zip`
+with `rgis:inner_format` naming the format inside. Download, metadata and service URLs are
+rebuilt from the GSToRE base, never copied; a download whose uuid or format does not match
+is dropped.
+
+## Links
+
+| Rel | When |
+|---|---|
+| `wms` | The WMS, with `wms:layers` from GetCapabilities (web-map-links extension); only when the layer names are known |
+| `rgis:wms` | WMS GetCapabilities, when layer names are not known |
+| `rgis:wfs`, `rgis:wcs` | WFS and WCS GetCapabilities |
+| `describedby` | The FGDC (else ISO) metadata page |
+| `via` | The record's `services.json` |
+
+Services follow the same rule as `rgis_get_dataset`: when a record lists none, those its
+type implies are added and flagged `rgis:derived` (RESEARCH E12).
+
+## Extensions and validation
+
+Items declare only the extensions they use: projection v2.0.0 (imagery with an EPSG
+code), web-map-links v1.2.0 (WMS layer names known) and scientific v1.0.0 (a citation
+known, as `sci:citation`). The test suite validates Items against vendored copies of the
+STAC 1.1.0 and extension schemas. The `rgis:*` properties (`rgis:license_status` is
+always `unverified`, `rgis:taxonomy`, `rgis:categories`, `rgis:added` and others) are not
+declared as an extension yet: their schema belongs to rgis-stac. `license` is `other`.
+
+## The shared contract with rgis-stac
+
+The crosswalk (`rgis_mcp.crosswalk`) is **pure**: it imports only the Python standard
+library, which a test enforces (DESIGN D8), so the sibling project rgis-stac can use it
+without the server. rgis-stac will harvest the corpus (after EDAC agrees), enrich Items
+with metadata CRSs and build Collections from the theme folders. In v0.4 the crosswalk
+moves to an `rgis-crosswalk` package, and `catalog.backend=stac` lets rgis-mcp search an
+rgis-stac STAC API while item-level access (maps, features, metadata, sizes) stays with
+GSToRE. Any change to the mapping bumps `PROFILE_VERSION`.
+
+[^stac-spec]: SpatioTemporal Asset Catalog specification 1.1.0. <https://github.com/radiantearth/stac-spec/tree/v1.1.0>
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/guides/politeness/
+
+---
+title: "Politeness"
+description: "The network policy towards EDAC: GET and HEAD only, the allow-list, the shared rate limit, the per-call budget, retries, timeouts, caching, breakers and the daily index."
+type: Policy
+tags:
+  - guides
+  - policy
+  - politeness
+  - rate-limit
+  - caching
+generated:
+  by: "claude/opus-5.5"
+  at: "2026-12-05T00:00:00Z"
+sources:
+  - id: design
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/DESIGN.md"
+    title: "rgis-mcp DESIGN.md (D1, D2, D4, D9, D11, D13, section 5)"
+    author: "team:idss-mesa"
+  - id: config
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/src/rgis_mcp/config.py"
+    title: "rgis-mcp config.py"
+    author: "team:idss-mesa"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# Politeness
+
+GSToRE runs on shared university infrastructure, so rgis-mcp limits the load it puts on
+EDAC. These rules are built into the client that every tool uses; no tool can bypass them.
+
+## What is sent, and where
+
+- **GET and HEAD only.** rgis-mcp never sends a request that could change anything
+  (DESIGN D1).
+- **Two hosts only:** `gstore.unm.edu/apps/rgis/` and its reverse proxy
+  `rgis.unm.edu/gstore/`, which reach the same servers. Every request, and every redirect
+  hop (at most 2), is checked against an allow-list of known routes.
+- **Tools never accept URLs** (DESIGN D2). They take a uuid, a place name or an enum, and
+  the server builds the URL from its own route templates.
+- **Download bodies are never fetched** (DESIGN D4). Downloads reach 23.7 GB; rgis-mcp
+  reports links and, on request, sizes from at most 4 HEAD requests per call.
+- The `User-Agent` is `rgis-mcp/<version> (+https://github.com/idss-mesa/rgis-mcp)`, so
+  EDAC can see and contact the project.
+
+## Budgets
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `upstream.requests_per_second` | `1.0` | One token bucket shared by every tool and both hosts: 1 request per second. |
+| `upstream.burst` | `3` | Short bursts of up to 3 requests. |
+| `upstream.max_concurrency` | `2` | At most 2 requests in flight. |
+| `upstream.max_requests_per_call` | `8` | At most 8 upstream requests per tool call; past that the call fails with `call_budget_exceeded`. Every attempt and redirect hop counts. |
+| `upstream.max_attempts` | `2` | One retry, for metadata requests only (see below). |
+| `upstream.breaker_failures` | `3` | Consecutive failures that open a family's circuit breaker. |
+| `upstream.breaker_cooldown_s` | `120.0` | How long an open breaker pauses the family (2 minutes). |
+| `cache.stale_if_error_s` | `604800` | An expired cached answer may be served for up to 7 days when a refresh fails. |
+| `limits.max_head_requests` | `4` | Download-size HEAD requests per call. |
+
+A shared HTTP deployment still has a single bucket, so many clients make it slower, not
+louder. Lowering these values is always fine; raise them only with EDAC's agreement.
+
+## Retries
+
+- Only the **metadata families** (search, folders, gazetteer, records, metadata) are
+  retried, **once**, with jitter, after a network error, HTTP 429 or 502 to 504.
+  `Retry-After` is honoured.
+- Maps (WMS), feature pages (WFS), WCS and download HEADs are **never retried**, and
+  neither is an HTTP 500 or 520.
+
+## Families: timeouts, caching and fallbacks
+
+| Family | Timeout | Cache | Fallback |
+|---|---|---|---|
+| search | 30 s | 10 min | the local index for vector and file data |
+| folders, categories | 20 s | 24 h | the bundled snapshot (flagged) |
+| gazetteer (GNIS, quads) | 20 s | 7 days | county and tribal snapshots, the quad grid |
+| records (`services.json`, attributes) | 45 s | 6 h | a search by uuid, then the local index |
+| metadata (FGDC, ISO; also GetCapabilities and DescribeFeatureType) | 45 s | 24 h | left out, with a note |
+| WMS maps | 25 s | 10 min (in memory) | none |
+| WFS features | 25 s | 15 min | for a known vector dataset whose WFS fails: one bounded `dataset.geojson` read (`limit` at most 51, never the whole file, NOT filtered to the area; `areaApplied=false`) |
+| download sizes (HEAD) | 10 s | 6 h | size "unknown" |
+
+Responses are cached in memory and, under stdio, on disk (`~/.cache/rgis-mcp` by
+default, capped by `cache.disk_max_mb`); concurrent identical requests share one upstream
+request. The timeouts and lifetimes are all settings (see
+[Configuration](../getting-started/configuration.md)).
+
+## Circuit breakers
+
+Each endpoint family has a breaker. It opens after **3** consecutive failures and refuses
+requests for **120 s**; then one trial request goes through. Failures are network errors,
+429 and 5xx. An HTTP 520 counts only for search, folders and the gazetteer: from a
+per-dataset family (records, metadata, maps, features, sizes) it usually means one broken
+dataset, which must not pause the service for every other dataset. While a breaker is
+open, an expired cached copy is served when there is one. `rgis_ping` and
+`rgis://reference/endpoint-status` show every breaker.
+
+## The daily index: the one crawl
+
+rgis-mcp never crawls the corpus, with one exception (DESIGN D13): a small local index of
+the roughly 2,000 vector and file records, which makes area search, name lookup and
+`latest_only` correct. Refreshing it takes **about 21 GET requests**, one at a time, once
+a day, in the background; it draws from the same shared bucket, so tool calls keep their
+share. The server ships with a snapshot, so a fresh install answers without crawling.
+`catalog.index_refresh=false` turns the refresh off. The 89,600 imagery tiles are never
+indexed.
+
+## Upstream text
+
+Everything that comes back from GSToRE is treated as untrusted. Upstream HTML is never
+passed on: messages, logs and results carry only sanitized text, and the tests check that
+internal details of the upstream service never reach output (DESIGN D11).
+
+## For scripts you write for users
+
+Do the same: one request at a time, cache GetCapabilities, use small boxes and
+`MAXFEATURES`, download one file at a time, and do not crawl the catalogue.
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/guides/ogc-cookbook/
+
+---
+title: "OGC cookbook"
+description: "Using RGIS WMS, WFS, WCS and downloads directly in QGIS or GDAL (a mirror of the rgis://guide/ogc-cookbook resource)."
+type: Guide
+tags:
+  - guides
+  - ogc
+  - wms
+  - wfs
+  - wcs
+  - gdal
+  - qgis
+  - generated
+generated:
+  by: "process:gen_resource_docs"
+  at: "2026-12-03T00:00:00Z"
+sources:
+  - id: resource
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/src/rgis_mcp/resources_static/ogc-cookbook.md"
+    title: "rgis://guide/ogc-cookbook (bundled resource)"
+    author: "team:idss-mesa"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# OGC cookbook
+
+The rgis-mcp tools are built for small previews. For whole layers, QGIS and GDAL users
+can talk to each dataset's OGC services and downloads directly; this guide lists the URL
+patterns and what works. `rgis_get_dataset` returns each dataset's GetCapabilities URLs
+and download links, so an agent can hand them over. Please follow the politeness notes at
+the end: the services run on shared university infrastructure.
+
+The server serves this guide as the resource `rgis://guide/ogc-cookbook`. The text below
+the line is copied from the bundled file by `scripts/gen_resource_docs.py`.
+
+---
+
+<!-- BEGIN GENERATED GUIDE ogc-cookbook.md (scripts/gen_resource_docs.py; do not edit) -->
+
+## OGC cookbook: using RGIS services directly
+
+The rgis-mcp tools cover small previews. For full layers, use the OGC services in GIS
+software (QGIS, ArcGIS Pro, GDAL/OGR) or in scripts. This guide lists what works and what
+doesn't (RESEARCH.md E14-E18). `rgis_get_dataset` returns each GetCapabilities URL as `services[].capabilitiesUrl`.
+Replace `{uuid}` with the dataset id.
+
+```
+https://gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wms
+https://gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wfs
+https://gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wcs
+```
+
+Each dataset has its own endpoint with one layer. Vector datasets have WMS and WFS. Imagery has
+WMS and WCS. "File" datasets (tables, documents) have no services. `services.json` sometimes
+lists no services even though they work; rgis-mcp then marks them `derived: true`.
+
+### Layer names: always from GetCapabilities
+
+A layer or typename whose name starts with a digit is served with a `g_` prefix:
+`2003usgsdoqqindex` becomes `g_2003usgsdoqqindex`. Read the name from GetCapabilities.
+
+```
+.../wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetCapabilities
+.../wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetCapabilities
+```
+
+### WMS (MapServer 6.0.3, 1.1.1 and 1.3.0)
+
+- Use `SRS=EPSG:4326` (1.1.1). NM State Plane (EPSG:32113) is refused with "Invalid SRS".
+- The WMS serves images up to 2048 x 2048 px. `rgis_render_map` is capped lower, at
+  `limits.max_map_pixels` (1024 px by default, configurable up to 2048). Rendering takes
+  about 5-8 s.
+- GetFeatureInfo answers `text/plain` and `application/vnd.ogc.gml`.
+
+```
+.../wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS={layer}&STYLES=
+  &SRS=EPSG:4326&BBOX=-106.7,35.05,-106.6,35.12&WIDTH=512&HEIGHT=436&FORMAT=image/png
+```
+
+The `bbox` must be west,south,east,north in degrees. For WMS 1.3.0 with EPSG:4326 the axis
+order flips to south,west,north,east, so 1.1.1 is simpler.
+
+### WFS (1.0.0 and 1.1.0; GML only)
+
+- **1.0.0** takes `BBOX` in lon/lat and returns GML2 in EPSG:4326. `SRSNAME` is silently
+  ignored.
+- **1.1.0** returns **lat/lon** axis order. Prefer 1.0.0 unless the client handles axis order.
+- Output is GML only, in ISO-8859-1. No GeoJSON or shapefile output from WFS: use
+  `ogr2ogr` to convert, or use the zipped downloads.
+- `MAXFEATURES` and `PROPERTYNAME` work. Property names are case-sensitive and must match
+  DescribeFeatureType exactly. A wrong name gives an HTTP 520.
+- **`FILTER` and `FEATUREID` are broken.** Filter by attribute on the client.
+- Every attribute is typed as a string, and features have no stable id.
+- Counting large layers (`resultType=hits`) can take 15 s or more.
+- **Paging with `STARTINDEX` (1.1.0) is unreliable here**: it neither offsets 0-based nor
+  1-based consistently, and 1.0.0 orders features differently. Split the box into smaller
+  boxes instead (`rgis_preview_features` lists them as `nextBoxes`), or use the downloads.
+
+```
+.../wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME={typename}
+  &BBOX=-106.7,35.05,-106.6,35.12&MAXFEATURES=100
+```
+
+With GDAL:
+
+```
+ogr2ogr -f GeoJSON out.geojson \
+  "WFS:https://gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wfs?VERSION=1.0.0" \
+  {typename} -spat -106.7 35.05 -106.6 35.12
+```
+
+### WCS (imagery)
+
+- 1.0.0 returns a plain GeoTIFF; 1.1.2 returns multipart responses.
+- Read `FORMAT` from DescribeCoverage (for example `GEOTIFF_16`).
+- Works on the NAIP and DOQQ imagery tested. All LiDAR rasters tested return HTTP 520
+  because the backing files are missing.
+- rgis-mcp's WCS tool is planned for v0.3 and is off by default.
+
+### Downloads
+
+```
+https://gstore.unm.edu/apps/rgis/datasets/{uuid}/{name}.original.{ext}
+https://gstore.unm.edu/apps/rgis/datasets/{uuid}/{name}.derived.{ext}
+```
+
+All downloads are zip files, from kilobytes to 23.7 GB. Check the size first (a HEAD
+request, or `rgis_get_dataset(include=['metadata','sizes'])`; `include` replaces the
+default, so keep `'metadata'`). A HEAD on a derived file can stall for
+more than 30 s.
+
+### Politeness
+
+EDAC runs these services on shared university infrastructure. Send one request at a time,
+cache GetCapabilities, use small boxes and `MAXFEATURES`, and do not crawl.
+
+<!-- END GENERATED GUIDE -->
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/guides/troubleshooting/
+
+---
+title: "Troubleshooting"
+description: "Every error code with its cause and remedy, and fixes for slow answers, open breakers, empty searches, refused boxes, large maps and HTTP host checks."
+type: Guide
+tags:
+  - guides
+  - troubleshooting
+  - errors
+generated:
+  by: "claude/opus-5.5"
+  at: "2026-12-03T00:00:00Z"
+sources:
+  - id: errors
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/src/rgis_mcp/errors.py"
+    title: "rgis-mcp errors.py"
+    author: "team:idss-mesa"
+  - id: research
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/RESEARCH.md"
+    title: "rgis-mcp RESEARCH.md (E6, E7, E12, E13, E17, E19)"
+    author: "team:idss-mesa"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# Troubleshooting
+
+## Error codes
+
+A failed tool call returns `isError: true` with
+`structuredContent.error = {code, message, details, hint?}`. The `code` is stable; the
+message is for people. Python tracebacks never reach the client.
+
+| Code | Cause | What to do |
+|---|---|---|
+| `invalid_argument` | An argument is missing, out of range or unknown (the message names it and lists the valid arguments), a cursor is malformed, a `bbox_crs` is unsupported or NAD27, or GSToRE rejected the request (HTTP 400). | Fix the argument the message names. |
+| `not_found` | No dataset with that uuid (HTTP 404), or no prompt or resource by that name. | Take uuids from `rgis_search_datasets`; never guess them. |
+| `ambiguous_input` | The input matches several things and the tool will not pick one. | Narrow it, for example with a `kind:` prefix (`county:San Juan`). |
+| `upstream_forbidden` | GSToRE answered HTTP 401 or 403. RGIS is keyless, so this is not about credentials. | Retry later; report it if it persists. |
+| `rate_limited` | GSToRE answered HTTP 429, or the call waited longer than `upstream.max_wait_s` for the shared rate limiter. `details.retryAfterSeconds` may say how long to wait. | Wait, then retry with fewer or smaller calls. |
+| `call_budget_exceeded` | The call needed more than `upstream.max_requests_per_call` (8) upstream requests. | Narrow the request: fewer `include` items, a smaller area, fewer counts. |
+| `upstream_error` | GSToRE failed: HTTP 500 or 520, an OGC exception report, an unparseable answer, or a shape rgis-mcp does not recognise. A 520 usually means one dataset's service or file is broken. | Try another dataset or service. Report a "shape" error, which may mean the API changed. |
+| `upstream_unavailable` | GSToRE could not be reached (network error or timeout), or a family's circuit breaker is open (`details.retryAfterSeconds`). | Read `rgis://reference/endpoint-status`, wait about 120 s, and retry. |
+| `feature_unavailable` | The feature exists but is not available for this dataset or in this configuration. | Read the message; use another tool or dataset. |
+| `not_available_in_http_mode` | The tool is offered over stdio only (the planned raster tool). | Run the server over stdio. |
+| `result_too_large` | The result would exceed `limits.hard_max_result_bytes`, or a map PNG would exceed `limits.max_image_bytes`. | Lower `limit`, `width` or `height`, or set `include_geometry=false`. |
+| `unknown_tool` | The client called a tool name the server does not list. | Refresh `tools/list`; check the spelling. |
+| `internal_error` | A bug in rgis-mcp. The response carries a correlation id. | Report it with the correlation id at the issue tracker. |
+
+## Common situations
+
+### A call is slow
+
+GSToRE is slow on some routes: a record can take about 29 s and a metadata document
+about 17 s (RESEARCH E12, E13); unfiltered searches take 12 to 19 s and maps 5 to 10 s.
+Answers are cached, so the second call is fast. Prefer `view="compact"`, small `limit`
+values and `include=[]` when the metadata is not needed. The local index answers area
+searches for vector and file data without waiting for GSToRE.
+
+### One dataset keeps failing with HTTP 520
+
+GSToRE returns HTTP 520 when a dataset's MapServer layer or backing file is broken
+(RESEARCH E17: every LiDAR WCS tested). It affects that dataset only and is never
+retried. Use another dataset, or its download links.
+
+### A circuit breaker is open
+
+`upstream_unavailable` with `retryAfterSeconds` means a family (search, records, maps,
+and so on) failed 3 times in a row and is paused for 120 s. Read
+`rgis://reference/endpoint-status` or call `rgis_ping` to see which, then wait. Cached
+answers keep being served meanwhile.
+
+### "Using the bundled snapshot"
+
+A note saying that the theme tree, counties, tribal areas or the dataset index come from
+the **bundled snapshot** means the live source was unavailable or the background refresh
+has not run (or is turned off with `catalog.index_refresh=false`). The answer is still
+valid as of the snapshot date given in the note; datasets added since may be missing.
+
+### An area search finds nothing
+
+GSToRE's `box=` filter only matches datasets that lie **entirely inside** the box
+(RESEARCH E6). rgis-mcp searches vector and file data by overlap, but imagery keeps the
+inside test, and `bbox_match="inside"` applies it to everything. Use the default
+`bbox_match="overlaps"`, a larger area, or `pad_km` for a point place.
+
+### A dataset name finds nothing
+
+No GSToRE parameter matches file or layer names (RESEARCH E7). rgis-mcp looks names up in
+its local index, but only an **exact** name (`NM911_Address_202611`) or a prefix of at
+least 6 characters containing `_`. Copy the name exactly, or search with words from the
+title.
+
+### A box in State Plane or UTM is refused or ignored
+
+The RGIS WMS refuses EPSG:32113 ("Invalid SRS"), and GSToRE search fails on projected
+boxes (RESEARCH E19). Pass the box with `bbox_crs` (for example `bbox_crs=32113`) and
+rgis-mcp converts it to WGS84. NAD27 codes are refused: convert the data to NAD83 in GIS
+software first (see [Places](../tools/places.md)).
+
+### A map is too large, or features are cut off
+
+Maps are capped at `limits.max_map_pixels` (1024 px by default) and
+`limits.max_image_bytes`; lower `width`. Feature previews are capped at 50 features and
+64 KB: `truncated: true` means more exist or some were left out. Use `properties`,
+`include_geometry=false` or a smaller area, or the downloads for whole layers.
+
+### HTTP 403 or 421 from a hosted server
+
+The HTTP transport checks the `Host` and `Origin` headers against
+`server.allowed_hosts`, `server.allowed_origins` and `server.public_base_url`. A request
+for another host name gets 421, an unexpected origin 403. Add the name the clients use
+(see [HTTP](../getting-started/http.md)).
+
+### `rgis-mcp --check` fails, or the server will not start
+
+Exit code 2 is a configuration error: the message names the field and the rule it broke,
+never the value. Check `RGIS_MCP_*` variables and the `--config` file, and compare with
+`rgis-mcp --print-config` (see [Configuration](../getting-started/configuration.md)).
+
+### Where are the logs?
+
+Under stdio, logs go to **stderr** (stdout carries the protocol); clients usually show
+them in their MCP log view. Set `--log-level debug` for more detail. Logs never contain
+upstream HTML.
+
+## Reporting a problem
+
+File issues at <https://github.com/idss-mesa/rgis-mcp/issues> with the tool name, the
+arguments, the error `code` and any correlation id. Questions about the data themselves
+go to the dataset's originator or to EDAC.
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/about/ai-agents/
+
+---
+title: "For AI agents"
+description: "How agents should read this site (llms.txt, per-page Markdown, OKF trust signals) and why to call the rgis-mcp server for New Mexico data."
+type: Reference
+tags:
+  - about
+  - ai-agents
+  - OKF
+  - llms.txt
+generated:
+  by: "claude/opus-5.5"
+  at: "2026-12-03T00:00:00Z"
+sources:
+  - id: okf-spec
+    resource: "https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md"
+    title: "Open Knowledge Format (OKF) v0.2 specification"
+    author: "team:google-cloud"
+  - id: llmstxt
+    resource: "https://llmstxt.org"
+    title: "The /llms.txt convention"
+    author: "team:answer-ai"
+  - id: mcp-spec
+    resource: "https://modelcontextprotocol.io/specification/2026-07-28"
+    title: "Model Context Protocol specification, 2026-07-28"
+    author: "team:modelcontextprotocol"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# For AI agents
+
+This site is published for people **and** for AI agents. Its source is an
+[Open Knowledge Format (OKF) v0.2](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md){target=_blank}
+bundle[^okf-spec], and the deployed site exposes that structure directly. If you are an
+agent, or you are wiring one up, read the documentation through the endpoints below
+rather than scraping rendered HTML.
+
+## This site documents an MCP server
+
+rgis-mcp *is* an agent tool. If what you want is New Mexico geospatial data (datasets,
+metadata, maps, features, citations), do not scrape these pages: connect to the server and
+call its tools. Locally, run it over stdio (`claude mcp add rgis -- rgis-mcp`); against a
+hosted instance, use Streamable HTTP at `https://<host>/mcp`
+(`claude mcp add --transport http rgis https://<host>/mcp`).
+
+Read the resource **`rgis://guide/agent-workflow`** first. The
+[prompts](../tools/resources-and-prompts.md) package the usual tasks. The server
+implements MCP 2026-07-28[^mcp-spec]: `tools/list` returns the live, authoritative tool
+catalogue with JSON Schema inputs and outputs. Use this documentation to learn *how* to
+use the server; use the server to get the data.
+
+## Entry points
+
+All URLs are under `https://idss-mesa.github.io/rgis-mcp/`.
+
+| Endpoint | What you get |
+| --- | --- |
+| [`llms.txt`](../llms.txt): `https://idss-mesa.github.io/rgis-mcp/llms.txt` | A linked outline of every page with one-line descriptions ([llms.txt convention](https://llmstxt.org){target=_blank}[^llmstxt]) |
+| [`llms-full.txt`](../llms-full.txt): `https://idss-mesa.github.io/rgis-mcp/llms-full.txt` | The whole corpus in one file: every page's Markdown with frontmatter, each prefixed by its canonical URL |
+| Any page URL + `index.md` | That page's Markdown source with its OKF frontmatter, for example `https://idss-mesa.github.io/rgis-mcp/getting-started/install/index.md` |
+| `https://idss-mesa.github.io/rgis-mcp/sitemap.xml`, `https://idss-mesa.github.io/rgis-mcp/robots.txt` | The usual crawl surface; `robots.txt` welcomes AI fetchers and repeats these pointers |
+| [`tools/reference/`](../tools/reference.md): `https://idss-mesa.github.io/rgis-mcp/tools/reference/` | The tool catalogue generated from the server's registry: every tool's inputs, result fields and upstream endpoints |
+| [Source repository](https://github.com/idss-mesa/rgis-mcp){target=_blank} | The bundle itself under `docs/`, and `CLAUDE.md` with the rules coding agents follow when editing the code |
+
+Every rendered page also declares its Markdown twin and OKF signals in its HTML `<head>`,
+as `okf:`-prefixed meta tags named after the frontmatter keys (`type`, `status`,
+`trust-tier`, `generated-at`, `generated-by`, `stale-after`), for example:
+
+```html
+<link rel="alternate" type="text/markdown" href="index.md">
+<meta name="okf:type" content="Guide">
+<meta name="okf:status" content="draft">
+<meta name="okf:trust-tier" content="unverified">
+<meta name="okf:generated-at" content="2026-12-03T00:00:00Z">
+<meta name="okf:generated-by" content="claude/opus-5.5">
+<meta name="okf:stale-after" content="2027-06-03T00:00:00Z">
+```
+
+## Reading the OKF frontmatter
+
+Each content page's YAML frontmatter answers the questions an agent should ask before
+relying on it[^okf-spec]:
+
+* **What is this?** `type` (`Guide`, `Tutorial`, `Reference`, `Policy`,
+  `MCP Tool Reference`), `title`, `description`, `tags`.
+* **Where did it come from?** `generated: {by, at}` records the actor that produced the
+  current text and when; `sources` lists the load-bearing references (`id`, `resource`
+  URL, `title`, `author`). Footnotes in the body cite sources by their `id`.
+* **How much should I trust it?** The `verified` key (see trust tiers below). Its absence
+  is meaningful: nobody but the generator has confirmed the page.
+* **Is it still true?** `status` (`stable`; `draft` needs review; `deprecated` is kept
+  for history only) and `stale_after`, an ISO 8601 instant after which the page should be
+  re-checked. Pages that state facts about GSToRE, which EDAC may change, carry one.
+
+Actors follow OKF section 7: `<producer>/<version>` for agents and tools (for example
+`claude/opus-5.5`), `human:<id>` for a person, `process:<id>` for an automated job such as
+the generated tool reference.
+
+## Trust tiers
+
+| `verified` key | Tier | Meaning |
+| --- | --- | --- |
+| absent | **unverified** | Generated content nobody has confirmed against its sources. Every page starts here. |
+| present, non-`human:` actors only | **machine-confirmed** | An automated check confirmed the content. |
+| present with a `human:<id>` actor | **human-reviewed** | A maintainer read and confirmed the page. Prefer these when answers conflict. |
+
+Only humans add `verified:` entries; a generator never does. The `okf:trust-tier` meta tag
+carries the derived tier.
+
+## Answering user questions
+
+Ground answers about rgis-mcp in this documentation and cite the page URL (for example
+`https://idss-mesa.github.io/rgis-mcp/getting-started/install/`). For anything about the
+**data** (which datasets exist, their uuids, extents, dates, originators, use
+constraints), call the server: **never guess a dataset uuid** or a layer name. rgis-mcp
+is an independent client and does not speak for EDAC; for questions about RGIS itself,
+point users to [rgis.unm.edu](https://rgis.unm.edu){target=_blank}. When the corpus does
+not answer a question about rgis-mcp, direct users to the
+[issue tracker](https://github.com/idss-mesa/rgis-mcp/issues){target=_blank}.
+
+[^okf-spec]: Open Knowledge Format (OKF) v0.2 specification. <https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md>
+[^llmstxt]: The /llms.txt convention. <https://llmstxt.org>
+[^mcp-spec]: Model Context Protocol specification, 2026-07-28. <https://modelcontextprotocol.io/specification/2026-07-28>
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/about/rgis-and-edac/
+
+---
+title: "RGIS and EDAC"
+description: "What RGIS, EDAC and GSToRE v3 are, what the corpus holds, what GSToRE does not offer, and how rgis-mcp relates to them."
+type: Reference
+tags:
+  - about
+  - rgis
+  - edac
+  - gstore
+generated:
+  by: "claude/opus-5.5"
+  at: "2026-12-03T00:00:00Z"
+sources:
+  - id: rgis
+    resource: "https://rgis.unm.edu"
+    title: "New Mexico Resource Geographic Information System (RGIS)"
+    author: "team:edac-unm"
+  - id: edac
+    resource: "https://edac.unm.edu"
+    title: "Earth Data Analysis Center, University of New Mexico"
+    author: "team:edac-unm"
+  - id: research
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/RESEARCH.md"
+    title: "rgis-mcp RESEARCH.md (E1, E2, E22)"
+    author: "team:idss-mesa"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# RGIS and EDAC
+
+## What they are
+
+- **RGIS**, the New Mexico Resource Geographic Information System
+  ([rgis.unm.edu](https://rgis.unm.edu){target=_blank}[^rgis]), is the state's
+  geospatial data clearinghouse. It gathers data from federal, state, tribal and local
+  agencies and serves it through a map viewer and a data API.
+- **EDAC**, the [Earth Data Analysis Center](https://edac.unm.edu){target=_blank}[^edac]
+  at the University of New Mexico, runs RGIS.
+- **GSToRE v3** is EDAC's data API behind RGIS: a public, keyless, read-only REST
+  service at `https://gstore.unm.edu/apps/rgis/`, also reverse-proxied at
+  `https://rgis.unm.edu/gstore/` (the same backend, not a separate mirror). Each dataset
+  also has its own OGC services: WMS and WFS (MapServer 6.0.3) and WCS for rasters, plus
+  FGDC and ISO 19115 metadata.
+
+## The corpus
+
+On 2026-12-02 GSToRE's RGIS app held **91,619** records:
+
+| Type | Records | Examples |
+|---|---|---|
+| Imagery (`geoimage`) | 89,645 | NAIP and DOQQ tiles, quarter-quads |
+| Vector layers | 956 | counties, roads, NM911 address points, tribal lands, PLSS townships |
+| Other files | 1,018 | tables, documents, archives |
+
+The viewer organises them in 22 themes and 366 folders. Counts change as EDAC adds and
+republishes data.
+
+## What GSToRE does not offer
+
+There is **no STAC, OGC API (Features or Records), CSW or CKAN catalogue** of the RGIS
+corpus (RESEARCH E22). The ISO metadata harvest source once listed on data.gov is gone.
+rgis-mcp fills part of that gap for agents, and its [STAC crosswalk](../guides/stac-crosswalk.md)
+is the contract for the sibling project **rgis-stac**, which plans a full STAC catalogue
+of the corpus once EDAC agrees.
+
+## How rgis-mcp relates to them
+
+rgis-mcp is an **independent client** developed by IDSS-MESA at the University of New
+Mexico. It is **not operated, endorsed or supported by EDAC**, and nothing on this site
+speaks for EDAC or RGIS. It reads only what GSToRE publishes for everyone, with the
+[politeness rules](../guides/politeness.md) built in, and the project keeps EDAC informed
+of how it uses the API.
+
+## Where questions go
+
+- Questions about **a dataset's content, accuracy or use**: its originator, named in
+  `rgis_get_dataset`'s metadata and citation.
+- Questions about **RGIS or GSToRE**: EDAC, through [rgis.unm.edu](https://rgis.unm.edu){target=_blank}.
+- Questions or problems with **rgis-mcp**: the
+  [issue tracker](https://github.com/idss-mesa/rgis-mcp/issues){target=_blank}.
+
+[^rgis]: New Mexico Resource Geographic Information System. <https://rgis.unm.edu>
+[^edac]: Earth Data Analysis Center, University of New Mexico. <https://edac.unm.edu>
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/about/citing/
+
+---
+title: "Citing"
+description: "How to cite EDAC/RGIS and each dataset's originator with rgis_get_dataset's citation, the unverified licence, and citing rgis-mcp itself."
+type: Guide
+tags:
+  - about
+  - citation
+  - licence
+generated:
+  by: "claude/opus-5.5"
+  at: "2026-12-03T00:00:00Z"
+sources:
+  - id: citation-cff
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/CITATION.cff"
+    title: "rgis-mcp CITATION.cff"
+    author: "team:idss-mesa"
+  - id: research
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/RESEARCH.md"
+    title: "rgis-mcp RESEARCH.md (E23)"
+    author: "team:idss-mesa"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# Citing
+
+## Citing RGIS data
+
+RGIS redistributes data made by many originators, so a citation names **both**:
+
+1. **the dataset's originator** (the agency or people who made it), and
+2. **EDAC/RGIS**, which distributes it.
+
+`rgis_get_dataset` builds this for you in `citation`, from the dataset's metadata: the
+originators, year and title, "Distributed by the New Mexico Resource Geographic
+Information System (RGIS), Earth Data Analysis Center, University of New Mexico", the
+dataset URL and the access date. Keep `"metadata"` in `include` (the default), because
+the originators come from the metadata. Search results carry only a generic EDAC/RGIS
+`attribution`, which is not a dataset citation.
+
+Also keep any credit line the originator asks for: `licence.credit` (FGDC `datacred`). For
+tribal datasets, acknowledge the originating nation or agency as described in
+[Tribal data](../guides/tribal-data.md).
+
+## The licence is unverified
+
+RGIS publishes no terms of use (RESEARCH E23), so every licence block says
+`"status": "unverified"`. A citation is not permission: follow each dataset's
+`useConstraints` and `disclaimer`, and when a user needs to redistribute or publish data,
+point them to the originator or EDAC. See the [data policy](../guides/data-policy.md).
+
+## Citing rgis-mcp
+
+Cite the data, not the server, for results. If you want to cite the software itself (for
+example in a methods section), use the repository's
+[`CITATION.cff`](https://github.com/idss-mesa/rgis-mcp/blob/main/CITATION.cff){target=_blank}[^citation-cff],
+which GitHub renders as "Cite this repository":
+
+> Swetnam, T. L., and IDSS / MESA contributors, University of New Mexico. rgis-mcp: a
+> Model Context Protocol server for New Mexico RGIS. https://github.com/idss-mesa/rgis-mcp
+
+[^citation-cff]: rgis-mcp CITATION.cff. <https://github.com/idss-mesa/rgis-mcp/blob/main/CITATION.cff>
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/about/license/
+
+---
+title: "License"
+description: "rgis-mcp code is MIT-licensed by the Regents of the University of New Mexico; these docs are CC-BY 4.0; RGIS data carry their originators' terms."
+type: Policy
+tags:
+  - about
+  - license
+  - MIT
+  - CC-BY
+generated:
+  by: "claude/opus-5.5"
+  at: "2026-12-03T00:00:00Z"
+sources:
+  - id: rgis-mcp-license
+    resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/LICENSE"
+    title: "rgis-mcp LICENSE file (MIT)"
+    author: "team:idss-mesa"
+  - id: mit
+    resource: "https://opensource.org/license/mit"
+    title: "The MIT License"
+    author: "team:opensource-org"
+  - id: cc-by-4
+    resource: "https://creativecommons.org/licenses/by/4.0/"
+    title: "Creative Commons Attribution 4.0 International (CC BY 4.0)"
+    author: "team:creativecommons"
+status: draft
+stale_after: "2027-06-03T00:00:00Z"
+---
+
+# License
+
+Three things meet on this site: the server software, the documentation you are reading,
+and the RGIS data the server gives access to. Each has its own terms.
+
+## Server code: MIT
+
+The rgis-mcp source code (the `rgis_mcp` Python package, the `rgis-mcp` program, tests
+and build scripts) is released under the
+[MIT License](https://opensource.org/license/mit){target=_blank}[^mit]:
+
+> Copyright (c) 2026 The Regents of the University of New Mexico
+
+The full text is in the repository's
+[`LICENSE`](https://github.com/idss-mesa/rgis-mcp/blob/main/LICENSE){target=_blank}
+file[^rgis-mcp-license]. Code adapted from other projects (the ameriflux-mcp template and
+others) is credited in
+[`NOTICE`](https://github.com/idss-mesa/rgis-mcp/blob/main/NOTICE){target=_blank}.
+
+## Documentation text: CC-BY 4.0
+
+The prose, tables and examples on this site (everything under `docs/` in the repository,
+including the OKF frontmatter) are licensed under
+[Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/){target=_blank}[^cc-by-4].
+You may share and adapt them for any purpose if you give appropriate credit ("rgis-mcp
+documentation, IDSS-MESA / The Regents of the University of New Mexico, CC-BY 4.0") and
+say whether you made changes. Code snippets in the documentation may also be used under
+the MIT terms above. The pages that mirror the server's bundled guides are part of the
+documentation.
+
+## RGIS data: the originators' terms (unverified)
+
+Data reached through rgis-mcp are not part of this project and are covered by neither
+licence above. They come from many originators, and RGIS publishes no terms of use, so
+rgis-mcp reports every licence as `"status": "unverified"` together with each dataset's
+own use constraints. Follow those constraints and cite the data as described in
+[Citing](citing.md) and the [data policy](../guides/data-policy.md).
+
+## Affiliation and names
+
+rgis-mcp is an independent project of [IDSS-MESA](https://github.com/idss-mesa){target=_blank}
+at the University of New Mexico. It is not operated, endorsed or supported by the Earth
+Data Analysis Center (EDAC) or RGIS. Their names belong to their owners and are used only
+to say what the software connects to. This site uses its own original artwork.
+
+[^mit]: The MIT License. <https://opensource.org/license/mit>
+[^rgis-mcp-license]: rgis-mcp `LICENSE` file. <https://github.com/idss-mesa/rgis-mcp/blob/main/LICENSE>
+[^cc-by-4]: Creative Commons Attribution 4.0 International. <https://creativecommons.org/licenses/by/4.0/>
+
+---8<--- https://idss-mesa.github.io/rgis-mcp/log/
+
+# Directory Update Log
+
+## 2026-12-05
+* **Update**: Built v0.2 features are described as built, not planned: [Features](tools/features.md) (`with_count` and `countStatus`, the `dataset.geojson` fallback with `via`, `areaApplied=false` and `nextCursor`, `nextBoxes`, the parameters actually sent), [Datasets](tools/datasets.md), the three new prompts on [Resources and prompts](tools/resources-and-prompts.md), [Install](getting-started/install.md) (install script, Docker, uninstall and `--clear-cache`), [HTTP](getting-started/http.md), [Quickstart](getting-started/quickstart.md) request costs, [Politeness](guides/politeness.md), the [Roadmap](tools/roadmap.md) and the [home page](index.md). PLSS stays planned for v0.2.
+* **Update**: Regenerated the tool reference, configuration table, resources and prompts table, guide mirrors, `llms.txt` and `llms-full.txt`.
+
+## 2026-12-03
+* **Creation**: Documentation site on Zensical (OKF v0.2), ported from ameriflux-mcp: `zensical.toml`, the [home page](index.md), the generators (`scripts/gen_tools_reference.py`, `gen_config_reference.py`, `gen_resource_docs.py`, `gen_llms_txt.py`, each with `--check`), the post-build agent surface (`scripts/gen_agent_surface.py`: Markdown mirror, `okf:*` head metadata, `robots.txt`) and `.github/workflows/docs.yml`, which deploys only from a public repository with `RGIS_DOCS_DEPLOY=true`.
+* **Creation**: [Getting started](getting-started/index.md): [Install](getting-started/install.md), [Quickstart](getting-started/quickstart.md), [Clients](getting-started/clients.md), [HTTP](getting-started/http.md) and [Configuration](getting-started/configuration.md) (settings table generated from `config.py`).
+* **Creation**: [Tools](tools/index.md): the generated [tool reference](tools/reference.md); [Places](tools/places.md), [Discovery](tools/discovery.md), [Search parameters](tools/search-parameters.md) (mirror of `rgis://reference/search-parameters`), [Datasets](tools/datasets.md), [Maps](tools/maps.md), [Features](tools/features.md), [Resources and prompts](tools/resources-and-prompts.md) (generated table) and the [Roadmap](tools/roadmap.md). PLSS places, WFS counts, the `dataset.geojson` fallback and the new prompts are marked "planned for v0.2".
+* **Creation**: [Guides and policies](guides/index.md): [Agent workflow](guides/agent-workflow.md), [Data policy](guides/data-policy.md) and [OGC cookbook](guides/ogc-cookbook.md) (mirrors of the bundled guides), [Tribal data](guides/tribal-data.md), [STAC crosswalk](guides/stac-crosswalk.md), [Politeness](guides/politeness.md) and [Troubleshooting](guides/troubleshooting.md).
+* **Creation**: [About](about/index.md): [For AI agents](about/ai-agents.md), [RGIS and EDAC](about/rgis-and-edac.md), [Citing](about/citing.md) and [License](about/license.md).

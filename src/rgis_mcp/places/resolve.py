@@ -7,6 +7,9 @@ Sources, cheapest first:
   variants), and USGS quad codes (the 7.5' grid);
 * **GSToRE gazetteers:** ``nm_gnis`` (named features, point boxes) and ``nm_quads`` (quad
   names). Input is accent-folded first, because accented names find nothing (E11).
+* **PLSS** (:mod:`rgis_mcp.places.plss`): a legal description ("T10N R4E S15") is
+  answered by PLSS alone: townships from the bundled snapshot (no request), sections from
+  the live First Division WFS (at most 3 requests), aliquot parts computed.
 
 Gazetteer text is ``"<name> - <class> - <GNIS id>"`` or ``"<quad name> - <code>"``. Stored
 text is garbled in places (``Ca?ito``); such candidates are flagged ``text_garbled``.
@@ -23,15 +26,19 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from rgis_mcp.errors import RgisApiError, ToolError
 from rgis_mcp.gstore.endpoints import GAZETTEER
+from rgis_mcp.places import plss
+from rgis_mcp.places.plss_wfs import SectionResult, find_section
 from rgis_mcp.places.quads import parse_quad_code
 from rgis_mcp.sanitize import sanitize
 from rgis_mcp.snapshots import snapshot
 from rgis_mcp.textutil import fold, strip_accents, words
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from rgis_mcp.context import ToolContext
 
-PlaceKind = Literal["auto", "state", "county", "tribal", "quad", "gnis"]
+PlaceKind = Literal["auto", "state", "county", "tribal", "quad", "gnis", "plss"]
 Bbox = tuple[float, float, float, float]
 KM_PER_DEGREE = 111.32
 MAX_QUERY_CHARS = 100
@@ -83,7 +90,7 @@ class PlaceCandidate:
     kind: str
     bbox: Bbox
     confidence: float
-    source: Literal["snapshot", "gazetteer", "grid"]
+    source: Literal["snapshot", "gazetteer", "grid", "wfs"]
     quad_code: str | None = None
     gnis_id: str | None = None
     feature_class: str | None = None
@@ -93,6 +100,12 @@ class PlaceCandidate:
     is_point: bool = False
     #: AIANNH GEOID or county name, for traceability.
     ref: str | None = None
+    #: PLSS: the township PLSSID, the section FRSTDIVID when the WFS found it.
+    plss_id: str | None = None
+    first_division_id: str | None = None
+    #: The box is computed (a PLSS section cell or aliquot part), not a served polygon's.
+    approximate: bool = False
+    notes: tuple[str, ...] = ()
 
 
 # ------------------------------------------------------------------ local sources
@@ -362,7 +375,7 @@ def pad(box: Bbox, km: float) -> Bbox:
     )
 
 
-_PREFIX = re.compile(r"^\s*(state|county|tribal|quad|gnis)\s*:\s*(.+)$", re.I)
+_PREFIX = re.compile(r"^\s*(state|county|tribal|quad|gnis|plss)\s*:\s*(.+)$", re.I)
 
 
 def split_kind(text: str, kind: PlaceKind) -> tuple[str, PlaceKind]:
@@ -379,6 +392,106 @@ def split_kind(text: str, kind: PlaceKind) -> tuple[str, PlaceKind]:
             hint="Use the prefix or kind, not both.",
         )
     return m.group(2).strip(), prefix
+
+
+# ------------------------------------------------------------------ PLSS
+
+PLSS_EXAMPLES = "e.g. 'T10N R4E', 'T10N R4E S15', 'NE1/4 SW1/4 Sec 15 T10N R4E NMPM', '10N 4E'"
+PLSS_UNAVAILABLE = (
+    "PLSS lookups need the bundled BLM CadNSDI township snapshot, which this build does not "
+    "include; pass a bbox instead (rgis://reference/plss says how the snapshot is built)."
+)
+ALIQUOT_NOTE = (
+    "Quarter and half boxes are computed by halving the section's box; sections along a "
+    "township's north and west edges (1-7, 18, 19, 30, 31) often have lots and differ."
+)
+
+
+async def resolve_plss(
+    ctx: ToolContext, ref: plss.PlssRef
+) -> tuple[list[PlaceCandidate], list[str]]:
+    """Candidates for a parsed PLSS description: townships from the snapshot (0 requests);
+    a section of the best township from the WFS (at most 3 requests), the others computed."""
+    table = plss.townships()
+    if table is None:
+        return [], [PLSS_UNAVAILABLE]
+    matches, notes = plss.match_townships(table, ref)
+    if ref.ignored:
+        notes.append(f"Ignored in the PLSS description: {ref.ignored!r}.")
+    out: list[PlaceCandidate] = []
+    for i, match in enumerate(matches):
+        twp, conf = match.township, match.confidence
+        base = PlaceCandidate(
+            plss.place_label(twp),
+            "plss",
+            twp.bbox,
+            conf,
+            "snapshot",
+            plss_id=twp.plssid,
+            ref=twp.plssid,
+        )
+        if ref.section is None:
+            out.append(base)
+            continue
+        if i == 0:
+            found = await find_section(ctx, twp, ref.section, ref.section_dup)
+        else:  # other meridians or duplicate surveys: computed, no request
+            found = SectionResult(plss.section_cell(twp.bbox, ref.section), "grid")
+        live = found.method == "wfs"
+        box = found.bbox
+        cand_notes = [found.note] if found.note else []
+        if ref.aliquot:
+            box = plss.aliquot_box(box, ref.aliquot)
+            cand_notes.append(ALIQUOT_NOTE)
+        approximate = bool(ref.aliquot) or not live
+        if live:
+            # A duplicate survey stood in for the regular section unless it was asked for.
+            substituted = bool(found.dup) and ref.section_dup is None
+            conf = min(conf, 0.9) if (substituted or ref.aliquot) else conf
+        else:
+            conf = min(conf, 0.5 if ref.aliquot else 0.6) - (0.1 if i else 0.0)
+        label = plss.place_label(twp, ref.section, ref.aliquot)
+        out.append(
+            replace(
+                base,
+                label=label + (" (approximate)" if approximate else ""),
+                bbox=box,
+                confidence=round(conf, 2),
+                source="wfs" if live else "grid",
+                first_division_id=found.first_division_id,
+                approximate=approximate,
+                notes=tuple(cand_notes),
+            )
+        )
+    return out, notes
+
+
+def _parse_plss(name: str, kind: PlaceKind) -> plss.PlssRef | None:
+    try:
+        ref = plss.parse_plss(name, strict=kind == "plss")
+    except plss.PlssError as exc:
+        raise ToolError(
+            "invalid_argument", str(exc), details={"field": "name"}, hint=PLSS_EXAMPLES
+        ) from None
+    if ref is None and kind == "plss":
+        raise ToolError(
+            "invalid_argument",
+            "The name is not a PLSS description (township and range are required).",
+            details={"field": "name"},
+            hint=PLSS_EXAMPLES,
+        )
+    return ref
+
+
+def no_place_error(place: str, notes: Sequence[str]) -> ToolError:
+    """The ``not_found`` of a ``place`` argument that matched nothing; the resolver's first
+    note (e.g. :data:`PLSS_UNAVAILABLE`, an unknown township) says why."""
+    details: dict[str, Any] = {"place": place}
+    hint = "rgis_resolve_place shows candidates; or pass bbox."
+    if notes:
+        details["reason"] = notes[0]
+        hint = f"{notes[0]} {hint}"
+    return ToolError("not_found", f"No place matched {place!r}.", details=details, hint=hint)
 
 
 @dataclass
@@ -400,6 +513,13 @@ async def resolve(
     name, kind = split_kind(text, kind)
     if not re.search(r"\w", strip_accents(name)):
         raise ToolError("invalid_argument", "A place name is required.", details={"field": "name"})
+    if kind in ("auto", "plss"):
+        ref = _parse_plss(name, kind)
+        if ref is not None:  # a legal description: PLSS only, no gazetteer
+            found, plss_notes = await resolve_plss(ctx, ref)
+            if pad_km > 0:
+                found = [replace(c, bbox=pad(c.bbox, pad_km)) for c in found]
+            return Resolution(found[:limit], plss_notes, [])
     notes: list[str] = []
     cands = local_candidates(name, kind)
     consulted: list[str] = []
@@ -463,15 +583,18 @@ async def resolve(
 
 
 __all__ = [
+    "PLSS_UNAVAILABLE",
     "TRIBAL_ALIASES",
     "PlaceCandidate",
     "PlaceKind",
     "Resolution",
     "counties",
     "local_candidates",
+    "no_place_error",
     "pad",
     "parse_gazetteer",
     "resolve",
+    "resolve_plss",
     "split_kind",
     "state_bbox",
     "tribal_areas",

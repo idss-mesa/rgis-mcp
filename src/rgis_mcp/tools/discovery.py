@@ -23,7 +23,7 @@ from rgis_mcp.context import ToolContext
 from rgis_mcp.errors import ToolError
 from rgis_mcp.gstore.endpoints import SEARCH_DATASETS
 from rgis_mcp.models.common import RgisInput, RgisOutput, Source, ToolResultBase
-from rgis_mcp.places.resolve import pad, resolve, state_bbox
+from rgis_mcp.places.resolve import no_place_error, pad, resolve, state_bbox
 from rgis_mcp.registry import json_size, register_tool
 from rgis_mcp.themes import (
     CATEGORY_PATH_SEP,
@@ -512,12 +512,7 @@ async def _normalize(
     if args.place:
         place = await resolve(ctx, args.place, limit=3)
         if not place.candidates:
-            raise ToolError(
-                "not_found",
-                f"No place matched {args.place!r}.",
-                details={"place": args.place},
-                hint="rgis_resolve_place shows candidates; or pass bbox.",
-            )
+            raise no_place_error(args.place, place.notes)
         best = place.candidates[0]
         bbox, label = best.bbox, best.label
         pad_km = args.pad_km if args.pad_km is not None else (POINT_PAD_KM if best.is_point else 0)

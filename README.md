@@ -1,14 +1,20 @@
 # rgis-mcp
 
+<!-- mcp-name: io.github.idss-mesa/rgis-mcp -->
+
 A [Model Context Protocol](https://modelcontextprotocol.io) server (MCP **2026-07-28**,
 stateless core) for **RGIS**, the New Mexico Resource Geographic Information System.
 RGIS is the state's geospatial data clearinghouse, run by the
 [Earth Data Analysis Center (EDAC)](https://edac.unm.edu) at the University of New Mexico:
 <https://rgis.unm.edu>.
 
-> **Status: M5 (pre-alpha, private).** All seven v0.1 tools, the guides, the
-> `rgis_find_data_for_place` prompt and STAC 1.1 Items (`as_stac`). v0.1.0 is tagged after
-> three green nightly live checks ([DESIGN.md §8](DESIGN.md#8-milestones)).
+<!-- prerelease-banner: replace this status block when the repository goes public (RELEASING.md) -->
+> **Status: v0.2 in progress (pre-alpha, private).** Version 0.1.0, not yet tagged. Built:
+> the seven tools, the guides, four prompts, STAC 1.1 Items (`as_stac`), feature counts and
+> the feature-stream fallback, the capped disk cache, the Docker image and the release
+> gates. The v0.1.0 tag follows three green nightly live checks; the repository goes public
+> in v0.2 ([DESIGN.md §8](https://github.com/idss-mesa/rgis-mcp/blob/main/DESIGN.md#8-milestones)).
+> PLSS township and section lookup is still planned.
 
 ## What RGIS exposes
 
@@ -33,7 +39,7 @@ CKAN catalog of the corpus. The sibling project `rgis-stac` will build one.
 RESEARCH.md has the verified facts and quirks. The full multi-agent evidence trail is
 in `research/`.
 
-## Tool surface (v0.1)
+## Tool surface
 
 | Tool | Purpose |
 |---|---|
@@ -43,14 +49,14 @@ in `research/`.
 | `rgis_search_datasets` | Text, file names, folders, categories, type, format, service, place/bbox (overlap, ranked by fit), dates added, `latest_only`; cursor paging *(available)* |
 | `rgis_get_dataset` | Record, services, downloads (sizes by HEAD), FGDC/ISO metadata summary, fields, citation, licence block, STAC 1.1 Item with `as_stac` *(available)* |
 | `rgis_render_map` | WMS GetMap PNG (+ identify at a point) for a dataset and place or bbox *(available)* |
-| `rgis_preview_features` | WFS bbox query → up to 50 GeoJSON features, chosen columns, client-side `where` *(available)* |
+| `rgis_preview_features` | WFS bbox query → up to 50 GeoJSON features, chosen columns, client-side `where`, optional count (`with_count`), `nextBoxes` for a full page, and a bounded feature-stream fallback when the WFS fails *(available)* |
 
 In addition:
 
 - **Resources:** `rgis://guide/{agent-workflow,data-policy,ogc-cookbook}`, `rgis://reference/*` (including `stac-profile`) and the `rgis://dataset/{uuid}[/metadata|/fields|/stac]` templates.
 - **STAC:** a pure crosswalk (`rgis_mcp.crosswalk`) maps GSToRE records to STAC 1.1 Items; it is the contract shared with the future `rgis-stac` catalog.
 - **Coordinates:** boxes may be given in UTM or NM State Plane (`bbox_crs`); a pure-Python Transverse Mercator converts them. NAD27 is refused.
-- **Prompt:** `rgis_find_data_for_place`.
+- **Prompts (four):** `rgis_find_data_for_place`, `rgis_sample_vector_data`, `rgis_imagery_for_area` and `rgis_cite_datasets`.
 - **WCS raster subsetting** (`rgis_get_raster_subset`) is planned for v0.3. It will be stdio-only and off by default.
 
 ## Quick start (development)
@@ -80,7 +86,7 @@ GSToRE runs on shared university infrastructure, so rgis-mcp limits its load:
 - It sends GET and HEAD requests only, and only to `gstore.unm.edu/apps/rgis/` and `rgis.unm.edu/gstore/`.
 - All tools share one rate limit of 1 request/s (burst 3, 2 in flight), and each tool call makes at most 8 upstream requests.
 - Only metadata requests are retried, and only once, after network errors, 429 or 502–504. Maps, feature pages, size checks and GSToRE's own 520 failure pages are never retried.
-- Responses are cached per endpoint family (10 minutes for search up to 7 days for gazetteers), on disk too under stdio. A stale copy is served when a refresh fails.
+- Responses are cached per endpoint family (10 minutes for search up to 7 days for gazetteers), on disk too under stdio (capped by `cache.disk_max_mb`, 256 MB by default; `rgis-mcp --clear-cache` empties it). A stale copy is served when a refresh fails.
 - A circuit breaker pauses an endpoint family for 2 minutes after 3 consecutive failures.
 - It never downloads whole files, and it never crawls the corpus. Its one exception is a small daily index of the roughly 2,000 non-imagery records (DESIGN.md D13): about 21 requests, one at a time, in the background. It ships with a snapshot, so a fresh install needs no crawl to answer, and `catalog.index_refresh: false` turns the refresh off.
 

@@ -197,14 +197,27 @@ async def test_large_error_bodies_keep_their_status(
     assert err.code == "rate_limited" and err.details["retryAfterSeconds"] == 9
 
 
-async def test_ows_exception_with_http_200(make_client: MakeClient) -> None:
-    params = {
+async def test_ows_exception_with_http_200(make_client: MakeClient, router: FixtureRouter) -> None:
+    # v0.2: the client no longer sends WFS 2.0.0 (D5 parameter rules), so the recorded
+    # 2.0.0 ExceptionReport is served for an allowed request instead.
+    recorded = {
         "SERVICE": "WFS",
         "VERSION": "2.0.0",
         "REQUEST": "GetFeature",
         "TYPENAMES": VECTOR_TYPENAME,
         "COUNT": "1",
     }
+    url = BASE + f"datasets/{VECTOR_UUID}/services/ogc/wfs"
+    entry = router.manifest[key_for("GET", url, recorded)]
+    body = (Path(__file__).parents[1] / "fixtures" / entry["file"]).read_bytes()
+    params = {
+        "SERVICE": "WFS",
+        "VERSION": "1.0.0",
+        "REQUEST": "GetFeature",
+        "TYPENAME": VECTOR_TYPENAME,
+        "MAXFEATURES": "1",
+    }
+    router.add(key_for("GET", url, params), Reply(200, body, "text/xml"))
     s = stats()
     with pytest.raises(RgisApiError) as info:
         await make_client().get_text(ep.WFS, stats=s, parts={"uuid": VECTOR_UUID}, params=params)

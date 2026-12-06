@@ -4,11 +4,18 @@ Tools never accept URLs: they take a uuid, a place name or an enum, and the clie
 builds requests from these templates. Every hop (including redirects) is checked
 against :data:`ALLOWED_PATHS` with :func:`check_url`; only GET and HEAD are sent
 (DESIGN.md D1). Verified routes and their quirks: RESEARCH.md section 2.
+
+Some families also restrict their query parameters (:class:`ParamRules`, checked by
+:func:`check_params` on every hop, redirects included): the WFS takes only the
+parameters D5 allows (never ``FILTER``, ``FEATUREID``, ``RESOURCEID`` or ``STARTINDEX``),
+and the feature stream (``dataset.geojson``, E18) only a small ``limit`` and an
+``offset``, because without ``limit`` it streams the whole dataset (D4).
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from string import Formatter
 from typing import Literal
@@ -28,7 +35,17 @@ FORBIDDEN_SUFFIXES: tuple[str, ...] = (
 )
 
 Family = Literal[
-    "search", "folders", "gazetteer", "records", "metadata", "wms", "wfs", "wcs", "downloads-head"
+    "search",
+    "folders",
+    "gazetteer",
+    "records",
+    "metadata",
+    "wms",
+    "wfs",
+    "wfs-hits",
+    "wcs",
+    "downloads-head",
+    "stream",
 ]
 
 
@@ -41,6 +58,33 @@ _PART_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
 
 
 @dataclass(frozen=True)
+class ParamRules:
+    """The query parameters a route family may send (checked on every hop).
+
+    Names in :attr:`allowed` are canonical spellings. With :attr:`case_sensitive` false
+    (MapServer), names match whatever their case; with it true (GSToRE's own routes,
+    which ignore an unknown spelling such as ``LIMIT``), only the exact spelling passes.
+    :attr:`forbidden` is always compared case-insensitively, as a second layer.
+    """
+
+    #: Canonical parameter names; ``None`` allows any name not forbidden.
+    allowed: frozenset[str] | None = None
+    forbidden: frozenset[str] = frozenset()
+    #: Names that must be present.
+    required: tuple[str, ...] = ()
+    #: ``(name, low, high)``: an integer within ``[low, high]`` (inclusive).
+    int_ranges: tuple[tuple[str, int, int], ...] = ()
+    #: ``(name, values)``: the only values a parameter may take (case-insensitive).
+    values: tuple[tuple[str, frozenset[str]], ...] = ()
+    #: ``(name, value, needs)``: when ``name`` equals ``value``, ``needs`` must be present
+    #: (a GetFeature always carries MAXFEATURES), with no exemption.
+    requires_with: tuple[tuple[str, str, str], ...] = ()
+    case_sensitive: bool = False
+    #: Refuse every redirect of this family (a hop could drop ``limit``).
+    follow_redirects: bool = True
+
+
+@dataclass(frozen=True)
 class Route:
     """One GSToRE route template, relative to ``upstream.base_url``."""
 
@@ -48,6 +92,8 @@ class Route:
     template: str
     #: Always-sent query parameters (``version=3`` on search, DESIGN.md D3).
     fixed_params: tuple[tuple[str, str], ...] = ()
+    #: Query parameter rules (``None``: no restriction beyond the allow-list).
+    rules: ParamRules | None = None
 
     def path(self, **parts: str) -> str:
         """Fill the template; every part is validated and percent-quoted (no traversal)."""
@@ -67,9 +113,67 @@ ATTRIBUTES = Route("records", "datasets/{uuid}/attributes.json")
 METADATA = Route("metadata", "datasets/{uuid}/metadata/{standard}.{fmt}")
 METADATA_STANDARDS: frozenset[str] = frozenset({"FGDC-STD-001-1998", "ISO-19115:2003", "GSTORE"})
 WMS = Route("wms", "datasets/{uuid}/services/ogc/wms")
-WFS = Route("wfs", "datasets/{uuid}/services/ogc/wfs")
+#: WFS parameters that are broken upstream (D5) or unreliable (STARTINDEX, D6): never sent.
+WFS_FORBIDDEN: frozenset[str] = frozenset({"FILTER", "FEATUREID", "RESOURCEID", "STARTINDEX"})
+#: Largest MAXFEATURES any request may carry (previews take at most limits.max_features).
+WFS_MAX_FEATURES = 1000
+WFS_RULES = ParamRules(
+    allowed=frozenset(
+        {
+            "SERVICE",
+            "VERSION",
+            "REQUEST",
+            "TYPENAME",
+            "BBOX",
+            "MAXFEATURES",
+            "PROPERTYNAME",
+        }
+    ),
+    forbidden=WFS_FORBIDDEN,
+    required=("SERVICE", "VERSION", "REQUEST"),
+    int_ranges=(("MAXFEATURES", 1, WFS_MAX_FEATURES),),
+    values=(
+        ("SERVICE", frozenset({"WFS"})),
+        ("VERSION", frozenset({"1.0.0", "1.1.0"})),
+        ("REQUEST", frozenset({"GetCapabilities", "DescribeFeatureType", "GetFeature"})),
+    ),
+    # Every GetFeature on this family carries MAXFEATURES, on every hop. RESULTTYPE is not
+    # allowed here: WFS 1.0.0 has no resultType, and a server that ignores it would answer
+    # a "count" with the whole layer. Counts use WFS_HITS (VERSION pinned to 1.1.0).
+    requires_with=(("REQUEST", "GetFeature", "MAXFEATURES"),),
+)
+#: A count (WFS 1.1.0 ``RESULTTYPE=hits``): no features, so no MAXFEATURES or PROPERTYNAME.
+WFS_HITS_RULES = ParamRules(
+    allowed=frozenset({"SERVICE", "VERSION", "REQUEST", "TYPENAME", "BBOX", "RESULTTYPE"}),
+    forbidden=WFS_FORBIDDEN,
+    required=("SERVICE", "VERSION", "REQUEST", "TYPENAME", "RESULTTYPE"),
+    values=(
+        ("SERVICE", frozenset({"WFS"})),
+        ("VERSION", frozenset({"1.1.0"})),
+        ("REQUEST", frozenset({"GetFeature"})),
+        ("RESULTTYPE", frozenset({"hits"})),
+    ),
+)
+WFS = Route("wfs", "datasets/{uuid}/services/ogc/wfs", rules=WFS_RULES)
+#: The same URL as :data:`WFS`, with its own breaker and cache keys (counts can be slow).
+WFS_HITS = Route("wfs-hits", "datasets/{uuid}/services/ogc/wfs", rules=WFS_HITS_RULES)
 WCS = Route("wcs", "datasets/{uuid}/services/ogc/wcs")
 DOWNLOAD = Route("downloads-head", "datasets/{uuid}/{name}.{kind}.{ext}")
+#: Largest ``limit`` on the feature stream: a 50-feature page plus one look-ahead row.
+STREAM_MAX_LIMIT = 51
+#: Largest ``offset`` on the feature stream.
+STREAM_MAX_OFFSET = 10_000
+STREAM_RULES = ParamRules(
+    allowed=frozenset({"limit", "offset"}),
+    required=("limit",),
+    int_ranges=(("limit", 1, STREAM_MAX_LIMIT), ("offset", 0, STREAM_MAX_OFFSET)),
+    case_sensitive=True,
+    follow_redirects=False,
+)
+#: Feature stream (RESEARCH.md E18), the WFS fallback: only ever with a small ``limit``;
+#: without one GSToRE streams the whole dataset (D4). Only ``geojson`` is used.
+STREAM = Route("stream", "datasets/{uuid}/dataset.{fmt}", rules=STREAM_RULES)
+STREAM_FORMATS: frozenset[str] = frozenset({"geojson"})
 
 ROUTES: tuple[Route, ...] = (
     SEARCH_DATASETS,
@@ -81,8 +185,10 @@ ROUTES: tuple[Route, ...] = (
     METADATA,
     WMS,
     WFS,
+    WFS_HITS,
     WCS,
     DOWNLOAD,
+    STREAM,
 )
 
 
@@ -112,6 +218,80 @@ def check_url(method: str, url: str) -> None:
         raise EndpointRefused(f"path {parts.path!r} is outside the allow-list for {host}")
     if any(path.rstrip("/").endswith(suffix) for suffix in FORBIDDEN_SUFFIXES):
         raise EndpointRefused(f"{parts.path!r} is a known-broken route (RESEARCH.md E19)")
+
+
+_INT_RE = re.compile(r"^[0-9]{1,9}$")
+
+
+def _family_rules() -> dict[str, ParamRules]:
+    rules: dict[str, ParamRules] = {}
+    for route in ROUTES:
+        if route.rules is None:
+            continue
+        if rules.setdefault(route.family, route.rules) is not route.rules:
+            raise RuntimeError(f"routes of family {route.family!r} disagree on their rules")
+    return rules
+
+
+#: Family -> its parameter rules (every route of a family shares them).
+FAMILY_RULES: dict[str, ParamRules] = _family_rules()
+
+
+def follows_redirects(family: Family) -> bool:
+    """False for a family whose redirects are refused outright (the feature stream)."""
+    rules = FAMILY_RULES.get(family)
+    return rules is None or rules.follow_redirects
+
+
+def check_params(family: Family, params: Sequence[tuple[str, str]]) -> None:
+    """Refuse a query that breaks ``family``'s :class:`ParamRules` (no-op without rules).
+
+    Raised before any socket opens, on the first hop and on every redirect hop (whose
+    query comes from the Location header). A name given twice (in any case) is refused,
+    so a server can never see two different values.
+    """
+    rules = FAMILY_RULES.get(family)
+    if rules is None:
+        return
+
+    def norm(name: str) -> str:
+        return name if rules.case_sensitive else name.upper()
+
+    allowed = {norm(n) for n in rules.allowed} if rules.allowed is not None else None
+    given: dict[str, str] = {}
+    seen: set[str] = set()
+    for name, value in params:
+        folded = name.strip().upper()
+        if folded in rules.forbidden:
+            raise EndpointRefused(f"parameter {folded} is never sent to the {family} route")
+        if folded in seen:
+            raise EndpointRefused(f"parameter {name!r} is given more than once")
+        seen.add(folded)
+        key = norm(name)
+        if allowed is not None and key not in allowed:
+            raise EndpointRefused(f"parameter {name!r} is not allowed on the {family} route")
+        given[key] = value
+    for name in rules.required:
+        if norm(name) not in given:
+            raise EndpointRefused(f"the {family} route requires {name}")
+    for name, low, high in rules.int_ranges:
+        number = given.get(norm(name))
+        if number is None:
+            continue
+        if not _INT_RE.fullmatch(number) or not low <= int(number) <= high:
+            raise EndpointRefused(f"{name} must be an integer from {low} to {high}")
+    for name, values in rules.values:
+        choice = given.get(norm(name))
+        if choice is not None and choice.lower() not in {v.lower() for v in values}:
+            raise EndpointRefused(f"{name}={choice!r} is not allowed on the {family} route")
+
+    def has(name: str, value: str) -> bool:
+        current = given.get(norm(name))
+        return current is not None and current.lower() == value.lower()
+
+    for name, value, needs in rules.requires_with:
+        if has(name, value) and norm(needs) not in given:
+            raise EndpointRefused(f"{name}={value} on the {family} route requires {needs}")
 
 
 def _route_pattern(route: Route) -> re.Pattern[str]:

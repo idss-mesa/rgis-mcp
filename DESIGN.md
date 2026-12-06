@@ -74,9 +74,9 @@ src/rgis_mcp/
 | D1 | **Keyless and read-only.** Only GET and HEAD, over https, to the allow-list `gstore.unm.edu/apps/rgis/` and `rgis.unm.edu/gstore/`. The allow-list is checked on every redirect hop. `scripts/probe_api.py` and the tests enforce this. | [E1] No account is needed, and a write could never be justified. |
 | D2 | **Tools take a uuid, a place name or an enum, never a URL.** Route templates live only in `gstore/endpoints.py`. | This prevents SSRF and keeps the upstream surface auditable. |
 | D3 | **Always send `version=3`** on search. | [E5] v2 truncates its JSON. |
-| D4 | **Never fetch download bodies.** At most 4 HEAD requests per call, for sizes. A timeout reports the size as "unknown". | [E18] Downloads are zips of up to 23.7 GB. |
-| D5 | **Never use WFS `FILTER` or `FEATUREID`.** Use only bbox, MAXFEATURES and PROPERTYNAME. Attribute equality (`where`) is applied client-side to the returned page and flagged as partial. | [E16] Those parameters are broken. |
-| D6 | **WFS 1.0.0 with lon/lat by default.** 1.1.0 STARTINDEX paging comes in v0.2, guarded by an axis-order fixture. | [E16] 1.1.0 returns lat/lon. |
+| D4 | **Never fetch download bodies.** At most 4 HEAD requests per call, for sizes. A timeout reports the size as "unknown". v0.2: `datasets/{uuid}/dataset.geojson?limit=` is a bounded feature stream, not a download: the client requires `limit` 1–51, allows only `limit` and `offset`, and refuses every redirect of the stream family. | [E18] Downloads are zips of up to 23.7 GB. |
+| D5 | **Never use WFS `FILTER` or `FEATUREID`.** Use only bbox, MAXFEATURES and PROPERTYNAME, plus (v0.2) `RESULTTYPE=hits` on 1.1.0 for opt-in counts. Enforced in code as a per-route parameter allow-list checked on every hop, redirects included: SERVICE, VERSION, REQUEST, TYPENAME, BBOX, MAXFEATURES (1–1000, required on GetFeature), PROPERTYNAME, RESULTTYPE=hits; FILTER, FEATUREID, RESOURCEID and STARTINDEX are refused. Attribute equality (`where`) is applied client-side to the returned page and flagged as partial. | [E16] |
+| D6 | **WFS 1.0.0 with lon/lat by default.** As built (v0.2): **no STARTINDEX paging**. The recorded guard fixtures show GSToRE's MapServer 6.0.3 honours STARTINDEX neither 0- nor 1-based consistently, and 1.0.0 and 1.1.0 can order features differently [E27]. A full page offers `nextBoxes` (the 4 quadrants) instead; only the `dataset.geojson` fallback pages, by 0-based `offset`. | [E16, E27] 1.1.0 returns lat/lon. |
 | D7 | **Layer, typename and coverage ids come from GetCapabilities**, cached for 24 h, never from the raw `name`. | [E14] Names that start with a digit get a `g_` prefix. |
 | D8 | **The crosswalk is pure and extractable.** `crosswalk/` imports only stdlib and pydantic, and an import-boundary test enforces this. It moves to an `rgis-crosswalk` package in rgis-stac in v0.4. | It is a shared contract with rgis-stac (§6). |
 | D9 | **Politeness budgets.** See the list below this table. | [E5, E12, E13] GSToRE is legacy and slow, and it is shared university infrastructure. |
@@ -89,6 +89,8 @@ src/rgis_mcp/
 | D16 | **Coordinates.** See the details below this table. | [E19, E24] |
 | D17 | **Places.** See the details below this table. | [E11, E25] |
 | D18 | **SDK and template.** `mcp>=2.3,<3` with the low-level `mcp.server.Server`. Neither FastMCP nor the 1.x decorators are used. The stateless core: no sessions, no SSE stream, no sampling, roots or logging capability. Conventions, all from ameriflux-mcp: tool prefix `rgis_`, snake_case inputs (camelCase accepted), camelCase outputs, `extra=forbid`, descriptions of at most 600 characters ending in a "Next:" sentence, `outputSchema` on every tool, and the result envelope `{resolved, notes, nextSteps, source}`. | The house template and the MCP 2026-07-28 conformance suite. |
+| D19 | **Packaging and release (v0.2).** See the details below this table. | Nothing may publish from a private repo or before the owner flips the switches. |
+| D20 | **PLSS (v0.2).** See the details below this table. | [E25, E27] |
 
 **D9 budgets**
 - One shared token bucket for both hosts: 1 request/s, burst 3, at most 2 requests in flight.
@@ -96,6 +98,18 @@ src/rgis_mcp/
 - Retry once, with jitter, on idempotent metadata GETs only. Never retry a 520 or GetMap. Honour `Retry-After`.
 - Per-family timeouts (§5).
 - User-Agent `rgis-mcp/<v> (+https://github.com/idss-mesa/rgis-mcp)`.
+
+**D19 packaging and release (as built, v0.2)**
+- `release.yml`: a `verify` job (tag format, tag on main, `check_release --tag`, tests, build, `check_dist`, `twine check`) always runs. The publish jobs (PyPI by trusted publishing in the `pypi` environment, GitHub Release) run only when `github.event.repository.visibility == 'public'` **and** `vars.PUBLISH_ENABLED == 'true'` and the trigger is a `v*` tag on main or a dispatch with `confirm` equal to `publish <tag>`. A tag pushed while private runs `verify` only. The MCP registry entry (`server.json`, `io.github.idss-mesa/rgis-mcp`, schema 2025-12-11) is published by hand with `mcp-publisher`. No image is pushed anywhere.
+- `docs.yml` builds on every PR and push; its deploy job additionally needs `vars.RGIS_DOCS_DEPLOY == 'true'`, main, and not a PR. A test forbids publish actions in every other workflow.
+- Docker: two-stage, base pinned by digest, uid 10001, HTTP on 0.0.0.0:8080 with `RGIS_MCP_SERVER__ALLOWED_HOSTS=localhost:8080,127.0.0.1:8080` and DNS-rebinding protection on by default (fails closed), the disk cache at `/var/cache/rgis-mcp` on a volume capped by `cache.disk_max_mb`, read-only capable. CI builds it and smoke-tests it with `--network none`.
+- Scripts: `bump_version.py`, `check_release.py`, `check_dist.py` (wheel and sdist contents plus a leak scan), `check_history.py` (offline leak scan of the whole git history, reusing the ci.yml regex), `docker_smoke.py`, `install.sh`. The sdist ships no tests until Q1 is settled. `RELEASING.md` is the single go-public checklist.
+
+**D20 PLSS (as built, v0.2)**
+- `rgis_resolve_place` (and every `place=`) accepts PLSS legal descriptions: `T10N R4E`, `T10N R4E S15`, written-out forms, meridian names or codes (New Mexico Principal Meridian by default), and aliquot parts (`NE1/4 SW1/4`, `N2`).
+- Townships come from a bundled snapshot of the BLM CadNSDI 2021 township layer on RGIS (`plss_townships.snapshot.json.gz`: PLSSID, label, meridian code, box), built once by `snapshot_static.py refresh plss` (GetCapabilities, a hits count, 16 streamed tiles; at most 20 requests, 8 MiB a tile, 40 MB in all; it writes nothing unless every township is accounted for). A township costs no request. Without the snapshot, PLSS places give a clear note, never a crash.
+- Sections: one WFS GetFeature on the CadNSDI First Division layer in the central third of the computed 1/36 cell, matching `FRSTDIVID` exactly; on a miss one 3×3-cell window; otherwise the computed cell flagged approximate. At most 3 requests (GetCapabilities shared and cached with the access tools). Aliquot boxes are computed and flagged approximate. NM OCD unit letters are not supported. PLSS stays out of the nightly live check.
+- `rgis://reference/plss` reports the snapshot's source, date, counts and meridians.
 
 **D13 local index of the non-imagery records**
 - It covers about 1,974 records (`vector` plus `file`). Refreshing it takes about 20 pages at `limit=100`, paced at 1 request/s.
@@ -197,7 +211,7 @@ Tools of v0.1 (M3–M5), in the order an agent uses them:
 
 **Prompts**
 - `rgis_find_data_for_place(place, topic)` in v0.1 (✅ M4: one user message walking resolve → search → get_dataset → render_map/preview_features, with the licence and tribal-data reminders).
-- In v0.2: `rgis_sample_vector_data`, `rgis_imagery_for_area` and `rgis_cite_datasets`.
+- ✅ v0.2: `rgis_sample_vector_data(dataset, place?, fields?)`, `rgis_imagery_for_area(place, year?, product?)` and `rgis_cite_datasets(uuids, style=text|bibtex)` (at most 10 uuids). Every prompt rejects unknown argument names and control characters; values appear as JSON literals in the example calls.
 
 ## 5. Network policy, caching, resilience
 
@@ -224,6 +238,12 @@ Tools of v0.1 (M3–M5), in the order an agent uses them:
 - Redirects are followed by hand, at most 2 hops, each checked against the allow-list. A refused hop is reported without its `Location`.
 
 The config's `ogc` timeout covers WMS, WFS and WCS.
+
+**Disk cache (as built, v0.2)**
+- Layout `<dir>/<family>/<sha256[:32]>.json`; each record is `{format, schema, key, storedAt, expiresAt, value}`; files 0600, directories 0700; the modification time means "last used" (LRU order).
+- A sweep runs 30 s after start and then every `cache.disk_prune_interval_s`: it removes temporary files older than 1 h, entries past their TTL plus `stale_if_error_s`, then evicts to 90% of `cache.disk_max_mb` (256 by default). Values over `cache.disk_max_entry_kb` (4096) stay in memory only. The D13 index copy is exempt from the cap.
+- Clearing (`--clear-cache`) deletes only files rgis-mcp wrote (name and format checked). A corrupt, foreign or mis-shaped record is a miss. Default directory: `~/.cache/rgis-mcp`, or `$XDG_CACHE_HOME/rgis-mcp` for new installs; on stdio by default, over http only when `cache.disk_dir` is set (the Docker image sets it). `cache.enabled: false` still keeps the index copy, so restarts do not re-crawl.
+- New families: `wfs-hits` (opt-in counts, OGC timeout, no retry) and `stream` (the `dataset.geojson` fallback, OGC timeout, no redirects).
 
 **Config:** `RGIS_MCP_<SECTION>__<FIELD>` with sections `upstream`, `cache`, `limits`, `raster`, `catalog` and `server`. Precedence is flag > env > YAML > defaults. `.env` is not auto-loaded. The only reserved secret is `catalog.stac_token`.
 
@@ -299,9 +319,9 @@ The same checklist applies to rgis-stac when it ships.
 | M1 ✅ | Core hardening: the `call_budget_exceeded` plumbing, the endpoint-status resource, `rgis_ping` breaker and cache state, the agent-workflow guide skeleton. | conformance plus coverage ≥85% |
 | M2 ✅ | GSToRE client: allow-list on every hop, the shared bucket, TTL cache with single-flight, breakers, the sanitizer in every path, `record_fixtures.py` with about 30 scrubbed fixtures (including the 520, 404 and truncated-v2 bodies), `snapshot_static.py`. | the fixture check plus the leak grep |
 | M3 ✅ | Discovery: `rgis_resolve_place` (accents, tribal, quad grid), `rgis_browse_themes`, `rgis_search_datasets` (cursor, compact view, place, sort, added range, `latest_only`), the D13 index, the themes, counties and search-parameters resources. | golden search tests |
-| M4 | Access: capability resolution, `gml.py`, `rgis_render_map`, `rgis_preview_features`, `rgis_get_dataset` (metadata, fields, sizes, citation, licence), D16 Transverse Mercator, the data-policy and ogc-cookbook guides, `rgis_find_data_for_place`. | an end-to-end agent flow on fixtures |
+| M4 ✅ | Access: capability resolution, `gml.py`, `rgis_render_map`, `rgis_preview_features`, `rgis_get_dataset` (metadata, fields, sizes, citation, licence), D16 Transverse Mercator, the data-policy and ogc-cookbook guides, `rgis_find_data_for_place`. | an end-to-end agent flow on fixtures |
 | M5 ✅ (tag pending) | Crosswalk and STAC: `crosswalk/stac.py`, golden and schema tests, `as_stac`, the stac-profile resource, a nightly `live.yml` (≤12 requests). Tag **v0.1.0** after 3 green nightly runs. | v0.1.0 private tag |
-| v0.2 | Docs site, Dockerfile, `server.json`, release workflow, install script. **Go public only after Q9 has been sent to EDAC and acknowledged, or about 30 days have passed.** Then open the featuring PRs (§7). Also: the disk cache, WFS 1.1.0 paging, opt-in hits counts, the `dataset.geojson` fallback, the PLSS resolver and the remaining prompts. | public, featured |
+| v0.2 (in progress) | Docs site ✅, Dockerfile ✅, `server.json` ✅, release workflow ✅, install script ✅, disk cache ✅, opt-in hits counts ✅, the `dataset.geojson` fallback ✅, the PLSS resolver ✅ (township snapshot pending: GSToRE outage since 2026-12-04), the remaining prompts ✅. WFS 1.1.0 paging dropped (D6, E27). **Go public per `RELEASING.md`** (EDAC already knows about the project, owner 2026-12-06, so no Q9 wait; the Q1 decision and the history scan remain). Then open the featuring PRs (§7; drafts in `featuring/`). | public, featured |
 | v0.3 | `rgis_get_raster_subset` (D12); a search-only `rgisarchive` if Q4 says yes. | |
 | v0.4 | Move the crosswalk to `rgis-crosswalk`; add `StacApiCatalog`, the parity suite and the backend switch. | rgis-stac API live |
 

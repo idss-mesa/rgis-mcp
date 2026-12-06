@@ -1,7 +1,8 @@
 # rgis-mcp agent workflow
 
-> **Early build (M5).** Discovery, access and the STAC crosswalk work. WCS raster subsets
-> arrive in v0.3 (DESIGN.md section 8).
+> **Pre-alpha (version 0.1.0; v0.2 in progress).** Discovery, access, feature counts and
+> the feature-stream fallback, the STAC crosswalk and four prompts work. PLSS township and
+> section lookup is planned; WCS raster subsets arrive in v0.3 (DESIGN.md section 8).
 
 RGIS is New Mexico's Resource Geographic Information System clearinghouse, run by the Earth
 Data Analysis Center (EDAC) at UNM. rgis-mcp reads it through EDAC GSToRE v3. No account or
@@ -16,6 +17,13 @@ key is needed.
    areas and quad codes resolve locally with no request. Accented names (Española, Doña Ana)
    work. Prefix a kind when a name is ambiguous: `tribal:San Juan` (Ohkay Owingeh) versus
    `county:San Juan`.
+   - PLSS legal descriptions resolve when the township snapshot is bundled;
+     `rgis://reference/plss` says whether it is. `T10N R4E` is a township (from the BLM
+     CadNSDI 2021 snapshot, no request), `T10N R4E S15` a section (up to 3 WFS reads) and
+     `NE1/4 SW1/4 Sec 15 T10N R4E` an aliquot part (computed and flagged approximate). The
+     New Mexico Principal Meridian is assumed unless another is named; `kind='plss'` or a
+     `plss:` prefix forces PLSS parsing. The same strings work as `place` in search,
+     render_map and preview_features.
 3. **Find datasets.**
    - `rgis_browse_themes` walks the 22 themes and 366 folders (`path='Climate/PRISM'`,
      `with_counts=true`).
@@ -49,10 +57,16 @@ key is needed.
      columns (names from `include=['metadata','fields']`), `include_geometry=false` returns attributes
      only, and `where={'FIELD': 'value'}` filters the fetched page on the client, so the
      result is marked `partial`.
+     `with_count=true` adds the count in the area, a full page lists `nextBoxes` to query
+     instead of paging, and a broken WFS gives stream features with `areaApplied=false`.
    - Boxes in UTM (EPSG:26912-26914, 32612-32614) or NM State Plane (32112-32114 m,
      2257-2259 US ft) are accepted with `bbox_crs`. NAD27 is refused.
 6. **Use the data elsewhere.** `rgis://guide/ogc-cookbook` shows the service URLs for QGIS
    and GDAL. rgis-mcp never downloads files; it reports links and sizes.
+
+**Prompts.** Four prompts script common paths: `rgis_find_data_for_place` (place, topic),
+`rgis_sample_vector_data` (dataset, place, fields), `rgis_imagery_for_area` (place, year,
+product) and `rgis_cite_datasets` (uuids, style).
 
 ## Things to know
 

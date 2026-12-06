@@ -43,6 +43,7 @@ __all__ = [
     "WmsLayer",
     "parse_describe_feature_type",
     "parse_exception",
+    "parse_hits",
     "parse_wfs_capabilities",
     "parse_wms_capabilities",
     "pick_layer",
@@ -574,6 +575,28 @@ def parse_describe_feature_type(text: str, typename: str) -> FeatureSchema:
 
 
 # --------------------------------------------------------------------------- layer choice
+
+
+#: ``numberOfFeatures`` as MapServer writes it: plain decimal digits.
+_HITS_RE = re.compile(r"^[0-9]{1,10}$")
+#: Larger counts are not believed (the largest RGIS layer has about 1.1 million features).
+MAX_HITS = 1_000_000_000
+
+
+def parse_hits(text: str) -> int:
+    """``numberOfFeatures`` of a WFS 1.1.0 ``RESULTTYPE=hits`` answer (RESEARCH.md E16).
+
+    The root must be a ``FeatureCollection`` carrying the attribute as 1-10 digits, at
+    most :data:`MAX_HITS`. An exception report raises its :class:`OgcError`; anything
+    else raises ``OgcError("parse")``.
+    """
+    root = _root(text)
+    if _local(root.tag) != "FeatureCollection":
+        raise OgcError("parse", "the count answer is not a WFS FeatureCollection")
+    raw = (_attr(root, "numberOfFeatures") or "").strip()
+    if not _HITS_RE.fullmatch(raw) or int(raw) > MAX_HITS:
+        raise OgcError("parse", "the count answer has no usable numberOfFeatures")
+    return int(raw)
 
 
 def pick_layer(names: Sequence[str], dataset_name: str | None) -> str | None:

@@ -179,7 +179,14 @@ async def test_wfs_get_redirected_to_a_download_is_refused(
     )
     url = BASE + f"datasets/{uuid}/services/ogc/wfs"
     with pytest.raises(RgisApiError) as info:
-        await make_client().request("GET", url, family="wfs", stats=UpstreamStats(max_requests=8))
+        await make_client().request(
+            "GET",
+            url,
+            family="wfs",
+            stats=UpstreamStats(max_requests=8),
+            # v0.2: the WFS family's parameter rules need a well-formed request.
+            params=[("SERVICE", "WFS"), ("VERSION", "1.0.0"), ("REQUEST", "GetCapabilities")],
+        )
     assert len(router.calls) == 1  # the zip was never requested
     assert "outside the allow-list" in info.value.detail
     assert "roads.original" not in json.dumps(map_api_error(info.value).to_payload())
@@ -226,9 +233,11 @@ async def test_download_head_may_redirect_only_to_a_download(
 
 
 def test_route_families() -> None:
-    assert ep.route_families(BASE + "datasets/u/services/ogc/wfs?x=1") == {"wfs"}
+    # v0.2: the hits count is its own family on the same URL.
+    assert ep.route_families(BASE + "datasets/u/services/ogc/wfs?x=1") == {"wfs", "wfs-hits"}
     assert ep.route_families(BASE + "datasets/u/r.original.zip") == {"downloads-head"}
-    assert ep.route_families(BASE + "datasets/u/dataset.geojson") == frozenset()
+    assert ep.route_families(BASE + "datasets/u/dataset.geojson") == {"stream"}  # v0.2
+    assert ep.route_families(BASE + "datasets/u/data.json") == frozenset()
     assert ep.route_families("https://rgis.unm.edu/gstore/folders.json") == {"folders"}
     assert ep.route_families("https://example.org/apps/rgis/folders.json") == frozenset()
 

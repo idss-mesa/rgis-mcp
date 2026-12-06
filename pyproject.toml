@@ -13,14 +13,19 @@ license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "IDSS / MESA contributors, University of New Mexico" }]
 keywords = ["mcp", "rgis", "new-mexico", "gis", "edac", "gstore", "ogc", "wms", "wfs", "stac", "model-context-protocol"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Framework :: AsyncIO",
+    "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: GIS",
+    "Typing :: Typed",
 ]
 dependencies = [
     # MCP 2026-07-28 (stateless core). SDK 2.x removed the 1.x decorator API; 2.3 is the
@@ -66,7 +71,13 @@ path = "src/rgis_mcp/__init__.py"
 packages = ["src/rgis_mcp"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/rgis_mcp", "tests", "README.md", "CHANGELOG.md", "LICENSE", "NOTICE"]
+# Until the RGIS licence question (research/questions.md Q1) is settled, the sdist ships no
+# tests: the recorded GSToRE fixtures and vendored schemas stay in the repository only.
+# scripts/check_dist.py enforces this list (RELEASING.md).
+# Every entry is anchored at the project root ("/..."): hatch matches gitignore-style, so a
+# bare "README.md" would also ship featuring/README.md or any other nested README.
+include = ["/src/rgis_mcp", "/README.md", "/CHANGELOG.md", "/LICENSE", "/NOTICE", "/pyproject.toml"]
+exclude = ["**/__pycache__", "**/*.pyc"]
 
 [tool.ruff]
 line-length = 100

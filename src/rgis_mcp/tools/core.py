@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime
 import time
 from typing import Any, Literal
 
@@ -57,7 +58,23 @@ class CacheReport(RgisOutput):
     hits: int
     misses: int
     stale_served: int
-    disk: bool = Field(description="True when the disk cache layer is active (stdio).")
+    disk: bool = Field(
+        description="True when the disk cache layer is active (stdio by default; http when "
+        "cache.disk_dir is set)."
+    )
+    disk_hits: int = Field(0, description="Lookups answered from the disk layer since start.")
+    disk_files: int | None = Field(
+        None, description="Files in the disk cache at the last sweep (null before one)."
+    )
+    disk_bytes: int | None = Field(
+        None, description="Bytes in the disk cache at the last sweep (null before one)."
+    )
+    disk_max_bytes: int | None = Field(
+        None, description="The disk cache size cap (cache.disk_max_mb); null without a disk layer."
+    )
+    disk_pruned: str | None = Field(
+        None, description="When the disk cache was last swept (ISO 8601 UTC); null before one."
+    )
     oldest_age_s: dict[str, float] = Field(
         default_factory=dict, description="Age of the oldest cached entry per family, seconds."
     )
@@ -133,6 +150,17 @@ async def _check_api(ctx: ToolContext) -> UpstreamCheck:
     )
 
 
+def _iso(epoch: float | None) -> str | None:
+    """Epoch seconds as ISO 8601 UTC (seconds precision), or ``None``."""
+    if epoch is None:
+        return None
+    try:
+        moment = datetime.datetime.fromtimestamp(epoch, tz=datetime.UTC)
+    except (OverflowError, OSError, ValueError):
+        return None
+    return moment.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
 def _health(ctx: ToolContext) -> Health:
     gstore = ctx.gstore
     cache = gstore.cache_stats()
@@ -153,6 +181,11 @@ def _health(ctx: ToolContext) -> Health:
             misses=cache.misses,
             stale_served=cache.stale_served,
             disk=cache.disk_dir is not None,
+            disk_hits=cache.disk_hits,
+            disk_files=cache.disk_files,
+            disk_bytes=cache.disk_bytes,
+            disk_max_bytes=cache.disk_max_bytes,
+            disk_pruned=_iso(cache.disk_pruned_at),
             oldest_age_s=cache.oldest_age_s,
         ),
         rate_limit=RateLimitReport(
@@ -168,9 +201,10 @@ def _health(ctx: ToolContext) -> Health:
     title="Check rgis-mcp status",
     description=(
         "Liveness and capability report: server version, protocol, transport, listed and planned "
-        "tools, the GSToRE base URL, and circuit-breaker, cache and rate-limit state. With "
-        "check_api=true it makes one small GSToRE search request to confirm RGIS answers. "
-        "Next: rgis_ping(check_api=true) to confirm connectivity."
+        "tools (WCS raster subsetting is v0.3), the GSToRE base URL, and circuit-breaker, cache "
+        "(memory and disk, with its size cap and last sweep) and rate-limit state. Makes no "
+        "upstream request unless check_api=true, which sends one small GSToRE search to "
+        "confirm RGIS answers. Next: rgis_ping(check_api=true) to confirm connectivity."
     ),
     input_model=PingIn,
     output_model=PingResult,
@@ -185,8 +219,8 @@ async def rgis_ping(args: PingIn, ctx: ToolContext) -> PingResult:
     raster = cfg.effective_raster_enabled(ctx.transport)
     listed = [s.name for s in get_registered_tools(transport=ctx.transport, raster_enabled=raster)]
     notes = [
-        "Early build (M3): discovery works (rgis_resolve_place, rgis_browse_themes, "
-        "rgis_search_datasets); the dataset, map and feature tools arrive in M4 (DESIGN.md "
+        f"rgis-mcp {__version__} (v0.2 in progress): discovery, dataset, map and feature tools "
+        "and four prompts are built; WCS raster subsetting is planned for v0.3 (DESIGN.md "
         "section 8). RGIS needs no account or API key."
     ]
     steps = [] if upstream else ["rgis_ping(check_api=true) to confirm GSToRE answers"]

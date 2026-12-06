@@ -1,6 +1,6 @@
 # Questions for EDAC (RGIS / GSToRE)
 
-**Draft:** 2026-12-02. **Not sent yet**; the owner decides when to send it.
+**Draft:** 2026-12-02. Not sent as a list: on 2026-12-06 the owner confirmed that EDAC knows about rgis-mcp, so no email is planned; questions are raised with EDAC directly as needed.
 
 **Contacts found during research:**
 - `clearinghouse@edac.unm.edu` (RGIS)
@@ -20,5 +20,5 @@
 | Q6 | **Search semantics.** `box=` returns only datasets entirely *inside* the box (E6), while the public source uses "intersects". Is that intended? Could an `intersects` option be exposed? Could `name` (file or layer name) become searchable (E7)? | none (D13 works around both) | Use the D13 local index. |
 | Q7 | **Broken items.** Several things fail (E17, E18, E19): `search/tileindexes.json` (520), `search/collections.json` (always 0), WCS 520s on the LiDAR rasters (missing backing files), and `dataset.geojson` streaming failures on legacy datasets. How should users get the statewide LiDAR: by request, or through USGS 3DEP? | v0.3 WCS | Never call these routes, and point users to the lidar footprints and EDAC. |
 | Q8 | **ArcGIS Online.** EDAC's AGOL org hosts 73 public Feature Services, including NM911 road centerlines, lidar project areas and a PLSS Finder (E21). Are they official RGIS distributions, and would EDAC welcome an adapter? They support attribute queries, which GSToRE's WFS cannot. | later adapter | Out of scope (D15). |
-| Q9 | **Courtesy security note.** GSToRE 520 error pages echo an internal network address and port, Elasticsearch exception names and query DSL, and server file paths (E20). rgis-mcp strips all of these. We are telling you before rgis-mcp's repository becomes public. | v0.2 go-public: send this note and wait for acknowledgement (or about 30 days) | Sanitize everything (D11). The repo stays private. |
+| Q9 | **Courtesy security note.** GSToRE 520 error pages echo an internal network address and port, Elasticsearch exception names and query DSL, and server file paths (E20). rgis-mcp strips all of these. We are telling you before rgis-mcp's repository becomes public. | none (owner, 2026-12-06: EDAC knows about the project; no go-public wait) | Sanitize everything (D11). |
 | Q10 | **Tribal data.** Some layers list NM Indian Affairs Department and pueblo originators and ask for acknowledgement. Is there guidance on presenting tribal boundary data, such as CARE principles or required acknowledgement text? | M4 data-policy guide | Use originator acknowledgement plus a CARE note. |

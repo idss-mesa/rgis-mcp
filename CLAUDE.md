@@ -6,7 +6,7 @@ rgis-mcp is a Model Context Protocol server for **RGIS**, the New Mexico Resourc
 
 **Protocol:** MCP **2026-07-28**, stateless core.
 
-**Repository:** <https://github.com/idss-mesa/rgis-mcp>. It stays private through the v0.1.0 tag and goes public in v0.2, together with the docs site, and only after EDAC has been sent Q9 (DESIGN.md §8).
+**Repository:** <https://github.com/idss-mesa/rgis-mcp>. It stays private through the v0.1.0 tag and goes public in v0.2, together with the docs site, following `RELEASING.md` (EDAC already knows about the project; owner, 2026-12-06).
 
 **Stack:**
 - Python 3.11+
@@ -37,7 +37,9 @@ Done:
 
 - **M5:** the pure STAC 1.1 crosswalk (`crosswalk/stac.py`, `crosswalk/citation.py`; D8 import-boundary test), `rgis_get_dataset(as_stac=true)`, `rgis://dataset/{uuid}/stac` and `rgis://reference/stac-profile`, golden and schema tests against vendored STAC schemas, and the nightly live check (`tests/live/`, `.github/workflows/live.yml`, at most 12 requests).
 
-**Next:** tag **v0.1.0** (private) after 3 green nightly runs; then v0.2 (docs site, go public after Q9, featuring).
+- **v0.2 (in progress, uncommitted until the owner asks):** packaging and release gates (D19), the docs site, PLSS (D20; the township snapshot waits for GSToRE, down since 2026-12-04, E28), `with_count`, `nextBoxes` and the `dataset.geojson` fallback, the WFS parameter allow-list, the capped disk cache, three more prompts. STARTINDEX paging dropped (E27).
+
+**Next:** when GSToRE is back, `snapshot_static.py refresh plss` (owner-approved, 18 GETs) and `record_fixtures.py record --add` (2 section scenarios, then empty `PENDING_KEYS`). Tag **v0.1.0** (private) after 3 green nightly runs. Go public only per `RELEASING.md` (the Q1 decision, the history scan, the switches).
 
 ## Commands
 
@@ -63,6 +65,19 @@ RGIS_LIVE=1 uv run pytest -q tests/live -m live -p no:randomly --no-cov
                                                   # LIVE: the nightly drift check (<=12 GETs)
 ```
 
+```bash
+uv run python scripts/gen_tools_reference.py && uv run python scripts/gen_config_reference.py \
+  && uv run python scripts/gen_resource_docs.py && uv run python scripts/gen_llms_txt.py
+                                                  # regenerate docs after any tool/config/resource/prompt/guide change
+uvx --from zensical==0.0.72 zensical build --clean --strict   # build the site locally
+uv run python scripts/check_release.py            # versions, changelog date, mcp-name marker agree
+uv build && uv run python scripts/check_dist.py dist
+uv run python scripts/bump_version.py X.Y.Z --date YYYY-MM-DD [--dry-run]
+python3 scripts/check_history.py                  # offline leak scan of all git history (before going public)
+uv run rgis-mcp --clear-cache                     # delete rgis-mcp's own disk cache files
+uv run python scripts/snapshot_static.py refresh plss   # LIVE, owner-approved: 18 GETs, must be named explicitly
+```
+
 STAC goldens (`tests/golden/stac_*.json`) regenerate with `RGIS_UPDATE_GOLDEN=1 uv run pytest tests/crosswalk/test_golden_stac.py`; bump `crosswalk.stac.PROFILE_VERSION` when the mapping changes.
 
 Golden search outputs (`tests/golden/`) come from the bundled index snapshot; after `snapshot_static.py refresh index`, review and regenerate with `RGIS_UPDATE_GOLDEN=1 uv run pytest tests/test_golden_search.py`.
@@ -72,6 +87,7 @@ Tests use `router` (a `FixtureRouter` serving `tests/fixtures/`), `fake` (`FakeT
 ## Fixed decisions (do not re-litigate)
 
 - Tool prefix `rgis_`. Inputs are snake_case and also accept camelCase. Outputs are camelCase. Every tool has an `outputSchema`. Descriptions are at most 600 characters and end with "Next: …".
+- **WFS parameters are an allow-list (D5, enforced per hop):** SERVICE, VERSION, REQUEST, TYPENAME, BBOX, MAXFEATURES, PROPERTYNAME, RESULTTYPE=hits. No STARTINDEX paging (D6, E27). `dataset.geojson` only with `limit` ≤ 51 (D4).
 - **Upstream traffic is GET/HEAD only.** It is limited to the allow-list in `gstore/endpoints.py`, checked on every hop. Tools never accept URLs (D1, D2).
 - **Always send `version=3` on search** (D3). **Never fetch download bodies** (D4). **Never use WFS FILTER or FEATUREID** (D5). Layer names come from GetCapabilities (D7).
 - **Never echo upstream HTML.** Every upstream-derived string passes through `sanitize()`. The leak markers in `sanitize.LEAK_MARKERS` and internal IPs must never appear in output, logs, fixtures or committed files (D11). Tests assert that `sanitize()` removes them. CI greps committed files for UNM internal addresses, Elasticsearch exception names, concrete `/geodata/<dir>/` paths and local scratch paths.
@@ -96,6 +112,9 @@ Tests use `router` (a `FixtureRouter` serving `tests/fixtures/`), `fake` (`FakeT
 | `catalog/` | `records.py` (compact `DatasetRecord`, box fit, `latest_only`), `index.py` (D13 index: crawl, `IndexService`, reached as `ctx.index`), `search.py` (strategies, cursors, local filters, fallback). |
 | `places/`, `themes.py`, `textutil.py`, `snapshots.py` | Place resolution (snapshots, quad grid, gazetteers) and `tm.py` (pure Transverse Mercator, D16); the folder and category trees; accent folding; the bundled snapshots. |
 | `crosswalk/` | Pure (stdlib only, D8): `stac.py` (`to_item`, `parse_title_dates`, `Enrichment`, `profile`) and `citation.py`. Shared with rgis-stac. |
+| `places/plss.py`, `places/plss_wfs.py` | PLSS parsing, township snapshot lookup, section numbering and aliquots (pure); the live section probe (D20). |
+| `access/ogc_fetch.py`, `access/geojson.py` | The shared WFS GetCapabilities fetch (one cache key for all callers); the bounded `dataset.geojson` stream parser. |
+| `docs/`, `featuring/`, `RELEASING.md` | The OKF docs site (generated parts between markers: never hand-edit them; run the generators); unsubmitted featuring drafts; the go-public checklist. |
 | `context.py` | `ToolContext`, with `ctx.server`. |
 | `config.py` | Settings. |
 | `errors.py` | `ToolError`, `RgisApiError` and `map_api_error`. |

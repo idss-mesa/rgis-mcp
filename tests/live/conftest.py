@@ -18,6 +18,26 @@ transport and:
   hard session cap);
 * fails the session at teardown if anything above happened.
 
+A refused request raises :class:`LiveGuardError`, an :class:`httpx.TransportError`: the
+client sees a network failure and the tool degrades (``upstream_unavailable``) instead of
+crashing with ``internal_error``; the violation still fails the session.
+
+**Outages.** When a test's last attempt at some URL answers 429 or 502-504, or fails on
+the network (the D9 retry set), GSToRE is down, not drifting: the test skips with
+``UPSTREAM OUTAGE: ...``, the outage is recorded on the guard, every later live test
+skips before it sends anything, and the guard refuses any request that would still be
+attempted. The session then fails exactly once, at the end, with one message naming the
+status (``pytest_sessionfinish``), so the nightly is red and says *outage*. The first
+test (``rgis_ping``) is the usual detector, so an outage costs 1-2 requests instead of 12.
+
+A 500, 520 or other 5xx is an outage only when the search health probe (the search
+request of ``test_ping_reaches_search``) failed too. Otherwise it is behaviour, not
+availability: GSToRE answers an unknown uuid with 500 (RESEARCH.md) and a rejected
+parameter or a broken dataset with 520 (E15, E17, E25), which is exactly the drift the
+nightly exists to catch. Those fall through to the ``DRIFT``/``UPSTREAM`` checks, and a
+plan overrun they cause fails the test as usual (DESIGN.md: a per-dataset 520 must not
+pause the service either).
+
 The terminal summary lists the requests each test made, marking repeats as retries.
 """
 
@@ -27,6 +47,7 @@ import os
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 import pytest
@@ -45,8 +66,16 @@ UA_SUFFIX = "nightly-check"
 SKIP_REASON = "live check: set RGIS_LIVE=1 to contact GSToRE"
 
 
-class LiveGuardError(RuntimeError):
-    """A request the live check must never send (it is refused before the network)."""
+#: Prefix of every skip and of the session's single failure message during an outage.
+OUTAGE = "UPSTREAM OUTAGE"
+
+
+class LiveGuardError(httpx.TransportError):
+    """A request the live check must never send (it is refused before the network).
+
+    A :class:`httpx.TransportError`, so the client treats it as a failed transfer and the
+    tool degrades instead of failing with ``internal_error``.
+    """
 
 
 @dataclass
@@ -55,6 +84,64 @@ class Sent:
     method: str
     url: str
     status: int | None = None
+    #: The network error's class name when the transfer failed (no status).
+    error: str | None = None
+
+
+#: Statuses that always mean GSToRE is unavailable (the client's D9 retry set).
+OUTAGE_STATUSES = frozenset({429, 502, 503, 504})
+#: The live test whose search request is the health probe.
+PROBE_TEST = "test_ping_reaches_search"
+SEARCH_PATH = "/search/datasets.json"
+
+
+def is_upstream_failure(sent: Sent, *, probe_failed: bool = False) -> bool:
+    """Whether ``sent`` means the upstream is failing rather than drifting.
+
+    Always for a network error, 429 and 502-504. For a 500, 520 or any other 5xx only when
+    the search health probe failed as well (``probe_failed``): on its own such a status is
+    a behaviour change (an unknown uuid's 500, a rejected parameter's 520) for the drift
+    checks to name.
+    """
+    if sent.error is not None:
+        return True
+    if sent.status is None:
+        return False
+    if sent.status in OUTAGE_STATUSES:
+        return True
+    return probe_failed and sent.status >= 500
+
+
+def search_probe_failed(sent: list[Sent]) -> bool:
+    """Whether the search health probe's last attempt failed (5xx, 429 or network)."""
+    last: Sent | None = None
+    for s in sent:
+        if s.test == PROBE_TEST and urlsplit(s.url).path.endswith(SEARCH_PATH):
+            last = s
+    if last is None:
+        return False
+    return last.error is not None or (
+        last.status is not None and (last.status == 429 or last.status >= 500)
+    )
+
+
+def upstream_failure(sent: list[Sent], *, probe_failed: bool = False) -> str | None:
+    """The first URL whose *last* attempt failed upstream, described; ``None`` if none did.
+
+    A retry that recovered (503 then 200 for the same URL) is not a failure. A 4xx is not
+    one either, nor a lone 500/520 while the health probe answered: those are behaviour
+    changes for the drift checks to report.
+    """
+    last: dict[tuple[str, str], Sent] = {}
+    for s in sent:
+        last[(s.method, s.url)] = s
+    for s in last.values():
+        if not is_upstream_failure(s, probe_failed=probe_failed):
+            continue
+        if s.error is not None:
+            return f"network error ({s.error}) on {s.method} {s.url}"
+        return f"HTTP {s.status} from {s.method} {s.url}"
+    return None
 
 
 @dataclass
@@ -66,11 +153,49 @@ class GuardTransport(httpx.AsyncBaseTransport):
     current_test: str = "(session setup)"
     sent: list[Sent] = field(default_factory=list)
     violations: list[str] = field(default_factory=list)
+    #: The upstream failure that made this an outage run, and the test that saw it.
+    outage: str | None = None
+    outage_test: str | None = None
+    #: Live tests skipped because of the outage, before sending anything.
+    skipped: list[str] = field(default_factory=list)
+    #: Plan overruns in the test that saw the outage (fallbacks and retries of a failing
+    #: upstream): reported with the outage instead of as a second failure.
+    outage_notes: list[str] = field(default_factory=list)
+
+    def record_outage(self, test: str, failure: str) -> None:
+        """Remember the first upstream failure; later ones add nothing."""
+        if self.outage is None:
+            self.outage, self.outage_test = failure, test
+
+    def probe_failed(self) -> bool:
+        """Whether this session's search health probe failed (:func:`search_probe_failed`)."""
+        return search_probe_failed(self.sent)
+
+    def failure_in(self, test: str) -> str | None:
+        """The upstream failure among ``test``'s requests, or ``None``."""
+        return upstream_failure(self.by_test(test), probe_failed=self.probe_failed())
+
+    def skip_reason(self) -> str:
+        return f"{OUTAGE}: {self.outage} (seen in {self.outage_test}); no request sent"
+
+    def outage_message(self) -> str:
+        """The session's single failure message for an outage run."""
+        later = len(self.skipped)
+        return (
+            f"{OUTAGE}: GSToRE is failing, this is not drift: {self.outage} (seen in "
+            f"{self.outage_test}). {later} later live test{'' if later == 1 else 's'} "
+            f"skipped without contacting it; {len(self.sent)} of {self.limit} requests "
+            "sent. Re-run the nightly when GSToRE answers again."
+        )
 
     def _vet(self, request: httpx.Request) -> list[str]:
         method = request.method.upper()
         url = str(request.url)
         problems: list[str] = []
+        if self.outage is not None:
+            problems.append(
+                f"{method} {url}: sent after the upstream outage was recorded ({self.outage})"
+            )
         if method not in ("GET", "HEAD"):
             problems.append(f"{method} {url}: only GET/HEAD may reach GSToRE")
         try:
@@ -93,10 +218,14 @@ class GuardTransport(httpx.AsyncBaseTransport):
         problems = self._vet(request)
         if problems:
             self.violations += [f"[{self.current_test}] {p}" for p in problems]
-            raise LiveGuardError("; ".join(problems))
+            raise LiveGuardError("; ".join(problems), request=request)
         entry = Sent(self.current_test, request.method.upper(), str(request.url))
         self.sent.append(entry)
-        response = await self.inner.handle_async_request(request)
+        try:
+            response = await self.inner.handle_async_request(request)
+        except httpx.TransportError as exc:
+            entry.error = type(exc).__name__
+            raise
         entry.status = response.status_code
         return response
 
@@ -160,7 +289,8 @@ def summary_lines(transport: GuardTransport) -> list[str]:
         lines.append(f"{test}: {len(sent_list)}{extra}")
         for s, retry in zip(sent_list, flags, strict=True):
             mark = " [retry]" if retry else ""
-            lines.append(f"    {s.status} {s.method} {s.url}{mark}")
+            status = s.error if s.error is not None else s.status
+            lines.append(f"    {status} {s.method} {s.url}{mark}")
     total = f"total: {len(transport.sent)} of {MAX_REQUESTS}"
     retries = sum(retry_flags(transport.sent))
     lines.append(f"{total} ({_retries(retries)})" if retries else total)
@@ -169,6 +299,57 @@ def summary_lines(transport: GuardTransport) -> list[str]:
 
 
 _GUARDS: list[GuardTransport] = []
+
+
+def active_guard() -> GuardTransport | None:
+    """The live session's guard (``None`` outside a live session)."""
+    return _GUARDS[-1] if _GUARDS else None
+
+
+def outage_gate(guard: GuardTransport | None, test: str) -> None:
+    """Skip ``test`` as an outage if any of its requests failed upstream.
+
+    That is a 429, 502-504 or network error, or any 5xx once the search health probe has
+    failed (:func:`is_upstream_failure`). Called after each tool call
+    (``test_live.call``), before any drift check, so a failing upstream is never reported
+    as DRIFT, while a lone per-dataset 500 or 520 still reaches the drift checks.
+    """
+    if guard is None:
+        return
+    failure = guard.failure_in(test)
+    if failure is not None:
+        guard.record_outage(test, failure)
+    if guard.outage is not None:
+        pytest.skip(guard.skip_reason())
+
+
+def begin_live_test(guard: GuardTransport, test: str, plan: dict[str, int]) -> None:
+    """Before a live test: during an outage skip it before any request; else attribute."""
+    assert test in plan, f"{test} has no entry in PLAN (its request budget)"
+    if guard.outage is not None:
+        guard.skipped.append(test)
+        pytest.skip(guard.skip_reason())
+    guard.current_test = test
+
+
+def end_live_test(guard: GuardTransport, test: str, plan: dict[str, int]) -> None:
+    """After a live test: record an outage it saw, then hold it to its plan.
+
+    In the test that saw the outage, a plan overrun (retries, fallbacks such as the ISO
+    metadata after a failed FGDC read) is noted with the outage rather than failing a
+    second time; the hard session cap still applies. Only a real outage (see
+    :func:`is_upstream_failure`) is recorded, so an overrun after a lone per-dataset 500
+    or 520 still fails the test.
+    """
+    guard.current_test = "(between tests)"
+    failure = guard.failure_in(test)
+    if failure is not None:
+        guard.record_outage(test, failure)
+    problem = budget_problem(test, plan[test], guard.by_test(test))
+    if problem is not None and guard.outage_test == test:
+        guard.outage_notes.append(problem)
+        return
+    assert problem is None, problem
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
@@ -229,12 +410,15 @@ def _per_test_budget(request: pytest.FixtureRequest) -> Iterator[None]:
     guard: GuardTransport = request.getfixturevalue("guard")
     name = request.node.name
     plan: dict[str, int] = getattr(request.module, "PLAN", {})
-    assert name in plan, f"{name} has no entry in PLAN (its request budget)"
-    guard.current_test = name
+    begin_live_test(guard, name, plan)
     yield
-    guard.current_test = "(between tests)"
-    problem = budget_problem(name, plan[name], guard.by_test(name))
-    assert problem is None, problem
+    end_live_test(guard, name, plan)
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    """An outage run fails once, here, even though every live test skipped."""
+    if any(g.outage is not None for g in _GUARDS) and session.exitstatus == pytest.ExitCode.OK:
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
 
 
 def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
@@ -242,3 +426,8 @@ def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
         terminalreporter.section("live upstream requests")
         for line in summary_lines(transport):
             terminalreporter.write_line(line)
+        if transport.outage is not None:
+            terminalreporter.section(OUTAGE, red=True, bold=True)
+            terminalreporter.write_line(transport.outage_message(), red=True, bold=True)
+            for note in transport.outage_notes:
+                terminalreporter.write_line(f"    (with the outage) {note}")

@@ -1,36 +1,62 @@
 """``rgis_preview_features``: a small GeoJSON preview of a vector layer from its WFS.
 
 DESIGN.md section 4, D5-D7. WFS 1.0.0 GetFeature with BBOX (lon/lat), MAXFEATURES and
-PROPERTYNAME only; FILTER and FEATUREID are broken upstream and never sent (D5). ``where``
-is applied to the returned page, so it is partial by construction. The typename comes from
-GetCapabilities (D7); field names are checked against DescribeFeatureType before use,
-because an unknown PROPERTYNAME makes MapServer fail with a 520 (E25).
+PROPERTYNAME only; FILTER and FEATUREID are broken upstream and never sent (D5, enforced
+by the client's parameter rules). ``where`` is applied to the returned page, so it is
+partial by construction. The typename comes from GetCapabilities (D7); field names are
+checked against DescribeFeatureType before use, because an unknown PROPERTYNAME makes
+MapServer fail with a 520 (E25).
+
+v0.2:
+
+* ``with_count`` adds one WFS 1.1.0 ``RESULTTYPE=hits`` request (the features in the
+  area); a failure or a spent call budget is a note, never an error.
+* WFS paging is not offered: MapServer 6.0.3's STARTINDEX is inconsistent (D6). A full
+  page lists ``nextBoxes``, the four quadrants of the box, to query instead.
+* When a *known vector* dataset's WFS fails in a dataset-local way (5xx, 520, an OGC
+  exception), the first features of its ``dataset.geojson`` stream (E18) are returned,
+  flagged ``areaApplied=false``: the stream has no area filter. Further stream pages use
+  ``nextCursor``. If the stream fails too, the WFS error stands, with download hints.
 """
 
 from __future__ import annotations
 
+import base64
+import binascii
 import difflib
+import json
+import math
 import re
 from collections.abc import Iterator
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from pydantic import Field, field_validator, model_validator
 
+from rgis_mcp.access.geojson import parse_feature_page
 from rgis_mcp.access.gml import GmlError, parse_feature_collection
-from rgis_mcp.access.ogc import FeatureSchema
+from rgis_mcp.access.ogc import FeatureSchema, OgcError
 from rgis_mcp.access.services import (
+    Area,
+    LoadedRecord,
+    OgcServiceError,
     check_uuid,
     choose_layer,
     dataset_identity,
+    downloads_of,
     feature_schema,
+    feature_stream,
     fmt_bbox,
+    load_record,
     resolve_area,
+    upstream_cause,
     wfs_capabilities,
+    wfs_hits,
 )
 from rgis_mcp.catalog.records import Bbox, overlaps
 from rgis_mcp.context import ToolContext
 from rgis_mcp.errors import RgisApiError, ToolError, map_api_error
-from rgis_mcp.gstore.endpoints import WFS
+from rgis_mcp.gstore.endpoints import STREAM_MAX_LIMIT, WFS
 from rgis_mcp.models.common import RgisInput, RgisOutput, Source, ToolResultBase
 from rgis_mcp.registry import json_size, register_tool
 from rgis_mcp.textutil import fold
@@ -42,6 +68,15 @@ DEFAULT_SPAN_DEG = 0.05
 AUTO_PROPERTYNAME_MAX_CHARS = 4000
 #: Field names safe to echo back to MapServer in PROPERTYNAME (an unknown one is a 520, E25).
 _PLAIN_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_.\-]*$")
+#: Deepest ``dataset.geojson`` offset a cursor may reach (the route allows more).
+STREAM_OFFSET_CAP = 1000
+#: Largest cursor accepted (an issued one is about 100 characters).
+CURSOR_MAX_CHARS = 256
+#: Boxes narrower than this (degrees) are not split into ``nextBoxes``.
+MIN_SPLIT_DEG = 1e-4
+_CURSOR_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+_BAD_CURSOR = "The cursor is not one this server issued; start again without it."
+CountStatus = Literal["ok", "skipped", "failed", "notRequested"]
 ATTRIBUTION = (
     "Features: New Mexico Resource Geographic Information System (RGIS), Earth Data Analysis "
     "Center (EDAC), University of New Mexico. Licence unverified; see rgis_get_dataset."
@@ -77,6 +112,17 @@ class PreviewFeaturesIn(RgisInput):
         "only (WFS filters are broken upstream); results are partial.",
     )
     layer: str | None = Field(None, max_length=120, description="A WFS typename, if several.")
+    with_count: bool = Field(
+        False,
+        description="Also count the features in the area (one more WFS request; slow on "
+        "very large layers). Ignores where.",
+    )
+    cursor: str | None = Field(
+        None,
+        max_length=CURSOR_MAX_CHARS,
+        description="nextCursor of a stream-fallback result: continues that dataset.geojson "
+        "stream (not area-filtered).",
+    )
 
     @field_validator("bbox")
     @classmethod
@@ -125,8 +171,23 @@ class PreviewFeaturesOut(ToolResultBase):
     type: Literal["FeatureCollection"] = "FeatureCollection"
     features: list[Feature]
     uuid: str
-    typename: str
-    bbox: list[float] = Field(description="Area queried [west, south, east, north], WGS84.")
+    typename: str | None = Field(
+        None, description="The WFS typename; absent when the WFS failed before naming it."
+    )
+    bbox: list[float] | None = Field(
+        None,
+        description="Area queried [west, south, east, north], WGS84; in stream mode the area "
+        "asked for (not applied), absent when none is known.",
+    )
+    via: Literal["wfs", "stream"] = Field(
+        "wfs",
+        description="wfs: the layer's WFS. stream: its dataset.geojson stream, used because "
+        "the WFS failed; see areaApplied.",
+    )
+    area_applied: bool = Field(
+        True,
+        description="False in stream mode: the features are NOT filtered to the area.",
+    )
     returned: int
     truncated: bool = Field(
         description="True when more features may exist than were returned: the page was full "
@@ -139,6 +200,24 @@ class PreviewFeaturesOut(ToolResultBase):
         None,
         description="The layer's fields (when properties, where or include_geometry=false "
         "needed them).",
+    )
+    count: int | None = Field(
+        None,
+        description="with_count: features in the area (WFS 1.1.0 hits), before where.",
+    )
+    count_status: CountStatus = Field(
+        "notRequested",
+        description="ok, skipped (call budget spent, or no WFS), failed (see notes) or "
+        "notRequested.",
+    )
+    next_boxes: list[list[float]] | None = Field(
+        None,
+        description="When the page is full: the 4 quadrants of bbox (WGS84, rounded outward) "
+        "to query one at a time, since WFS paging is unavailable upstream.",
+    )
+    next_cursor: str | None = Field(
+        None,
+        description="Stream mode only: pass as cursor for the next features of the stream.",
     )
     warnings: list[str] = Field(default_factory=list)
     attribution: str = ATTRIBUTION
@@ -264,176 +343,131 @@ def _fit(features: list[Feature], cap: int, precision: int) -> tuple[list[Featur
     return features, dropped, degraded and bool(features)
 
 
-@register_tool(
-    "rgis_preview_features",
-    title="Preview RGIS vector features",
-    description=(
-        "Up to 50 features of an RGIS vector layer inside a small area (at most 1 degree), "
-        "from its WFS, as GeoJSON with attributes. Give bbox (WGS84, or UTM / NM State Plane "
-        "with bbox_crs) or place; default is a 0.05-degree box at the layer's centre. "
-        "properties picks fields; include_geometry=false returns attributes only; where "
-        "filters the fetched page (partial). A preview, not a download. Next: "
-        "rgis_get_dataset for the full download links and citation."
-    ),
-    input_model=PreviewFeaturesIn,
-    output_model=PreviewFeaturesOut,
-    surface="features",
-    endpoints=[
-        "GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wfs",
-        "GET gstore.unm.edu/apps/rgis/search/{nm_gnis,nm_quads}.json",
-        # choose_layer -> load_record, when the WFS lists several feature types and the
-        # dataset is not in the local index.
-        "GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services.json",
-        "GET gstore.unm.edu/apps/rgis/search/datasets.json",
-    ],
-)
-async def rgis_preview_features(args: PreviewFeaturesIn, ctx: ToolContext) -> PreviewFeaturesOut:
-    uuid = check_uuid(args.uuid)
-    limits = ctx.config.limits
-    if args.limit > limits.max_features:
-        raise ToolError(
-            "invalid_argument",
-            f"limit is at most {limits.max_features}.",
-            details={"field": "limit", "max": limits.max_features},
-        )
-    _name, taxonomy = await dataset_identity(ctx, uuid)
-    if taxonomy in ("file", "geoimage"):
-        kind = "a file collection" if taxonomy == "file" else "imagery"
-        raise ToolError(
-            "invalid_argument",
-            f"This dataset is {kind}; only vector layers have features.",
-            details={"uuid": uuid},
-            hint="rgis_render_map draws imagery; rgis_get_dataset lists downloads.",
-        )
-    area = await resolve_area(ctx, bbox=args.bbox, place=args.place, crs=args.bbox_crs)
-    notes = list(area.notes) if area else []
-    caps = await wfs_capabilities(ctx, uuid)
-    names = [ft.name for ft in caps.feature_types]
-    if not names:
-        # Imagery is not in the local index, so the check above cannot see it; a WFS with
-        # no feature types is the same answer.
-        raise ToolError(
-            "invalid_argument",
-            "This dataset's WFS lists no feature types; only vector layers have features.",
-            details={"uuid": uuid},
-            hint="rgis_render_map draws imagery; rgis_get_dataset lists downloads.",
-        )
-    typename = await choose_layer(ctx, uuid, names, args.layer, "WFS")
-    extent = next((ft.bbox for ft in caps.feature_types if ft.name == typename), None)
-    if area is not None:
-        box = area.bbox
-    else:
-        default = _default_box(extent)
-        if default is None:
-            raise ToolError(
-                "invalid_argument",
-                "The layer reports no extent; pass bbox or place.",
-                details={"field": "bbox"},
-            )
-        box = default
-        notes.append(
-            f"No area given: previewing a {DEFAULT_SPAN_DEG}-degree box at the centre of the "
-            "layer's extent."
-        )
+def _remaining(ctx: ToolContext) -> int:
+    """Upstream requests this call may still make."""
+    cap = ctx.stats.max_requests
+    return 1_000 if cap is None else max(cap - ctx.stats.requests, 0)
+
+
+def _check_span(box: Bbox, max_degrees: float) -> None:
     span = max(box[2] - box[0], box[3] - box[1])
-    if span > limits.max_bbox_degrees:
+    if span > max_degrees:
         raise ToolError(
             "invalid_argument",
-            f"The area spans {span:.2f} degrees; previews take at most "
-            f"{limits.max_bbox_degrees:g}.",
+            f"The area spans {span:.2f} degrees; previews take at most {max_degrees:g}.",
             details={"field": "bbox", "spanDegrees": round(span, 3)},
             hint="Use a smaller bbox, a quad code or a town; rgis_render_map shows whole layers.",
         )
-    if extent is not None and not overlaps(extent, box):
-        notes.append("The area does not overlap the layer's extent.")
+
+
+def _floor6(value: float) -> float:
+    return round(math.floor(round(value * 1e6, 3)) / 1e6, 6)
+
+
+def _ceil6(value: float) -> float:
+    return round(math.ceil(round(value * 1e6, 3)) / 1e6, 6)
+
+
+def next_boxes(box: Bbox) -> list[list[float]] | None:
+    """The four quadrants of ``box`` (NW, NE, SW, SE), rounded outward to 6 decimals.
+
+    Offered instead of paging when a page is full: MapServer 6.0.3's STARTINDEX neither
+    offsets 0-based nor 1-based consistently (D6), so a smaller box is the reliable way
+    to see more. ``None`` for a box too small to split.
+    """
+    w, s, e, n = box
+    if min(e - w, n - s) < MIN_SPLIT_DEG:
+        return None
+    mx, my = (w + e) / 2, (s + n) / 2
+    quads = ((w, my, mx, n), (mx, my, e, n), (w, s, mx, my), (mx, s, e, my))
+    return [[_floor6(a), _floor6(b), _ceil6(c), _ceil6(d)] for a, b, c, d in quads]
+
+
+def encode_cursor(uuid: str, offset: int) -> str:
+    """An opaque, unsigned cursor for the next ``dataset.geojson`` page (0-based offset)."""
+    raw = json.dumps({"v": 1, "k": "pf", "u": uuid, "m": "st", "o": offset}, separators=(",", ":"))
+    return base64.urlsafe_b64encode(raw.encode("ascii")).decode("ascii").rstrip("=")
+
+
+def decode_cursor(cursor: str, uuid: str) -> int:
+    """The stream offset in ``cursor``; ``invalid_argument`` unless it is one we issued.
+
+    The cursor is unsigned, so every field is re-validated as fresh input: the uuid must
+    be the call's own, and the offset at most :data:`STREAM_OFFSET_CAP`.
+    """
+    bad = ToolError("invalid_argument", _BAD_CURSOR, details={"field": "cursor"})
+    text = cursor.strip()
+    if not text or len(text) > CURSOR_MAX_CHARS or not _CURSOR_RE.fullmatch(text):
+        raise bad
+    try:
+        data = json.loads(base64.urlsafe_b64decode(text + "=" * (-len(text) % 4)))
+    except (binascii.Error, ValueError, UnicodeDecodeError, RecursionError):
+        raise bad from None
+    if (
+        not isinstance(data, dict)
+        or set(data) != {"v", "k", "u", "m", "o"}
+        or type(data["v"]) is not int
+        or data["v"] != 1
+        or data["k"] != "pf"
+        or data["m"] != "st"
+        or not isinstance(data["u"], str)
+    ):
+        raise bad
+    if data["u"] != uuid:
+        raise ToolError(
+            "invalid_argument",
+            "The cursor belongs to another dataset; pass its own uuid or start again without it.",
+            details={"field": "cursor"},
+        )
+    offset = data["o"]
+    if type(offset) is not int or not 1 <= offset <= STREAM_OFFSET_CAP:
+        raise bad
+    return offset
+
+
+@dataclass
+class _Plan:
+    """The call as resolved so far: shared by the WFS and the stream paths."""
+
+    uuid: str
+    area: Area | None
+    box: Bbox | None
+    notes: list[str]
+    typename: str | None = None
     schema: FeatureSchema | None = None
     properties: list[str] | None = None
-    where: dict[str, str] = {}
-    attributes_only = not args.include_geometry and not args.properties
-    if args.properties or args.where:
-        schema = await feature_schema(ctx, uuid, typename)
-    elif attributes_only:
-        # Only an optimisation (no geometry download): a schema failure falls back to the
-        # plain GetFeature, which would have worked before.
-        try:
-            schema = await feature_schema(ctx, uuid, typename)
-        except ToolError as exc:
-            if exc.code == "call_budget_exceeded":
-                raise
-            notes.append("The layer's schema could not be read; geometries were downloaded.")
-    if schema is not None:
-        if args.properties:
-            properties = _check_names(args.properties, schema, "properties")
-        if args.where:
-            real = _check_names(list(args.where), schema, "where")
-            where = {r: str(v) for r, v in zip(real, args.where.values(), strict=True)}
-            if properties is not None:
-                properties += [w for w in where if w not in properties]
-    fetch = limits.max_features if where else args.limit
-    params: dict[str, str | int | None] = {
-        "SERVICE": "WFS",
-        "VERSION": "1.0.0",
-        "REQUEST": "GetFeature",
-        "TYPENAME": typename,
-        "BBOX": fmt_bbox(box),
-        "MAXFEATURES": fetch,
-    }
-    if properties is not None and schema is not None:
-        geometry = (
-            [schema.geometry_field] if args.include_geometry and schema.geometry_field else []
-        )
-        params["PROPERTYNAME"] = ",".join(properties + geometry)
-    elif attributes_only and schema is not None:
-        # E16: a PROPERTYNAME of attributes only makes MapServer leave the geometry out, so
-        # an attributes-only preview of large polygons does not download every vertex.
-        auto = _auto_propertyname(schema)
-        if auto is not None:
-            params["PROPERTYNAME"] = auto
-    try:
-        text = await ctx.gstore.get_text(
-            WFS, stats=ctx.stats, parts={"uuid": uuid}, params=params, max_bytes=FEATURES_MAX_BYTES
-        )
-    except RgisApiError as exc:
-        raise map_api_error(exc, entity="dataset", identifier=uuid) from None
-    try:
-        parsed = parse_feature_collection(
-            text,
-            max_features=fetch,
-            include_geometry=args.include_geometry,
-            coord_precision=args.coord_precision,
-        )
-    except GmlError as exc:
-        raise ToolError(
-            "upstream_error",
-            f"The WFS answer could not be read: {exc}",
-            details={"uuid": uuid, "typename": typename},
-        ) from None
-    rows = parsed.features
-    # MAXFEATURES=fetch, so a full page cannot tell "exactly fetch" from "more": report it
-    # as "more may exist" (the recorded fixtures key on MAXFEATURES=limit; not fetch+1).
-    page_full = parsed.feature_count >= fetch
-    truncated = page_full
-    partial = False
-    if where:
-        partial = True
-        wanted = {k: fold(v) for k, v in where.items()}
-        rows = [
-            r
-            for r in rows
-            if all(
-                fold(str((r.get("properties") or {}).get(k) or "")) == v for k, v in wanted.items()
-            )
-        ]
-        notes.append(
-            f"where was applied to the first {fetch} features in the area only; more matches "
-            "may exist (WFS filters are broken upstream, DESIGN.md D5)."
-        )
-    if properties is not None:
-        keep = set(properties)
-        for r in rows:
-            r["properties"] = {k: v for k, v in (r.get("properties") or {}).items() if k in keep}
-    if len(rows) > args.limit:
-        rows, truncated = rows[: args.limit], True
+    where: dict[str, str] = field(default_factory=dict)
+    loaded: list[LoadedRecord] = field(default_factory=list)
+
+
+def _row_bbox(row: dict[str, Any]) -> list[float] | None:
+    geometry = row.get("geometry")
+    if isinstance(geometry, dict):
+        return _geometry_bbox(geometry, 6)
+    box = row.get("bbox")
+    return box if isinstance(box, list) and len(box) == 4 else None
+
+
+def _assemble(
+    ctx: ToolContext,
+    args: PreviewFeaturesIn,
+    plan: _Plan,
+    *,
+    rows: list[dict[str, Any]],
+    warnings: list[str],
+    truncated: bool,
+    partial: bool,
+    via: Literal["wfs", "stream"],
+    count: int | None = None,
+    count_status: CountStatus = "notRequested",
+    stream_offset: int = 0,
+    raw_indices: list[int] | None = None,
+    raw_seen: int = 0,
+    cut: bool = False,
+) -> PreviewFeaturesOut:
+    """The result, fitted under the byte caps; issues nextBoxes (WFS) or nextCursor (stream)."""
+    limits = ctx.config.limits
+    uuid = plan.uuid
     features = [
         Feature(
             id=r.get("id"),
@@ -443,48 +477,80 @@ async def rgis_preview_features(args: PreviewFeaturesIn, ctx: ToolContext) -> Pr
         )
         for r in rows
     ]
-    if page_full and not where:
-        notes.append(f"The page is full ({fetch} features): more features may exist in the area.")
+    schema = plan.schema
     fields = [FieldDef(name=f.name, type=f.type) for f in schema.fields] if schema else None
     max_bytes = limits.max_result_bytes
     feature_cap = min(limits.max_feature_bytes, int(max_bytes * 0.9))
 
     def build(kept: list[Feature], dropped: int, degraded: bool) -> PreviewFeaturesOut:
         more = truncated or dropped > 0
-        out_notes = list(notes)
+        out_notes = list(plan.notes)
         if dropped:
             out_notes.append(
                 f"{dropped} feature(s) left out to stay under the size cap ({feature_cap} bytes "
                 f"of features, {max_bytes} per result); use include_geometry=false, "
                 "properties, or a smaller limit."
             )
-        warnings = list(parsed.warnings)
+        out_warnings = list(warnings)
         if degraded:
-            warnings.append(
+            out_warnings.append(
                 "1 feature geometry was too large for the size cap and was replaced by its "
                 "bbox; narrow the area or use rgis_render_map."
             )
-        steps = [
+        steps: list[str] = []
+        boxes: list[list[float]] | None = None
+        cursor: str | None = None
+        if via == "wfs" and more:
+            boxes = next_boxes(plan.box) if plan.box is not None else None
+            if boxes:
+                steps.append(
+                    "More features may exist; WFS paging is unavailable upstream, so query "
+                    f"the quadrants in nextBoxes one at a time: rgis_preview_features(uuid="
+                    f"'{uuid}', bbox={boxes[0]}), and so on; or raise limit (at most "
+                    f"{limits.max_features})"
+                )
+            else:
+                steps.append(
+                    "More features may exist: narrow the bbox or raise limit (at most "
+                    f"{limits.max_features})"
+                )
+        elif via == "stream" and more and raw_indices is not None:
+            # Resume after the last kept row when rows were cut; else after the whole page.
+            trimmed = (dropped or cut) and kept
+            consumed = raw_indices[len(kept) - 1] + 1 if trimmed else raw_seen
+            following = stream_offset + consumed
+            if consumed and following <= STREAM_OFFSET_CAP:
+                cursor = encode_cursor(uuid, following)
+                steps.append(
+                    f"More stream features: rgis_preview_features(uuid='{uuid}', "
+                    f"cursor='{cursor}') (also not area-filtered)"
+                )
+            elif consumed:
+                out_notes.append(
+                    f"Stream pages past {STREAM_OFFSET_CAP} features are not served; "
+                    "rgis_get_dataset lists the full downloads."
+                )
+        steps.append(
             f"rgis_get_dataset(uuid='{uuid}') for downloads of the full layer and the citation"
-        ]
-        if more:
-            steps.insert(
-                0,
-                "More features may exist: narrow the bbox or raise limit (at most "
-                f"{limits.max_features})",
-            )
+        )
         return PreviewFeaturesOut(
             features=kept,
             uuid=uuid,
-            typename=typename,
-            bbox=[round(v, 6) for v in box],
+            typename=plan.typename,
+            bbox=[round(v, 6) for v in plan.box] if plan.box is not None else None,
+            via=via,
+            area_applied=via == "wfs",
             returned=len(kept),
             truncated=more,
             partial=partial,
-            resolved_place=area.label if area else None,
+            resolved_place=plan.area.label if plan.area else None,
             geometry_type=schema.geometry_type if schema else None,
             fields=fields,
-            warnings=warnings,
+            count=count,
+            count_status=count_status,
+            next_boxes=boxes,
+            next_cursor=cursor,
+            warnings=out_warnings,
             notes=out_notes,
             next_steps=steps,
             source=Source(
@@ -511,4 +577,471 @@ async def rgis_preview_features(args: PreviewFeaturesIn, ctx: ToolContext) -> Pr
         budget = min(budget, used) - (size - max_bytes)
 
 
-__all__ = ["PreviewFeaturesIn", "PreviewFeaturesOut", "rgis_preview_features"]
+# ---------------------------------------------------------------- count (with_count)
+
+
+async def _count(
+    ctx: ToolContext, uuid: str, typename: str, box: Bbox, seen: int
+) -> tuple[int | None, CountStatus, str | None]:
+    """WFS 1.1.0 hits in ``box``; a failure or a spent budget is a note, never an error."""
+    if _remaining(ctx) < 1:
+        return (
+            None,
+            "skipped",
+            "with_count was skipped: this call has no upstream request left "
+            f"(at most {ctx.stats.max_requests} per call).",
+        )
+    try:
+        number = await wfs_hits(ctx, uuid, typename, box)
+    except RgisApiError as exc:
+        reason = upstream_cause(exc) or (
+            "a network error or timeout"
+            if exc.kind == "transport"
+            else f"HTTP {exc.status}"
+            if exc.kind == "http"
+            else "an unreadable answer"
+        )
+        return None, "failed", f"The count failed ({reason}); the features are unaffected."
+    except OgcError as exc:
+        return None, "failed", f"The count failed ({exc.message}); the features are unaffected."
+    except ToolError as exc:
+        if exc.code == "call_budget_exceeded":
+            return None, "skipped", "with_count was skipped: this call reached its request budget."
+        return None, "failed", f"The count failed ({exc.code}); the features are unaffected."
+    if number < seen:
+        return (
+            None,
+            "failed",
+            "The count was smaller than the features returned, so it was dropped.",
+        )
+    return number, "ok", None
+
+
+# ---------------------------------------------------------------- stream fallback (E18)
+
+
+def _known_vector(taxonomy: str | None, loaded: list[LoadedRecord]) -> bool:
+    """Vector per the D13 index, or per a record already loaded in this call."""
+    return taxonomy == "vector" or any(r.record.taxonomy == "vector" for r in loaded)
+
+
+def _failure_label(exc: Exception) -> str | int:
+    if isinstance(exc, RgisApiError):
+        if exc.kind == "http":
+            return exc.status
+        return {
+            "transport": "network error or timeout",
+            "ows": "OGC exception",
+            "drift": "not a feature collection",
+        }.get(exc.kind, "unreadable answer")
+    if isinstance(exc, ToolError):
+        return exc.code
+    return "not a feature collection"
+
+
+_FORMAT_TOKEN = re.compile(r"^[a-z0-9]{1,12}$")
+
+
+def _no_fallback(ctx: ToolContext, plan: _Plan, err: ToolError, status: str | int) -> None:
+    """Annotate the WFS error once the stream failed too: status, formats, download links.
+
+    Costs no request: links come from a record already loaded in this call, formats from
+    the local index; no download is fetched or HEADed (D4).
+    """
+    uuid = plan.uuid
+    err.details["fallback"] = {"route": "dataset.geojson", "status": status}
+    hit = next((r.hit for r in plan.loaded if r.hit), None)
+    if hit:
+        links, _notes = downloads_of(ctx, hit, uuid)
+        if links:
+            err.details["downloads"] = [d.url for d in links[:5]]
+    record = ctx.index.current().by_uuid.get(uuid)
+    if record is not None:
+        formats = [f for f in record.formats if _FORMAT_TOKEN.fullmatch(f)]
+        if formats:
+            err.details["formats"] = formats[:10]
+    err.hint = f"rgis_get_dataset(uuid='{uuid}') lists the download links, sizes and citation."
+
+
+async def _fallback(
+    ctx: ToolContext,
+    args: PreviewFeaturesIn,
+    plan: _Plan,
+    err: ToolError,
+    cause: str | None,
+    taxonomy: str | None,
+) -> PreviewFeaturesOut:
+    """The stream instead of a failed WFS, or ``err`` raised (annotated if it was tried).
+
+    Only for a dataset-local failure (``cause``) of a known vector dataset, never for a
+    ``not_found``, an unknown uuid, a network error, a 429 or a spent call budget.
+    """
+    if (
+        cause is None
+        or err.code == "not_found"
+        or not ctx.config.limits.features_stream_fallback
+        or not _known_vector(taxonomy, plan.loaded)
+    ):
+        raise err
+    if _remaining(ctx) < 1:
+        _no_fallback(ctx, plan, err, "skipped: no upstream request left in this call")
+        raise err
+    try:
+        return await _stream_page(ctx, args, plan, offset=0, cause=cause)
+    except (RgisApiError, ToolError, GmlError) as exc:
+        _no_fallback(ctx, plan, err, _failure_label(exc))
+        raise err from None
+
+
+async def _stream_page(
+    ctx: ToolContext, args: PreviewFeaturesIn, plan: _Plan, *, offset: int, cause: str | None
+) -> PreviewFeaturesOut:
+    """Features ``offset`` onwards of ``dataset.geojson``, with a look-ahead row; NOT area-filtered."""
+    limits = ctx.config.limits
+    where_src = plan.where or {k: str(v) for k, v in (args.where or {}).items()}
+    want = limits.max_features if where_src else args.limit
+    fetch = min(want, STREAM_MAX_LIMIT - 1)
+    payload = await feature_stream(
+        ctx,
+        plan.uuid,
+        limit=fetch + 1,
+        offset=offset,
+        max_bytes=limits.features_stream_max_bytes,
+    )
+    parsed = parse_feature_page(
+        payload,
+        max_features=fetch + 1,
+        include_geometry=args.include_geometry,
+        coord_precision=args.coord_precision,
+    )
+    raw = parsed.features[:fetch]
+    stream_more = parsed.feature_count > fetch
+    notes = plan.notes
+    if args.limit > fetch:
+        notes.append(f"The stream gives at most {fetch} features per call.")
+    lookup = {fold(k): k for r in raw for k in (r.get("properties") or {})}
+    indexed = list(enumerate(raw))
+    partial = False
+    if where_src:
+        partial = True
+        wanted: dict[str, str] = {}
+        missing = []
+        for name, value in where_src.items():
+            real = lookup.get(fold(name))
+            if real is None:
+                missing.append(name)
+            else:
+                wanted[real] = fold(value)
+        if missing:
+            indexed = []
+            notes.append(
+                f"where names {', '.join(sorted(missing))} are not fields of the stream page; "
+                "nothing matched."
+            )
+        else:
+            indexed = [
+                (i, r)
+                for i, r in indexed
+                if all(
+                    fold(str((r.get("properties") or {}).get(k) or "")) == v
+                    for k, v in wanted.items()
+                )
+            ]
+        notes.append(
+            f"where was applied to {len(raw)} stream features only; more matches may exist."
+        )
+    names = plan.properties or args.properties
+    if names:
+        keep = {lookup[fold(w)] for w in where_src if fold(w) in lookup}
+        unknown = []
+        for name in names:
+            real = lookup.get(fold(name))
+            if real is None:
+                unknown.append(name)
+            else:
+                keep.add(real)
+        if unknown and raw:
+            notes.append(f"Not fields of the stream page: {', '.join(unknown)}.")
+        for _i, r in indexed:
+            r["properties"] = {k: v for k, v in (r.get("properties") or {}).items() if k in keep}
+    cut = len(indexed) > args.limit
+    indexed = indexed[: args.limit]
+    lead = "Continuing from the cursor: "
+    if cause is not None:
+        lead = f"The WFS for this dataset failed ({cause}), so "
+    if raw:
+        span = f"features {offset + 1}-{offset + len(raw)}"
+        message = (
+            f"{lead}these are {span} of its dataset.geojson stream, which has no area "
+            "filter: they are NOT limited to the area."
+        )
+    else:
+        message = f"{lead}the dataset.geojson stream returned no features at this offset."
+    if plan.box is not None and args.include_geometry and indexed:
+        inside = 0
+        for _i, r in indexed:
+            box = _row_bbox(r)
+            if box is not None and overlaps((box[0], box[1], box[2], box[3]), plan.box):
+                inside += 1
+        message += f" {inside} of the {len(indexed)} features read fall inside the area."
+    notes.insert(len(plan.area.notes) if plan.area else 0, message)
+    status: CountStatus = "notRequested"
+    if args.with_count:
+        status = "skipped"
+        notes.append("with_count was skipped: counting needs the WFS.")
+    return _assemble(
+        ctx,
+        args,
+        plan,
+        rows=[r for _i, r in indexed],
+        warnings=parsed.warnings,
+        truncated=stream_more or cut,
+        partial=partial,
+        via="stream",
+        count_status=status,
+        stream_offset=offset,
+        raw_indices=[i for i, _r in indexed],
+        raw_seen=len(raw),
+        cut=cut,
+    )
+
+
+# ---------------------------------------------------------------- the tool
+
+
+@register_tool(
+    "rgis_preview_features",
+    title="Preview RGIS vector features",
+    description=(
+        "Up to 50 features of an RGIS vector layer in a small area (at most 1 degree), from "
+        "its WFS, as GeoJSON. Give bbox (WGS84, or UTM / NM State Plane with bbox_crs) or "
+        "place; default is a 0.05-degree box at the layer centre. properties picks fields; "
+        "include_geometry=false gives attributes only; where filters the fetched page "
+        "(partial); with_count adds the total in the area. A full page lists nextBoxes "
+        "(quadrants) to query, as WFS paging is unavailable. If the WFS fails, returns "
+        "unfiltered stream features (areaApplied=false). Next: rgis_get_dataset for downloads."
+    ),
+    input_model=PreviewFeaturesIn,
+    output_model=PreviewFeaturesOut,
+    surface="features",
+    endpoints=[
+        "GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wfs",
+        "GET gstore.unm.edu/apps/rgis/search/{nm_gnis,nm_quads}.json",
+        # choose_layer -> load_record, when the WFS lists several feature types and the
+        # dataset is not in the local index.
+        "GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services.json",
+        "GET gstore.unm.edu/apps/rgis/search/datasets.json",
+        # The fallback when a known vector dataset's WFS fails (E18): limit <= 51 only.
+        "GET gstore.unm.edu/apps/rgis/datasets/{uuid}/dataset.geojson",
+    ],
+)
+async def rgis_preview_features(args: PreviewFeaturesIn, ctx: ToolContext) -> PreviewFeaturesOut:
+    uuid = check_uuid(args.uuid)
+    limits = ctx.config.limits
+    if args.limit > limits.max_features:
+        raise ToolError(
+            "invalid_argument",
+            f"limit is at most {limits.max_features}.",
+            details={"field": "limit", "max": limits.max_features},
+        )
+    offset = decode_cursor(args.cursor, uuid) if args.cursor else None
+    if offset is not None and not limits.features_stream_fallback:
+        raise ToolError(
+            "invalid_argument",
+            "The dataset.geojson fallback is turned off on this server "
+            "(limits.features_stream_fallback); start again without cursor.",
+            details={"field": "cursor"},
+        )
+    _name, taxonomy = await dataset_identity(ctx, uuid)
+    if taxonomy in ("file", "geoimage"):
+        kind = "a file collection" if taxonomy == "file" else "imagery"
+        raise ToolError(
+            "invalid_argument",
+            f"This dataset is {kind}; only vector layers have features.",
+            details={"uuid": uuid},
+            hint="rgis_render_map draws imagery; rgis_get_dataset lists downloads.",
+        )
+    area = await resolve_area(ctx, bbox=args.bbox, place=args.place, crs=args.bbox_crs)
+    if area is not None:
+        _check_span(area.bbox, limits.max_bbox_degrees)
+    plan = _Plan(uuid, area, area.bbox if area else None, list(area.notes) if area else [])
+    if offset is not None:
+        if taxonomy is None:
+            record = await load_record(ctx, uuid)
+            plan.loaded.append(record)
+        if not _known_vector(taxonomy, plan.loaded):
+            raise ToolError(
+                "invalid_argument",
+                "A cursor continues a vector dataset's stream; this dataset is not one.",
+                details={"field": "cursor"},
+            )
+        return await _stream_page(ctx, args, plan, offset=offset, cause=None)
+    try:
+        caps = await wfs_capabilities(ctx, uuid)
+    except OgcServiceError as exc:
+        return await _fallback(ctx, args, plan, exc, exc.cause, taxonomy)
+    names = [ft.name for ft in caps.feature_types]
+    if not names:
+        if taxonomy == "vector":
+            # A known vector layer whose WFS lists nothing is a broken WFS, not imagery.
+            broken = ToolError(
+                "upstream_error",
+                "This vector dataset's WFS lists no feature types.",
+                details={"uuid": uuid},
+            )
+            return await _fallback(ctx, args, plan, broken, "no feature types listed", taxonomy)
+        # Imagery is not in the local index, so the check above cannot see it; a WFS with
+        # no feature types is the same answer.
+        raise ToolError(
+            "invalid_argument",
+            "This dataset's WFS lists no feature types; only vector layers have features.",
+            details={"uuid": uuid},
+            hint="rgis_render_map draws imagery; rgis_get_dataset lists downloads.",
+        )
+    typename = await choose_layer(ctx, uuid, names, args.layer, "WFS", loaded=plan.loaded)
+    plan.typename = typename
+    extent = next((ft.bbox for ft in caps.feature_types if ft.name == typename), None)
+    notes = plan.notes
+    if area is not None:
+        box = area.bbox
+    else:
+        default = _default_box(extent)
+        if default is None:
+            raise ToolError(
+                "invalid_argument",
+                "The layer reports no extent; pass bbox or place.",
+                details={"field": "bbox"},
+            )
+        box = default
+        _check_span(box, limits.max_bbox_degrees)
+        notes.append(
+            f"No area given: previewing a {DEFAULT_SPAN_DEG}-degree box at the centre of the "
+            "layer's extent."
+        )
+    plan.box = box
+    if extent is not None and not overlaps(extent, box):
+        notes.append("The area does not overlap the layer's extent.")
+    schema: FeatureSchema | None = None
+    properties: list[str] | None = None
+    where: dict[str, str] = {}
+    attributes_only = not args.include_geometry and not args.properties
+    if args.properties or args.where:
+        schema = await feature_schema(ctx, uuid, typename)
+    elif attributes_only:
+        # Only an optimisation (no geometry download): a schema failure falls back to the
+        # plain GetFeature, which would have worked before.
+        try:
+            schema = await feature_schema(ctx, uuid, typename)
+        except ToolError as exc:
+            if exc.code == "call_budget_exceeded":
+                raise
+            notes.append("The layer's schema could not be read; geometries were downloaded.")
+    if schema is not None:
+        if args.properties:
+            properties = _check_names(args.properties, schema, "properties")
+        if args.where:
+            real = _check_names(list(args.where), schema, "where")
+            where = {r: str(v) for r, v in zip(real, args.where.values(), strict=True)}
+            if properties is not None:
+                properties += [w for w in where if w not in properties]
+    plan.schema, plan.properties, plan.where = schema, properties, where
+    fetch = limits.max_features if where else args.limit
+    params: dict[str, str | int | None] = {
+        "SERVICE": "WFS",
+        "VERSION": "1.0.0",
+        "REQUEST": "GetFeature",
+        "TYPENAME": typename,
+        "BBOX": fmt_bbox(box),
+        "MAXFEATURES": fetch,
+    }
+    if properties is not None and schema is not None:
+        geometry = (
+            [schema.geometry_field] if args.include_geometry and schema.geometry_field else []
+        )
+        params["PROPERTYNAME"] = ",".join(properties + geometry)
+    elif attributes_only and schema is not None:
+        # E16: a PROPERTYNAME of attributes only makes MapServer leave the geometry out, so
+        # an attributes-only preview of large polygons does not download every vertex.
+        auto = _auto_propertyname(schema)
+        if auto is not None:
+            params["PROPERTYNAME"] = auto
+    try:
+        text = await ctx.gstore.get_text(
+            WFS, stats=ctx.stats, parts={"uuid": uuid}, params=params, max_bytes=FEATURES_MAX_BYTES
+        )
+    except RgisApiError as exc:
+        err = map_api_error(exc, entity="dataset", identifier=uuid)
+        return await _fallback(ctx, args, plan, err, upstream_cause(exc), taxonomy)
+    try:
+        parsed = parse_feature_collection(
+            text,
+            max_features=fetch,
+            include_geometry=args.include_geometry,
+            coord_precision=args.coord_precision,
+        )
+    except GmlError as exc:
+        unreadable = ToolError(
+            "upstream_error",
+            f"The WFS answer could not be read: {exc}",
+            details={"uuid": uuid, "typename": typename},
+        )
+        cause = "an OGC exception" if str(exc).startswith("OGC exception") else None
+        return await _fallback(ctx, args, plan, unreadable, cause, taxonomy)
+    rows = parsed.features
+    # MAXFEATURES=fetch, so a full page cannot tell "exactly fetch" from "more": report it
+    # as "more may exist" (the recorded fixtures key on MAXFEATURES=limit; not fetch+1).
+    page_full = parsed.feature_count >= fetch
+    truncated = page_full
+    partial = False
+    if where:
+        partial = True
+        wanted = {k: fold(v) for k, v in where.items()}
+        rows = [
+            r
+            for r in rows
+            if all(
+                fold(str((r.get("properties") or {}).get(k) or "")) == v for k, v in wanted.items()
+            )
+        ]
+        notes.append(
+            f"where was applied to the first {fetch} features in the area only; more matches "
+            "may exist (WFS filters are broken upstream, DESIGN.md D5)."
+        )
+    if properties is not None:
+        keep = set(properties)
+        for r in rows:
+            r["properties"] = {k: v for k, v in (r.get("properties") or {}).items() if k in keep}
+    if len(rows) > args.limit:
+        rows, truncated = rows[: args.limit], True
+    if page_full and not where:
+        notes.append(f"The page is full ({fetch} features): more features may exist in the area.")
+    count: int | None = None
+    count_status: CountStatus = "notRequested"
+    if args.with_count:
+        count, count_status, count_note = await _count(
+            ctx, uuid, typename, box, parsed.feature_count
+        )
+        if count_note:
+            notes.append(count_note)
+    return _assemble(
+        ctx,
+        args,
+        plan,
+        rows=rows,
+        warnings=parsed.warnings,
+        truncated=truncated,
+        partial=partial,
+        via="wfs",
+        count=count,
+        count_status=count_status,
+    )
+
+
+__all__ = [
+    "PreviewFeaturesIn",
+    "PreviewFeaturesOut",
+    "decode_cursor",
+    "encode_cursor",
+    "next_boxes",
+    "rgis_preview_features",
+]

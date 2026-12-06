@@ -1,0 +1,50 @@
+# rgis-mcp documentation
+
+> rgis-mcp is a Model Context Protocol (MCP 2026-07-28) server for RGIS, New Mexico's Resource Geographic Information System clearinghouse run by the Earth Data Analysis Center (EDAC) at the University of New Mexico (EDAC GSToRE v3 API, keyless, read-only). It is an independent client by IDSS-MESA at UNM, not operated or endorsed by EDAC. Agents resolve New Mexico places (counties, tribal areas, USGS quads, GNIS names), browse the theme tree, search about 91,600 datasets, read metadata, citations and STAC 1.1 Items, render WMS maps and preview WFS features. The docs cover installation, stdio and HTTP clients, configuration, each tool, the data policy (licence unverified; tribal data and the CARE principles), the STAC crosswalk and the network-politeness rules. The source is an Open Knowledge Format (OKF v0.2) bundle: every page carries YAML frontmatter with type, provenance (generated, sources) and lifecycle (status, stale_after) fields.
+
+Full corpus for ingestion: https://idss-mesa.github.io/rgis-mcp/llms-full.txt
+
+Every page's Markdown source (OKF frontmatter included) is served at its URL plus `index.md`, for example https://idss-mesa.github.io/rgis-mcp/getting-started/install/index.md. Agent guide: https://idss-mesa.github.io/rgis-mcp/about/ai-agents/
+
+If you want New Mexico geospatial data rather than documentation, connect to the rgis-mcp server itself (stdio, or Streamable HTTP at /mcp), read the resource rgis://guide/agent-workflow first and call its tools; the agent guide explains how.
+
+## Getting started
+
+- [Install](https://idss-mesa.github.io/rgis-mcp/getting-started/install/): Install rgis-mcp with uv from git, the install script or Docker (PyPI after the first release), verify it offline, upgrade and uninstall. (draft)
+- [Quickstart](https://idss-mesa.github.io/rgis-mcp/getting-started/quickstart/): A first session: check the server, resolve a place, search, inspect a dataset, map it and preview features, and what each step costs upstream. (draft)
+- [Clients](https://idss-mesa.github.io/rgis-mcp/getting-started/clients/): Register rgis-mcp over stdio with Claude Code, Claude Desktop, Codex CLI, Gemini CLI, Goose, OpenCode, VS Code or any other client. (draft)
+- [HTTP](https://idss-mesa.github.io/rgis-mcp/getting-started/http/): Run rgis-mcp as a stateless Streamable HTTP server: binding, host and origin checks, health endpoints, the disk cache and a reverse proxy. (draft)
+- [Configuration](https://idss-mesa.github.io/rgis-mcp/getting-started/configuration/): Every setting with its environment variable, type and default (generated), and how flags, environment, YAML and defaults combine. (draft)
+
+## Tools
+
+- [Tool reference](https://idss-mesa.github.io/rgis-mcp/tools/reference/): Every rgis-mcp tool with its inputs, result fields, upstream endpoints, transports and annotations, generated from the tool registry.
+- [Places](https://idss-mesa.github.io/rgis-mcp/tools/places/): rgis_resolve_place: counties, tribal areas, USGS quads and GNIS names to WGS84 boxes; accents, name variants and projected boxes (bbox_crs). (draft)
+- [Discovery](https://idss-mesa.github.io/rgis-mcp/tools/discovery/): rgis_browse_themes and rgis_search_datasets: the theme tree, filters, the gstore, index and gstore+filter strategies, area overlap, cursors and hints. (draft)
+- [Search parameters](https://idss-mesa.github.io/rgis-mcp/tools/search-parameters/): How rgis_search_datasets applies each filter, by strategy (a mirror of the rgis://reference/search-parameters resource). (draft)
+- [Datasets](https://idss-mesa.github.io/rgis-mcp/tools/datasets/): rgis_get_dataset: the record, services, downloads and sizes, the FGDC/ISO metadata summary, fields, citation, licence block and STAC Items. (draft)
+- [Maps](https://idss-mesa.github.io/rgis-mcp/tools/maps/): rgis_render_map: WMS PNG maps in EPSG:4326 with layer names from GetCapabilities, size caps and identify at a point. (draft)
+- [Features](https://idss-mesa.github.io/rgis-mcp/tools/features/): rgis_preview_features: up to 50 WFS features as GeoJSON for a small area, chosen columns, client-side where, optional counts, nextBoxes and the feature-stream fallback. (draft)
+- [Resources and prompts](https://idss-mesa.github.io/rgis-mcp/tools/resources-and-prompts/): The guides, reference resources, dataset templates and prompts rgis-mcp serves (generated table), what each costs upstream, and rgis_ping. (draft)
+- [Roadmap](https://idss-mesa.github.io/rgis-mcp/tools/roadmap/): What v0.2 adds (mostly built; PLSS planned), the raster tool in v0.3 and the rgis-stac backend in v0.4. (draft)
+
+## Guides and policies
+
+- [Agent workflow](https://idss-mesa.github.io/rgis-mcp/guides/agent-workflow/): How an agent goes from a question to an RGIS dataset (a mirror of the rgis://guide/agent-workflow resource). (draft)
+- [Data policy](https://idss-mesa.github.io/rgis-mcp/guides/data-policy/): Why RGIS licences are unverified, how to cite EDAC/RGIS and each originator, and the FGDC use constraints (with a mirror of rgis://guide/data-policy). (draft)
+- [Tribal data](https://idss-mesa.github.io/rgis-mcp/guides/tribal-data/): Indigenous data sovereignty and the CARE principles, the 38 tribal areas behind rgis_resolve_place, name variants and what agents should do. (draft)
+- [STAC crosswalk](https://idss-mesa.github.io/rgis-mcp/guides/stac-crosswalk/): How a GSToRE record becomes a STAC 1.1 Item: ids, boxes, datetimes, projection, assets, links, extensions and the rgis-stac contract. (draft)
+- [Politeness](https://idss-mesa.github.io/rgis-mcp/guides/politeness/): The network policy towards EDAC: GET and HEAD only, the allow-list, the shared rate limit, the per-call budget, retries, timeouts, caching, breakers and the daily index. (draft)
+- [OGC cookbook](https://idss-mesa.github.io/rgis-mcp/guides/ogc-cookbook/): Using RGIS WMS, WFS, WCS and downloads directly in QGIS or GDAL (a mirror of the rgis://guide/ogc-cookbook resource). (draft)
+- [Troubleshooting](https://idss-mesa.github.io/rgis-mcp/guides/troubleshooting/): Every error code with its cause and remedy, and fixes for slow answers, open breakers, empty searches, refused boxes, large maps and HTTP host checks. (draft)
+
+## About
+
+- [For AI agents](https://idss-mesa.github.io/rgis-mcp/about/ai-agents/): How agents should read this site (llms.txt, per-page Markdown, OKF trust signals) and why to call the rgis-mcp server for New Mexico data. (draft)
+- [RGIS and EDAC](https://idss-mesa.github.io/rgis-mcp/about/rgis-and-edac/): What RGIS, EDAC and GSToRE v3 are, what the corpus holds, what GSToRE does not offer, and how rgis-mcp relates to them. (draft)
+- [Citing](https://idss-mesa.github.io/rgis-mcp/about/citing/): How to cite EDAC/RGIS and each dataset's originator with rgis_get_dataset's citation, the unverified licence, and citing rgis-mcp itself. (draft)
+- [License](https://idss-mesa.github.io/rgis-mcp/about/license/): rgis-mcp code is MIT-licensed by the Regents of the University of New Mexico; these docs are CC-BY 4.0; RGIS data carry their originators' terms. (draft)
+
+## Meta
+
+- [Documentation update log](https://idss-mesa.github.io/rgis-mcp/log/): dated history of changes to this bundle.

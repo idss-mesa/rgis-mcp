@@ -1,0 +1,61 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.idss-mesa/rgis-mcp",
+  "title": "New Mexico RGIS",
+  "description": "New Mexico RGIS geospatial data (EDAC GSToRE): find, describe, cite, map and preview datasets.",
+  "repository": {
+    "url": "https://github.com/idss-mesa/rgis-mcp",
+    "source": "github"
+  },
+  "websiteUrl": "https://idss-mesa.github.io/rgis-mcp/",
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "rgis-mcp",
+      "version": "0.1.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "RGIS_MCP_UPSTREAM__BASE_URL",
+          "description": "GSToRE base URL: the default, or the rgis.unm.edu proxy of the same backend.",
+          "isRequired": false,
+          "format": "string",
+          "choices": [
+            "https://gstore.unm.edu/apps/rgis/",
+            "https://rgis.unm.edu/gstore/"
+          ]
+        },
+        {
+          "name": "RGIS_MCP_CACHE__DISK_DIR",
+          "description": "On-disk cache directory (default ~/.cache/rgis-mcp on stdio).",
+          "isRequired": false,
+          "format": "filepath"
+        },
+        {
+          "name": "RGIS_MCP_CATALOG__INDEX_REFRESH",
+          "description": "false skips the daily ~21-request index refresh and uses the bundled snapshot.",
+          "isRequired": false,
+          "format": "boolean"
+        },
+        {
+          "name": "RGIS_MCP_SERVER__LOG_LEVEL",
+          "description": "Log verbosity (stderr).",
+          "isRequired": false,
+          "format": "string",
+          "choices": [
+            "debug",
+            "info",
+            "warning",
+            "error",
+            "critical"
+          ]
+        }
+      ]
+    }
+  ]
+}

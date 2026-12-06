@@ -6,6 +6,10 @@ Every request to EDAC GSToRE goes through :class:`GstoreClient`:
   :mod:`rgis_mcp.gstore.endpoints` and checked with :func:`check_url` before any
   socket opens. Redirects are followed by hand, at most ``upstream.max_redirects``
   hops, and each hop is checked again and counted as a request.
+* **Parameter rules on every hop.** :func:`check_params` applies the family's allowed
+  query parameters (D5 on the WFS; a small ``limit`` on the feature stream) to the first
+  request and to the query of every redirect target. Feature-stream redirects are
+  refused outright.
 * **GET and HEAD only**, never a body.
 * **Politeness.** One shared token bucket and semaphore
   (:class:`~rgis_mcp.gstore.ratelimit.RateLimiter`); at most
@@ -37,7 +41,7 @@ from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import parse_qsl, urljoin, urlsplit
 
 import httpx
 import structlog
@@ -50,8 +54,10 @@ from rgis_mcp.gstore.endpoints import (
     EndpointRefused,
     Family,
     Route,
+    check_params,
     check_redirect,
     check_url,
+    follows_redirects,
 )
 from rgis_mcp.gstore.health import Breakers, BreakerStatus
 from rgis_mcp.gstore.ratelimit import RateLimiter
@@ -74,10 +80,12 @@ CACHE_FAMILY: dict[str, CacheFamily | None] = {
     "metadata": "metadata",
     "wms": "maps",
     "wfs": "features",
+    "wfs-hits": "features",
     "wcs": None,
     "downloads-head": "downloads_head",
+    "stream": "features",
 }
-OGC_FAMILIES: frozenset[str] = frozenset({"wms", "wfs", "wcs"})
+OGC_FAMILIES: frozenset[str] = frozenset({"wms", "wfs", "wfs-hits", "wcs"})
 #: Statuses retried (besides network errors). 500 and 520 are deterministic upstream.
 RETRY_STATUSES: frozenset[int] = frozenset({429, 502, 503, 504})
 #: D9: retry only idempotent metadata GETs; never a map, a feature page, WCS or a HEAD.
@@ -204,7 +212,11 @@ class GstoreClient:
         self._clock = clock
         self._sleep = sleep
         self.cache = TTLCache(
-            cache_config or CacheConfig(), disk_dir=disk_dir, clock=clock, wall_clock=wall_clock
+            cache_config or CacheConfig(),
+            disk_dir=disk_dir,
+            clock=clock,
+            wall_clock=wall_clock,
+            sleep=sleep,
         )
         self.limiter = RateLimiter(
             requests_per_second=upstream.requests_per_second,
@@ -246,8 +258,10 @@ class GstoreClient:
             "metadata": cfg.metadata_timeout_s,
             "wms": cfg.ogc_timeout_s,
             "wfs": cfg.ogc_timeout_s,
+            "wfs-hits": cfg.ogc_timeout_s,
             "wcs": cfg.ogc_timeout_s,
             "downloads-head": cfg.head_timeout_s,
+            "stream": cfg.ogc_timeout_s,
         }[family]
 
     @staticmethod
@@ -326,9 +340,11 @@ class GstoreClient:
         (D9: at most ``max_concurrency`` transfers in flight). Network errors while
         sending *or* while reading the body count against the family's breaker and are
         retried only for families in :data:`RETRY_FAMILIES`. Every attempt and every
-        redirect hop is charged to the call budget and re-checked against the allow-list.
+        redirect hop is charged to the call budget and re-checked against the allow-list
+        and the family's parameter rules.
         """
         check_url(method, url)
+        check_params(family, _query_of(url) + list(params or ()))
         label = endpoint_label(method, url)
         stats.record_endpoint(label)
         headers = {"Accept": accept} if accept else None
@@ -396,12 +412,19 @@ class GstoreClient:
             self.breakers.record(family, status)
             if redirect is not None:
                 hops += 1
+                if not follows_redirects(family):
+                    # A hop could drop the feature stream's limit (D4): never follow one.
+                    raise self._error(
+                        status, "redirect refused for this route", current, method=method
+                    )
                 if hops > self.config.max_redirects:
                     raise self._error(status, "too many redirects", current, method=method)
                 target = urljoin(current, redirect)
                 try:
-                    # Same host rules as any hop, and the same route family (D2, D4).
+                    # Same host rules as any hop, the same route family (D2, D4), and the
+                    # family's parameter rules on the target's own query (D5).
                     check_redirect(method, family, target)
+                    check_params(family, _query_of(target))
                 except EndpointRefused:
                     # Never echo the Location value: it may name an internal host or path.
                     raise self._error(
@@ -444,13 +467,19 @@ class GstoreClient:
     def _params(
         self, route: Route, params: Mapping[str, str | int | None] | None
     ) -> list[tuple[str, str]]:
-        """The route's fixed parameters first (``version=3``, D3), then the caller's."""
+        """The route's fixed parameters first (``version=3``, D3), then the caller's.
+
+        Checked against the route's parameter rules here too, so a refused query fails
+        the same way whether or not its answer is cached.
+        """
         fixed = list(route.fixed_params)
         fixed_keys = {k for k, _ in fixed}
         extra = [
             (k, str(v)) for k, v in (params or {}).items() if v is not None and k not in fixed_keys
         ]
-        return fixed + extra
+        query = fixed + extra
+        check_params(route.family, query)
+        return query
 
     async def _cached(
         self,
@@ -463,12 +492,14 @@ class GstoreClient:
         load: Callable[[], Awaitable[Any]],
         use_cache: bool,
         method: str = "GET",
+        accept: Callable[[Any], bool] | None = None,
     ) -> Any:
+        """``load()`` through the cache; ``accept`` re-checks a value read from disk."""
         if not use_cache or cache_family is None:
             return await load()
         stats.record_endpoint(endpoint_label(method, url))
         value, hit = await self.cache.get_or_fetch(
-            cache_family, cache_key(method, url, dict(query)), load
+            cache_family, cache_key(method, url, dict(query)), load, accept=accept
         )
         if hit in ("hit", "stale", "disk"):
             stats.cache_hits += 1
@@ -488,8 +519,15 @@ class GstoreClient:
         required: Iterable[str] = (),
         use_cache: bool = True,
         cache_family: CacheFamily | None = None,
+        max_bytes: int | None = None,
+        strict_numbers: bool = False,
     ) -> Any:
-        """GET a JSON route, check its top-level shape (drift) and cache the result."""
+        """GET a JSON route, check its top-level shape (drift) and cache the result.
+
+        ``max_bytes`` caps the body (default ``upstream.max_response_bytes``);
+        ``strict_numbers`` refuses ``NaN`` and ``Infinity``, which Python's parser
+        otherwise accepts.
+        """
         url = self.url(route, **(parts or {}))
         query = self._params(route, params)
         needed = tuple(required)
@@ -502,10 +540,14 @@ class GstoreClient:
                 stats=stats,
                 params=query,
                 accept="application/json",
+                max_bytes=max_bytes,
             )
             try:
-                payload = json.loads(fetched.body)
-            except ValueError:
+                if strict_numbers:
+                    payload = json.loads(fetched.body, parse_constant=_refuse_constant)
+                else:
+                    payload = json.loads(fetched.body)
+            except (ValueError, RecursionError):
                 raise self._error(
                     fetched.status,
                     "not JSON",
@@ -521,6 +563,12 @@ class GstoreClient:
                     raise self._error(200, "missing keys", url, kind="drift", missing=missing)
             return payload
 
+        def accept(value: Any) -> bool:
+            """The same drift check for a value read back from disk."""
+            if not isinstance(value, expect):
+                return False
+            return not needed or not isinstance(value, dict) or all(k in value for k in needed)
+
         return await self._cached(
             url,
             query,
@@ -529,6 +577,7 @@ class GstoreClient:
             stats=stats,
             load=load,
             use_cache=use_cache,
+            accept=accept,
         )
 
     async def get_text(
@@ -567,6 +616,7 @@ class GstoreClient:
             stats=stats,
             load=load,
             use_cache=use_cache,
+            accept=_is_str,
         )
         return value
 
@@ -637,6 +687,7 @@ class GstoreClient:
             load=load,
             use_cache=use_cache,
             method="HEAD",
+            accept=_is_head_record,
         )
         return value
 
@@ -658,6 +709,31 @@ def _note_backend(stats: UpstreamStats, backend: BackendName) -> None:
         stats.backend = backend
     else:
         stats.backend = "mixed"
+
+
+def _query_of(url: str) -> list[tuple[str, str]]:
+    """The query parameters already in ``url`` (a redirect target carries its own)."""
+    return parse_qsl(urlsplit(url).query, keep_blank_values=True)
+
+
+def _refuse_constant(name: str) -> Any:
+    raise ValueError(f"non-finite number {name}")
+
+
+def _is_str(value: Any) -> bool:
+    return isinstance(value, str)
+
+
+_HEAD_KEYS = frozenset({"contentLength", "contentType", "lastModified"})
+
+
+def _is_head_record(value: Any) -> bool:
+    """A cached :meth:`GstoreClient.head` result: exactly its three keys, str or None."""
+    return (
+        isinstance(value, dict)
+        and set(value) == _HEAD_KEYS
+        and all(v is None or isinstance(v, str) for v in value.values())
+    )
 
 
 _MEDIA_TYPE = re.compile(r"^[A-Za-z0-9.+-]{1,40}/[A-Za-z0-9.+-]{1,80}$")

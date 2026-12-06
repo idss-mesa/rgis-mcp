@@ -14,6 +14,12 @@ The snapshots are the offline fallbacks of DESIGN.md section 5:
   (RESEARCH.md E11).
 * ``index``: the D13 local index of every vector and file record (about 21 GETs of 100
   records, 5-20 s each), gzipped. It is the fallback until the server's own crawl lands.
+* ``plss``: the PLSS township boxes of BLM CadNSDI 2021 (about 3,300 rows, gzipped as
+  ``plss_townships.snapshot.json.gz``): one GetCapabilities (D7), one ``RESULTTYPE=hits``
+  count and a 4 x 4 grid of streamed GetFeature tiles (18 GETs, a one-off layer harvest of
+  roughly 20 MB). Never part of the default refresh: name it explicitly. Optional: the
+  server works without it (PLSS lookups then say so) and ``check`` validates it only
+  when present.
 
 They are flagged stale by the tools that serve them. Every GET is checked against the
 allow-list and paced at one request per second or slower (DESIGN.md D9). A snapshot is
@@ -25,25 +31,36 @@ from __future__ import annotations
 import asyncio
 import datetime as dt
 import gzip
+import io
 import json
+import math
 import re
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
+import defusedxml.ElementTree as DET
 import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 
+from rgis_mcp.access.ogc import (  # noqa: E402
+    OgcError,
+    parse_hits,
+    parse_wfs_capabilities,
+    pick_layer,
+)
+from rgis_mcp.access.ogc_fetch import fmt_bbox, wfs_capabilities_params  # noqa: E402
 from rgis_mcp.catalog.index import SNAPSHOT_PATH as INDEX_PATH  # noqa: E402
 from rgis_mcp.catalog.index import DatasetIndex, crawl  # noqa: E402
 from rgis_mcp.config import GSTORE_BASE_URL, CacheConfig, UpstreamConfig  # noqa: E402
 from rgis_mcp.gstore import endpoints as ep  # noqa: E402
 from rgis_mcp.gstore.client import GstoreClient, endpoint_label, user_agent  # noqa: E402
+from rgis_mcp.places import plss  # noqa: E402
 from scripts.record_fixtures import leaks  # noqa: E402
 
 STATIC = ROOT / "src" / "rgis_mcp" / "resources_static"
@@ -129,12 +146,327 @@ SNAPSHOTS: dict[
 }
 
 
+# ---------------------------------------------------------------------- PLSS townships
+
+PLSS_FILE = f"{plss.SNAPSHOT_NAME}.snapshot.json.gz"
+PLSS_FIELDS = ("PLSSID", "TWNSHPLAB", "PRINMERCD")
+#: Tiles per side over the layer extent (16 tiles: about 200 townships, 1-2 MB each).
+PLSS_GRID = 4
+PLSS_MAXFEATURES = 1000
+PLSS_TILE_MAX_BYTES = 8 * 1024 * 1024
+PLSS_TOTAL_MAX_BYTES = 40_000_000
+#: GetCapabilities + hits + 16 tiles = 18; anything past this aborts the build.
+PLSS_MAX_REQUESTS = 20
+PLSS_MIN = 3000
+PLSS_MAX_SPAN = 0.5
+
+
+def _check_plss(data: Any) -> list[str]:
+    """Rows ``[PLSSID, TWNSHPLAB, PRINMERCD, west, south, east, north]``, unique, in NM."""
+    if not isinstance(data, list) or len(data) < PLSS_MIN:
+        return [f"plss: fewer than {PLSS_MIN} townships"]
+    seen: set[str] = set()
+    lw, ls, le, ln = plss.NM_LIMITS
+    for row in data:
+        if not (isinstance(row, list) and len(row) == 7 and isinstance(row[0], str)):
+            return [f"plss: malformed row {row!r:.60}"]
+        plssid, label, code, *box = row
+        if plss.decode_plssid(plssid) is None:
+            return [f"plss: bad PLSSID {plssid!r:.30}"]
+        if plssid in seen:
+            return [f"plss: duplicate PLSSID {plssid}"]
+        seen.add(plssid)
+        if not (isinstance(label, str) and len(label) <= 40):
+            return [f"plss: bad label for {plssid}"]
+        if code != plssid[2:4]:
+            return [f"plss: meridian code {code!r:.8} disagrees with {plssid}"]
+        if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in box):
+            return [f"plss: bad box for {plssid}"]
+        w, s, e, n = box
+        if not (lw <= w < e <= le and ls <= s < n <= ln):
+            return [f"plss: box outside New Mexico for {plssid}"]
+        if e - w > PLSS_MAX_SPAN or n - s > PLSS_MAX_SPAN:
+            return [f"plss: box too large for {plssid}"]
+    return []
+
+
+class PlssBuildError(Exception):
+    """The PLSS build stops; nothing is written."""
+
+
+class _Budget:
+    def __init__(self, sleep: Callable[[float], None]) -> None:
+        self.requests = 0
+        self.bytes = 0
+        self.sleep = sleep
+
+    def count(self) -> None:
+        if self.requests >= PLSS_MAX_REQUESTS:
+            raise PlssBuildError(f"more than {PLSS_MAX_REQUESTS} requests")
+        if self.requests:
+            self.sleep(1.0)  # one request per second or slower (D9)
+        self.requests += 1
+
+
+class _Body(io.RawIOBase):
+    """A streamed response body for ``iterparse``, refusing it past the byte ceilings."""
+
+    def __init__(self, chunks: Iterator[bytes], budget: _Budget) -> None:
+        self._chunks = chunks
+        self._pending = b""
+        self._budget = budget
+        self.size = 0
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer: Any) -> int:
+        while not self._pending:
+            chunk = next(self._chunks, None)
+            if chunk is None:
+                return 0
+            self.size += len(chunk)
+            self._budget.bytes += len(chunk)
+            if self.size > PLSS_TILE_MAX_BYTES:
+                raise PlssBuildError(f"a tile is larger than {PLSS_TILE_MAX_BYTES} bytes")
+            if self._budget.bytes > PLSS_TOTAL_MAX_BYTES:
+                raise PlssBuildError(f"the tiles are larger than {PLSS_TOTAL_MAX_BYTES} bytes")
+            self._pending = chunk
+        n = min(len(buffer), len(self._pending))
+        buffer[:n] = self._pending[:n]
+        self._pending = self._pending[n:]
+        return n
+
+
+def _plss_request(
+    client: httpx.Client, route: ep.Route, params: dict[str, str], budget: _Budget
+) -> httpx.Request:
+    request = client.build_request(
+        "GET", GSTORE_BASE_URL + route.path(uuid=plss.TOWNSHIP_UUID), params=params
+    )
+    ep.check_url("GET", str(request.url))
+    ep.check_params(route.family, list(request.url.params.multi_items()))
+    budget.count()
+    return request
+
+
+def _plss_text(
+    client: httpx.Client, route: ep.Route, params: dict[str, str], budget: _Budget
+) -> str:
+    request = _plss_request(client, route, params, budget)
+    response = client.send(request)
+    print(f"  {response.status_code} {endpoint_label('GET', str(request.url))}")
+    if response.status_code != 200:
+        raise PlssBuildError(f"HTTP {response.status_code} on {params.get('REQUEST')}")
+    if len(response.content) > PLSS_TILE_MAX_BYTES:
+        raise PlssBuildError("a capabilities or count answer is too large")
+    return response.text
+
+
+def _local(tag: object) -> str:
+    return tag.rsplit("}", 1)[-1] if isinstance(tag, str) else ""
+
+
+def _coordinates(text: str) -> list[tuple[float, float]]:
+    out = []
+    for pair in text.split():
+        x, y = pair.split(",")[:2]
+        out.append((float(x), float(y)))
+    return out
+
+
+def _plss_member(member: Any) -> tuple[str, str, str, list[float]] | None:
+    """PLSSID, label, meridian code and the feature's ``gml:boundedBy`` box (present
+    because the geometry is requested), else the extent of its coordinates."""
+    feature = next(iter(member), None)
+    if feature is None:
+        return None
+    fields: dict[str, str] = {}
+    bounded: list[tuple[float, float]] = []
+    every: list[tuple[float, float]] = []
+    for child in feature:
+        name = _local(child.tag)
+        if name == "boundedBy":
+            for el in child.iter():
+                if _local(el.tag) == "coordinates" and el.text:
+                    bounded += _coordinates(el.text)
+        elif name in PLSS_FIELDS:
+            fields[name] = (child.text or "").strip()
+        else:
+            for el in child.iter():
+                if _local(el.tag) == "coordinates" and el.text:
+                    every += _coordinates(el.text)
+    points = bounded or every
+    plssid = fields.get("PLSSID", "")
+    if not points or not plssid:
+        return None
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    box = [round(min(xs), 6), round(min(ys), 6), round(max(xs), 6), round(max(ys), 6)]
+    return plssid, fields.get("TWNSHPLAB", ""), fields.get("PRINMERCD", ""), box
+
+
+def _plss_tile(
+    client: httpx.Client, params: dict[str, str], budget: _Budget
+) -> list[tuple[str, str, str, list[float]]]:
+    request = _plss_request(client, ep.WFS, params, budget)
+    response = client.send(request, stream=True)
+    rows: list[tuple[str, str, str, list[float]]] = []
+    members = 0
+    try:
+        print(f"  {response.status_code} {endpoint_label('GET', str(request.url))}")
+        if response.status_code != 200:
+            raise PlssBuildError(f"HTTP {response.status_code} on a tile")
+        body = _Body(response.iter_bytes(), budget)
+        stream = io.BufferedReader(body)
+        root_seen = False
+        try:
+            for event, el in DET.iterparse(stream, events=("start", "end"), forbid_dtd=True):
+                if event == "start":
+                    if not root_seen:
+                        root_seen = True
+                        if _local(el.tag) != "FeatureCollection":
+                            raise PlssBuildError(f"a tile answered {_local(el.tag)[:40]!r}")
+                    continue
+                if _local(el.tag) == "featureMember":
+                    members += 1
+                    row = _plss_member(el)
+                    if row is not None:
+                        rows.append(row)
+                    el.clear()
+        except (DET.ParseError, ValueError):  # also DTDs and bad coordinates
+            raise PlssBuildError("a tile is not well-formed GML") from None
+    finally:
+        response.close()
+    if members >= int(params["MAXFEATURES"]):
+        raise PlssBuildError(f"tile {params['BBOX']} saturated MAXFEATURES; use more tiles")
+    if members != len(rows):
+        raise PlssBuildError(f"{members - len(rows)} feature(s) without a PLSSID or a box")
+    return rows
+
+
+def plss_tiles(extent: tuple[float, float, float, float], n: int = PLSS_GRID) -> list[str]:
+    """``n x n`` BBOX strings covering ``extent``."""
+    w, s, e, nn = extent
+    dx, dy = (e - w) / n, (nn - s) / n
+    return [
+        fmt_bbox((w + i * dx, s + j * dy, w + (i + 1) * dx, s + (j + 1) * dy))
+        for j in range(n)
+        for i in range(n)
+    ]
+
+
+def build_plss(
+    client: httpx.Client, *, sleep: Callable[[float], None] = time.sleep
+) -> dict[str, Any]:
+    """Harvest the township layer into a snapshot document (raises PlssBuildError)."""
+    budget = _Budget(sleep)
+    try:
+        caps = parse_wfs_capabilities(_plss_text(client, ep.WFS, wfs_capabilities_params(), budget))
+    except OgcError as exc:
+        raise PlssBuildError(f"capabilities unreadable ({exc.code})") from None
+    typename = pick_layer([ft.name for ft in caps.feature_types], plss.TOWNSHIP_LAYER)
+    layer = next((ft for ft in caps.feature_types if ft.name == typename), None)
+    if layer is None or layer.bbox is None:
+        raise PlssBuildError("the township layer or its extent is not in GetCapabilities")
+    hits_params = {
+        "SERVICE": "WFS",
+        "VERSION": "1.1.0",
+        "REQUEST": "GetFeature",
+        "TYPENAME": layer.name,
+        "RESULTTYPE": "hits",
+    }
+    try:
+        hits = parse_hits(_plss_text(client, ep.WFS_HITS, hits_params, budget))
+    except OgcError as exc:
+        raise PlssBuildError(f"the township count failed ({exc.code})") from None
+    tiles = plss_tiles(layer.bbox)
+    features: set[tuple[str, tuple[float, ...]]] = set()
+    merged: dict[str, list[Any]] = {}
+    for tile in tiles:
+        params = {
+            "SERVICE": "WFS",
+            "VERSION": "1.0.0",
+            "REQUEST": "GetFeature",
+            "TYPENAME": layer.name,
+            "BBOX": tile,
+            "MAXFEATURES": str(PLSS_MAXFEATURES),
+            "PROPERTYNAME": ",".join((*PLSS_FIELDS, "msGeometry")),
+        }
+        for plssid, label, code, box in _plss_tile(client, params, budget):
+            features.add((plssid, tuple(box)))
+            row = merged.setdefault(plssid, [plssid, label, code, *box])
+            w, s, e, n = row[3:7]
+            row[3:7] = [min(w, box[0]), min(s, box[1]), max(e, box[2]), max(n, box[3])]
+    multipart = len(features) - len(merged)
+    if len(features) < hits:
+        raise PlssBuildError(f"{len(features)} townships read but the layer reports {hits}")
+    rows = sorted(merged.values(), key=lambda r: r[0])
+    meridians: dict[str, int] = {}
+    for row in rows:
+        meridians[row[2]] = meridians.get(row[2], 0) + 1
+    print(
+        f"  plss: {len(rows)} townships, {len(features)} features (hits {hits}), "
+        f"{multipart} multipart, {budget.requests} requests, {budget.bytes} bytes, "
+        f"meridians {meridians}"
+    )
+    return {
+        "format": SNAPSHOT_FORMAT,
+        "source": endpoint_label("GET", GSTORE_BASE_URL + ep.WFS.path(uuid=plss.TOWNSHIP_UUID)),
+        "dataset": {"uuid": plss.TOWNSHIP_UUID, "typename": layer.name},
+        "sections": {"uuid": plss.SECTION_UUID, "typename": plss.SECTION_LAYER},
+        "query": {
+            "VERSION": "1.0.0",
+            "PROPERTYNAME": ",".join((*PLSS_FIELDS, "msGeometry")),
+            "MAXFEATURES": str(PLSS_MAXFEATURES),
+            "tiles": tiles,
+        },
+        "retrieved": dt.date.today().isoformat(),
+        "hits": hits,
+        "features": len(features),
+        "multipart": multipart,
+        "meridians": meridians,
+        "fields": [*PLSS_FIELDS, "west", "south", "east", "north"],
+        "data": rows,
+    }
+
+
+def refresh_plss(
+    client: httpx.Client,
+    *,
+    sleep: Callable[[float], None] = time.sleep,
+    out: Path | None = None,
+) -> list[str]:
+    """Build and write the PLSS township snapshot; on any problem write nothing."""
+    try:
+        doc = build_plss(client, sleep=sleep)
+    except PlssBuildError as exc:
+        return [f"plss: {exc}"]
+    text = json.dumps(doc, ensure_ascii=False)
+    found = _check_plss(doc["data"]) + [f"plss: upstream leak /{p}/" for p in leaks(text)]
+    if found:
+        return found
+    _write_doc(out or snapshot_path("plss"), doc)
+    return []
+
+
 #: Snapshots built by their own refresh function (not one plain JSON GET).
-SPECIAL: dict[str, Callable[[Any], list[str]]] = {"tribal": _check_tribal, "index": _check_index}
+SPECIAL: dict[str, Callable[[Any], list[str]]] = {
+    "tribal": _check_tribal,
+    "index": _check_index,
+    "plss": _check_plss,
+}
+#: Snapshots a build may lack: ``check`` validates them only when present.
+OPTIONAL = frozenset({"plss"})
+#: Snapshots refreshed only when named (a large, owner-approved harvest).
+EXPLICIT_ONLY = frozenset({"plss"})
 
 
 def snapshot_path(name: str) -> Path:
-    return INDEX_PATH if name == "index" else STATIC / f"{name}.snapshot.json"
+    if name == "index":
+        return INDEX_PATH
+    if name == "plss":
+        return STATIC / PLSS_FILE
+    return STATIC / f"{name}.snapshot.json"
 
 
 def _read_doc(path: Path) -> tuple[str, Any]:
@@ -157,7 +489,8 @@ def check() -> list[str]:
     for name, shape in shapes.items():
         path = snapshot_path(name)
         if not path.exists():
-            problems.append(f"{path.name}: missing")
+            if name not in OPTIONAL:
+                problems.append(f"{path.name}: missing")
             continue
         text, doc = _read_doc(path)
         problems += [f"{path.name}: upstream leak /{p}/" for p in leaks(text)]
@@ -277,7 +610,7 @@ def refresh_index() -> list[str]:
 
 def refresh(names: list[str] | None = None) -> int:
     known = [*SNAPSHOTS, *SPECIAL]
-    wanted = names or known
+    wanted = names or [n for n in known if n not in EXPLICIT_ONLY]
     unknown = [n for n in wanted if n not in known]
     if unknown:
         print(f"unknown snapshot(s): {unknown}; choose from {known}")
@@ -316,6 +649,8 @@ def refresh(names: list[str] | None = None) -> int:
             _write_doc(snapshot_path(name), doc)
         if "tribal" in wanted:
             problems += refresh_tribal(client)
+        if "plss" in wanted:
+            problems += refresh_plss(client)
     if "index" in wanted:
         problems += refresh_index()
     for problem in problems:

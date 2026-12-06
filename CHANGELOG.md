@@ -6,6 +6,26 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+- v0.2 packaging (D19): Dockerfile and docker-compose.yml (uid 10001, Host allow-list and DNS-rebinding protection on by default, capped disk cache on a volume), `server.json` for the MCP registry, `release.yml` whose publish jobs run only from a public repo with `PUBLISH_ENABLED=true`, `scripts/install.sh`, `bump_version.py`, `check_release.py`, `check_dist.py`, `check_history.py` (offline full-history leak scan), `docker_smoke.py`, `py.typed`, and `RELEASING.md` (the go-public checklist). CI builds and smoke-tests the image offline. The sdist ships no tests.
+- Documentation site (OKF v0.2, Zensical): `docs/`, `llms.txt` and `llms-full.txt`, generators with `--check`, and `docs.yml`, which deploys only from a public repo with `RGIS_DOCS_DEPLOY=true`. Unsubmitted featuring drafts in `featuring/`.
+- PLSS places (D20): `T10N R4E`, `T10N R4E S15`, written-out forms, meridians and aliquot parts in `rgis_resolve_place` and every `place=`; townships from a bundled BLM CadNSDI snapshot (`snapshot_static.py refresh plss`), sections by one or two WFS reads; `rgis://reference/plss`.
+- `rgis_preview_features`: `with_count` (WFS 1.1.0 `resultType=hits`, `count`/`countStatus`), `nextBoxes` when a page is full, and a `dataset.geojson` fallback for a broken WFS on known vector datasets (`via`, `areaApplied=false`, `cursor`/`nextCursor`); config keys `limits.features_stream_fallback` and `limits.features_stream_max_bytes`.
+- Prompts `rgis_sample_vector_data`, `rgis_imagery_for_area` and `rgis_cite_datasets`.
+- Disk cache: `cache.disk_max_mb`, `cache.disk_max_entry_kb`, `cache.disk_prune_interval_s`, a periodic sweep, `--clear-cache`, XDG support for new installs; ping and endpoint-status report disk usage (never the path).
+
+### Changed
+- WFS requests are held to a parameter allow-list on every hop, redirects included (D5); the stream route requires a small `limit` and is never redirected (D4).
+- Every prompt rejects unknown argument names and control characters.
+- The HTTP transport fails closed on a non-loopback bind without a Host allow-list.
+- `cache.enabled: false` keeps the D13 index copy on disk; corrupt or foreign disk records are a miss.
+- The nightly live check reports an upstream outage (network errors, 429, 502–504, or any 5xx after the search probe failed) as `UPSTREAM OUTAGE` after at most two requests and skips the rest; DRIFT is reserved for changed responses.
+- A `place` that matches nothing says why in `details.reason`.
+- A corrupt or unreadable disk copy of the D13 index falls back to the bundled snapshot.
+
+### Removed
+- WFS 1.1.0 STARTINDEX paging, planned for v0.2: GSToRE's MapServer honours STARTINDEX inconsistently (E27).
+
 ## [0.1.0] - 2026-12-05
 
 ### Added

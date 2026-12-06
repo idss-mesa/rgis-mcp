@@ -51,6 +51,15 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rgis_mcp.gstore import endpoints as ep  # noqa: E402
 from rgis_mcp.gstore.client import user_agent  # noqa: E402
+from rgis_mcp.places.plss import (  # noqa: E402
+    section_probe_box,
+    section_window_box,
+)
+from rgis_mcp.places.plss_wfs import (  # noqa: E402
+    PROBE_MAX_FEATURES,
+    WINDOW_MAX_FEATURES,
+    section_params,
+)
 from rgis_mcp.sanitize import LEAK_MARKERS, sanitize  # noqa: E402
 from tests.fixture_router import (  # noqa: E402
     BASE,
@@ -67,7 +76,7 @@ FIXTURES = ROOT / "tests" / "fixtures"
 RAW = FIXTURES / "_raw"
 MAX_FIXTURE_BYTES = 64 * 1024
 MAX_TOTAL_BYTES = 1024 * 1024
-MAX_REQUESTS = 70
+MAX_REQUESTS = 90  # v0.2: 74 scenarios + 1 HEAD follow-up + PLSS/stream additions
 PACE_S = 1.0
 DESC_CHARS = 400
 #: Root of the theme tree (RESEARCH.md E9).
@@ -80,6 +89,17 @@ NAIP_BOX = "-108.5,33.9,-108.4,34.0"
 #: send it (6 decimals, from the bundled county snapshot).
 PRISM_FOLDER = "004f77d3-2335-40ea-bbec-d2615d8020b7"
 SCAN_FOLDER = "f74ad567-03ae-41ca-949a-24fe9b43da28"
+PLSS_TOWNSHIP_UUID = "c2bc5cff-3950-4eef-a757-d58f6ef8c596"
+PLSS_SECTION_UUID = "eab0d833-1e19-4c79-8008-ee622983fbe7"
+#: A legacy vector whose WFS answers 500 and whose stream fails (research, E18).
+LEGACY_UUID = "b6b22969-dfa9-41e5-a836-c483b099c8f7"
+PLSS_SAMPLE_BOX = "-106.505,35.095,-106.5,35.1"
+#: T10N R4E NMPM (PLSSID NM230100N0040E0): its feature gml:boundedBy as recorded in the
+#: township sample (v02 facts), and the test section. The section lookups below are built
+#: by the tool's own functions so their keys match what rgis_resolve_place sends.
+PLSS_TEST_TOWNSHIP_BOX = (-106.568909, 35.042572, -106.462546, 35.130777)
+PLSS_TEST_SECTION = 15
+COUNTIES_BOX = "-107.15,34.65,-106.25,35.55"
 BERNALILLO_BOX = "-107.196175,34.869022,-106.149574,35.219643"
 #: M4 access: a county layer whose record lists no services (E12), a roads (line) layer,
 #: a DOQQ index grid whose name starts with a digit (the g_ prefix, E14), a file record.
@@ -356,6 +376,144 @@ SCENARIOS: list[Scenario] = [
         {},
         {"box": "-106.76,34.99,-106.615,35.135", "taxonomy": "geoimage", "limit": "10"},
     ),
+    # v0.2 PLSS (BLM CadNSDI 2021 on RGIS): township and section layers (D7 names)
+    ("GET", ep.WFS, {"uuid": PLSS_TOWNSHIP_UUID}, _wfs(REQUEST="GetCapabilities")),
+    ("GET", ep.WFS, {"uuid": PLSS_SECTION_UUID}, _wfs(REQUEST="GetCapabilities")),
+    # One township and one section near Albuquerque, all attributes and geometry.
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": PLSS_TOWNSHIP_UUID},
+        _wfs(REQUEST="GetFeature", TYPENAME="PLSSTownship", BBOX=PLSS_SAMPLE_BOX, MAXFEATURES="1"),
+    ),
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": PLSS_SECTION_UUID},
+        _wfs(
+            REQUEST="GetFeature",
+            TYPENAME="PLSSFirstDivision",
+            BBOX=PLSS_SAMPLE_BOX,
+            MAXFEATURES="1",
+        ),
+    ),
+    # Township count (WFS 1.1.0 resultType=hits, whole layer).
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": PLSS_TOWNSHIP_UUID},
+        _wfs("1.1.0", REQUEST="GetFeature", TYPENAME="PLSSTownship", RESULTTYPE="hits"),
+    ),
+    # v0.2 WFS 1.1.0 paging (D6): STARTINDEX base and axis order against a 1.0.0 slice.
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": VECTOR_UUID},
+        _wfs(
+            "1.1.0",
+            REQUEST="GetFeature",
+            TYPENAME=VECTOR_TYPENAME,
+            BBOX=ABQ_BOX,
+            MAXFEATURES="7",
+            STARTINDEX="4",
+        ),
+    ),
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": VECTOR_UUID},
+        _wfs(REQUEST="GetFeature", TYPENAME=VECTOR_TYPENAME, BBOX=ABQ_BOX, MAXFEATURES="11"),
+    ),
+    # Opt-in count inside a box on a ~1M-feature layer.
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": VECTOR_UUID},
+        _wfs(
+            "1.1.0", REQUEST="GetFeature", TYPENAME=VECTOR_TYPENAME, BBOX=ABQ_BOX, RESULTTYPE="hits"
+        ),
+    ),
+    # Attributes-only paging on the county layer: 1.0.0 page 1, 1.1.0 page 2.
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": COUNTY_UUID},
+        _wfs(
+            REQUEST="GetFeature",
+            TYPENAME="tl_2020_35_county20",
+            BBOX=COUNTIES_BOX,
+            MAXFEATURES="2",
+            PROPERTYNAME="NAME20,GEOID20",
+        ),
+    ),
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": COUNTY_UUID},
+        _wfs(
+            "1.1.0",
+            REQUEST="GetFeature",
+            TYPENAME="tl_2020_35_county20",
+            BBOX=COUNTIES_BOX,
+            MAXFEATURES="4",
+            STARTINDEX="1",
+            PROPERTYNAME="NAME20,GEOID20",
+        ),
+    ),
+    # 1.1.0 baselines from STARTINDEX=0, to read the index base (1.0.0 orders differently).
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": COUNTY_UUID},
+        _wfs(
+            "1.1.0",
+            REQUEST="GetFeature",
+            TYPENAME="tl_2020_35_county20",
+            BBOX=COUNTIES_BOX,
+            MAXFEATURES="8",
+            STARTINDEX="0",
+            PROPERTYNAME="NAME20,GEOID20",
+        ),
+    ),
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": VECTOR_UUID},
+        _wfs(
+            "1.1.0",
+            REQUEST="GetFeature",
+            TYPENAME=VECTOR_TYPENAME,
+            BBOX=ABQ_BOX,
+            MAXFEATURES="11",
+            STARTINDEX="0",
+        ),
+    ),
+    # v0.2 WFS fallback: the feature stream, always with a small limit (E18).
+    ("GET", ep.STREAM, {"uuid": VECTOR_UUID, "fmt": "geojson"}, {"limit": "3"}),
+    ("GET", ep.STREAM, {"uuid": VECTOR_UUID, "fmt": "geojson"}, {"limit": "3", "offset": "2"}),
+    ("GET", ep.STREAM, {"uuid": LEGACY_UUID, "fmt": "geojson"}, {"limit": "3"}),
+    # v0.2 PLSS section lookup of "T10N R4E S15" exactly as rgis_resolve_place sends it:
+    # the probe (central third of the computed section cell), then the 3 x 3-cell window.
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": PLSS_SECTION_UUID},
+        section_params(
+            "PLSSFirstDivision",
+            section_probe_box(PLSS_TEST_TOWNSHIP_BOX, PLSS_TEST_SECTION),
+            PROBE_MAX_FEATURES,
+        ),
+    ),
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": PLSS_SECTION_UUID},
+        section_params(
+            "PLSSFirstDivision",
+            section_window_box(PLSS_TEST_TOWNSHIP_BOX, PLSS_TEST_SECTION),
+            WINDOW_MAX_FEATURES,
+        ),
+    ),
 ]
 
 EXTENSIONS = {
@@ -389,6 +547,14 @@ def scenario_keys() -> Iterator[str]:
     for scenario in SCENARIOS:
         request = scenario_request(scenario)
         yield canonical_key(request.method, request.url)
+
+
+#: Scenarios appended while GSToRE was down (HTTP 503, 2026-12-04) and not recorded yet:
+#: the two PLSS section lookups. ``record --add`` records them; then empty this set
+#: (``test_every_scenario_is_recorded`` tolerates only these keys).
+PENDING_KEYS: frozenset[str] = frozenset(
+    canonical_key("GET", scenario_request(s).url) for s in SCENARIOS[-2:]
+)
 
 
 # ---------------------------------------------------------------------- transforms
@@ -494,6 +660,8 @@ def _folder(path: str) -> str:
         return rel.rsplit("/", 1)[-1]
     if "/metadata/" in rel:
         return "metadata"
+    if re.search(r"/dataset\.[a-z]+$", rel):
+        return "stream"
     if rel.endswith(("services.json", "attributes.json")):
         return "records"
     return "downloads"

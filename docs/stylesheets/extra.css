@@ -1,0 +1,14 @@
+/* rgis-mcp documentation: small tweaks on top of Zensical's defaults.
+   Adapted from idss-mesa/ameriflux-mcp (MIT; see NOTICE). The palette (indigo / orange,
+   light and dark) lives in zensical.toml; keep site-wide styling there and use this file
+   only for what the theme cannot express. */
+
+/* Tables quote many paths, URIs and environment variables; keep code in cells on one line. */
+.md-typeset table:not([class]) td code {
+  white-space: nowrap;
+}
+
+/* The generated reference tables are wide; let long descriptions wrap normally. */
+.md-typeset table:not([class]) td {
+  vertical-align: top;
+}

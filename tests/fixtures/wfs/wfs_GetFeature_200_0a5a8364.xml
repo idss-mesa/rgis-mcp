@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding="ISO-8859-1" ?>
+<wfs:FeatureCollection
+   xmlns:ms="http://mapserver.gis.umn.edu/mapserver"
+   xmlns:gml="http://www.opengis.net/gml"
+   xmlns:wfs="http://www.opengis.net/wfs"
+   xmlns:ogc="http://www.opengis.net/ogc"
+   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+   xsi:schemaLocation="http://mapserver.gis.umn.edu/mapserver https://gstore.unm.edu/apps/rgis/datasets/1aa6acca-8b20-43cc-9463-1098d0b1e7f8/services/ogc/wfs?SERVICE=WFS&amp;VERSION=1.1.0&amp;REQUEST=DescribeFeatureType&amp;TYPENAME=tl_2020_35_county20&amp;OUTPUTFORMAT=text/xml;%20subtype=gml/3.1.1  http://www.opengis.net/wfs http://schemas.opengis.net/wfs/1.1.0/wfs.xsd">
+      <gml:boundedBy>
+      	<gml:Envelope srsName="EPSG:4326">
+      		<gml:lowerCorner>34.259772 -109.046136</gml:lowerCorner>
+      		<gml:upperCorner>36.219896 -105.290125</gml:upperCorner>
+      	</gml:Envelope>
+      </gml:boundedBy>
+<!-- WARNING: FeatureId item 'FID' not found in typename 'tl_2020_35_county20'. -->
+    <gml:featureMember>
+      <ms:tl_2020_35_county20>
+        <ms:GEOID20>35057</ms:GEOID20>
+        <ms:NAME20>Torrance</ms:NAME20>
+      </ms:tl_2020_35_county20>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:tl_2020_35_county20>
+        <ms:GEOID20>35001</ms:GEOID20>
+        <ms:NAME20>Bernalillo</ms:NAME20>
+      </ms:tl_2020_35_county20>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:tl_2020_35_county20>
+        <ms:GEOID20>35061</ms:GEOID20>
+        <ms:NAME20>Valencia</ms:NAME20>
+      </ms:tl_2020_35_county20>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:tl_2020_35_county20>
+        <ms:GEOID20>35043</ms:GEOID20>
+        <ms:NAME20>Sandoval</ms:NAME20>
+      </ms:tl_2020_35_county20>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:tl_2020_35_county20>
+        <ms:GEOID20>35006</ms:GEOID20>
+        <ms:NAME20>Cibola</ms:NAME20>
+      </ms:tl_2020_35_county20>
+    </gml:featureMember>
+</wfs:FeatureCollection>
+

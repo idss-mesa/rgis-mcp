@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="rgis-mcp" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- rgis-mcp glyph (original, monochrome, inherits the header colour): a map tile with contour lines and a location pin. -->
+  <rect x="6" y="10" width="44" height="44" rx="4"/>
+  <path d="M10 44 C18 38 24 46 32 40 C38 35 42 40 46 36"/>
+  <path d="M10 32 C16 27 22 33 28 28 C32 25 36 27 40 24"/>
+  <path d="M10 21 C14 18 18 21 22 19"/>
+  <path d="M50 6 C44 6 40 10 40 15 C40 22 50 30 50 30 C50 30 60 22 60 15 C60 10 56 6 50 6 Z"/>
+  <circle cx="50" cy="15" r="3"/>
+</svg>
