@@ -10,7 +10,8 @@ authors:
   - name: "IDSS / MESA contributors, University of New Mexico"
 repository-code: "https://github.com/idss-mesa/rgis-mcp"
 license: MIT
-version: 0.0.1
+version: 0.1.0
+date-released: "2026-12-05"
 keywords:
   - mcp
   - rgis
