@@ -52,7 +52,7 @@ It is registered under the name `rgis`. No credentials, API key or GDAL are need
 | Tool | What it does |
 |---|---|
 | `rgis_ping` | Check the server and, optionally, that RGIS answers |
-| `rgis_resolve_place` | New Mexico counties, tribal areas, USGS quads and place names to bounding boxes |
+| `rgis_resolve_place` | New Mexico counties, tribal areas, USGS quads, place names and PLSS townships and sections to bounding boxes |
 | `rgis_browse_themes` | Walk the 22 themes and 366 folders of RGIS |
 | `rgis_search_datasets` | Search about 91,600 datasets by words, folder, type, area and date |
 | `rgis_get_dataset` | Metadata, services, download links and sizes, citation, licence, STAC Item |

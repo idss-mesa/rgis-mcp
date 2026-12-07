@@ -30,9 +30,15 @@ stale_after: "2027-06-03T00:00:00Z"
 # STAC crosswalk
 
 GSToRE has no STAC, OGC API or CSW catalogue (RESEARCH E22). rgis-mcp maps each GSToRE
-record to a **STAC 1.1 Item**[^stac-spec] with a pure crosswalk, profile version **1.1.0**
+record to a **STAC 1.1 Item**[^stac-spec] with a pure crosswalk, profile version **1.2.0**
 (`crosswalk.stac.PROFILE_VERSION`). The full rule set is the resource
 `rgis://reference/stac-profile`; this page summarises it.
+
+Profile 1.2.0 (December 2026) follows GSToRE's move: every download, metadata and
+service href is built on the server's configured base (`upstream.base_url`, by default
+`https://gstore.edacnm.org/apps/rgis/`), a download link found on any of the four known
+GSToRE bases is accepted and rebuilt there, and the profile lists them as
+`acceptedBases`. Nothing else in the mapping changed from 1.1.0.
 
 ## Getting Items
 

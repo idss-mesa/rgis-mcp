@@ -39,6 +39,9 @@ ErrorCode = Literal[
 ]
 
 ISSUES_URL = "https://github.com/idss-mesa/rgis-mcp/issues"
+#: HTTP statuses that mean the service is down (gateway, maintenance, overload), not that
+#: the request failed: mapped to ``upstream_unavailable``.
+OUTAGE_STATUSES: frozenset[int] = frozenset({502, 503, 504})
 
 
 class ToolError(Exception):
@@ -212,6 +215,17 @@ def map_api_error(
             "file may be broken upstream.",
             details={"status": status, "endpoint": endpoint},
             hint="Try another dataset or service; this endpoint may be broken upstream.",
+        )
+    if status in OUTAGE_STATUSES:
+        # A gateway, maintenance page or overload (the old hosts answer an Apache 503 since
+        # 2026-12-04, RESEARCH.md E28): the service is down, not this request.
+        return ToolError(
+            "upstream_unavailable",
+            f"{service} is unavailable (HTTP {status}); it may be down or moved.",
+            details={"status": status, "endpoint": endpoint},
+            hint="Retry later. Counties, tribal areas and quads (rgis_resolve_place), "
+            "rgis_browse_themes and vector or file searches still answer from bundled data; "
+            "rgis_ping(check_api=true) checks the API.",
         )
     if status >= 500:
         return ToolError(

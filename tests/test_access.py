@@ -33,7 +33,7 @@ ROADS_UUID = "2e56a573-84f2-470a-bcc0-d52084fb95ba"
 DOQQ_INDEX_UUID = "5609a747-5ef2-42ca-a979-338e30f9fd4a"
 FILE_UUID = "29ab1953-4d19-4885-8db6-e99b90c56eda"
 ABQ = [-106.70, 35.05, -106.60, 35.12]
-DL = f"gstore.unm.edu/apps/rgis/datasets/{VECTOR_UUID}/{VECTOR_TYPENAME}"
+DL = f"gstore.edacnm.org/apps/rgis/datasets/{VECTOR_UUID}/{VECTOR_TYPENAME}"
 PNG = b"\x89PNG\r\n\x1a\n"
 
 
@@ -49,7 +49,7 @@ async def test_dataset_with_metadata_citation_and_licence(
     assert [s["type"] for s in out["services"]] == ["wms", "wfs"]
     assert not any(s["derived"] for s in out["services"])
     assert all(
-        s["capabilitiesUrl"].startswith("https://gstore.unm.edu/apps/rgis/")
+        s["capabilitiesUrl"].startswith("https://gstore.edacnm.org/apps/rgis/")
         for s in out["services"]
     )
     formats = {d["format"]: d for d in out["downloads"]}
@@ -108,7 +108,7 @@ async def test_dataset_errors(srv: RgisServer) -> None:
 
 async def test_dataset_falls_back_to_search(srv: RgisServer, router: FixtureRouter) -> None:
     router.add(
-        f"GET gstore.unm.edu/apps/rgis/datasets/{VECTOR_UUID}/services.json",
+        f"GET gstore.edacnm.org/apps/rgis/datasets/{VECTOR_UUID}/services.json",
         Reply(520, b"busy", "text/plain"),
     )
     out = await call_ok(srv, "rgis_get_dataset", {"uuid": VECTOR_UUID, "include": []})
@@ -117,9 +117,9 @@ async def test_dataset_falls_back_to_search(srv: RgisServer, router: FixtureRout
 
 
 async def test_dataset_falls_back_to_the_index(srv: RgisServer, router: FixtureRouter) -> None:
-    services = f"GET gstore.unm.edu/apps/rgis/datasets/{VECTOR_UUID}/services.json"
+    services = f"GET gstore.edacnm.org/apps/rgis/datasets/{VECTOR_UUID}/services.json"
     search = (
-        f"GET gstore.unm.edu/apps/rgis/search/datasets.json?limit=1&uuid={VECTOR_UUID}&version=3"
+        f"GET gstore.edacnm.org/apps/rgis/search/datasets.json?limit=1&uuid={VECTOR_UUID}&version=3"
     )
     router.add(services, Reply(520, b"busy", "text/plain"))
     router.add(search, Reply(520, b"busy", "text/plain"))
@@ -132,11 +132,11 @@ async def test_dataset_falls_back_to_the_index(srv: RgisServer, router: FixtureR
 async def test_dataset_unavailable_everywhere(srv: RgisServer, router: FixtureRouter) -> None:
     uuid = "00000000-0000-4000-8000-000000000001"
     router.add(
-        f"GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services.json",
+        f"GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services.json",
         Reply(520, b"busy", "text/plain"),
     )
     router.add(
-        f"GET gstore.unm.edu/apps/rgis/search/datasets.json?limit=1&uuid={uuid}&version=3",
+        f"GET gstore.edacnm.org/apps/rgis/search/datasets.json?limit=1&uuid={uuid}&version=3",
         Reply.json({"results": [], "total": 0}),
     )
     error = await call_err(srv, "rgis_get_dataset", {"uuid": uuid}, "upstream_unavailable")
@@ -156,11 +156,11 @@ async def test_imagery_dataset_with_sizes(srv: RgisServer, router: FixtureRouter
 
 async def test_dataset_metadata_failure_is_a_note(srv: RgisServer, router: FixtureRouter) -> None:
     router.add(
-        f"GET gstore.unm.edu/apps/rgis/datasets/{VECTOR_UUID}/metadata/FGDC-STD-001-1998.xml",
+        f"GET gstore.edacnm.org/apps/rgis/datasets/{VECTOR_UUID}/metadata/FGDC-STD-001-1998.xml",
         Reply(200, b"<html><body>oops</body></html>", "text/html"),
     )
     router.add(
-        f"GET gstore.unm.edu/apps/rgis/datasets/{VECTOR_UUID}/metadata/ISO-19115:2003.xml",
+        f"GET gstore.edacnm.org/apps/rgis/datasets/{VECTOR_UUID}/metadata/ISO-19115:2003.xml",
         Reply(404, b"", None),
     )
     out = await call_ok(srv, "rgis_get_dataset", {"uuid": VECTOR_UUID})
@@ -370,7 +370,10 @@ async def test_preview_points(srv: RgisServer, router: FixtureRouter) -> None:
     assert "FILTER" not in router.calls[-1].url and "FEATUREID" not in router.calls[-1].url
 
 
-async def test_preview_properties_and_where(srv: RgisServer, router: FixtureRouter) -> None:
+async def test_preview_properties_and_where(
+    srv_propertyname: RgisServer, router: FixtureRouter
+) -> None:
+    srv = srv_propertyname  # the recorded PROPERTYNAME fixture (old host, E30)
     out = await call_ok(
         srv,
         "rgis_preview_features",
@@ -391,7 +394,8 @@ async def test_preview_properties_and_where(srv: RgisServer, router: FixtureRout
     assert any("where was applied" in n for n in out["notes"])
 
 
-async def test_preview_attributes_only(srv: RgisServer, router: FixtureRouter) -> None:
+async def test_preview_attributes_only(srv_propertyname: RgisServer, router: FixtureRouter) -> None:
+    srv = srv_propertyname  # the recorded PROPERTYNAME fixture (old host, E30)
     out = await call_ok(
         srv,
         "rgis_preview_features",

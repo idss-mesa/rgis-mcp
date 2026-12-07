@@ -50,6 +50,10 @@ def test_user_agent_and_labels() -> None:
         endpoint_label("get", "https://GSTORE.unm.edu/apps/rgis/folders.json?x=1#y")
         == "GET gstore.unm.edu/apps/rgis/folders.json"
     )
+    assert (
+        endpoint_label("head", "https://Gstore.EDACNM.org/apps/rgis/folders.json")
+        == "HEAD gstore.edacnm.org/apps/rgis/folders.json"
+    )
 
 
 def test_ows_exception_detection() -> None:
@@ -75,7 +79,7 @@ async def test_search_sends_version_3_and_caches(
     assert body["total"] == 956 and body["results"][0]["uuid"] == VECTOR_UUID
     assert router.keys() == [search_key(taxonomy="vector", limit=1)]
     assert s.requests == 1 and s.backend == "gstore"
-    assert s.endpoints == ["GET gstore.unm.edu/apps/rgis/search/datasets.json"]
+    assert s.endpoints == ["GET gstore.edacnm.org/apps/rgis/search/datasets.json"]
     again = await client.get_json(ep.SEARCH_DATASETS, stats=s, params=VECTOR_1)
     assert again == body and s.requests == 1 and s.cache_hits == 1
     assert len(router.calls) == 1

@@ -12,11 +12,24 @@ import pytest
 from rgis_mcp import resources
 from rgis_mcp.config import Config
 from rgis_mcp.errors import ToolError
+from rgis_mcp.gstore.endpoints import ALLOWED_PATHS, GSTORE_BASES
 from rgis_mcp.sanitize import LEAK_MARKERS
 from rgis_mcp.server import RgisServer
 from scripts import record_fixtures as rf
 from scripts import snapshot_static as ss
-from tests.fixture_router import MISSING_UUID, VECTOR_UUID, FixtureRouter, Reply, load_manifest
+from tests.fixture_router import (
+    BASE,
+    FIXTURES,
+    IMAGE_UUID,
+    MISSING_UUID,
+    VECTOR_UUID,
+    FixtureRouter,
+    Reply,
+    canonical_key,
+    canonical_location,
+    load_manifest,
+    normalize_key,
+)
 from tests.helpers import call_ok
 
 # --------------------------------------------------------------------------- resources
@@ -59,6 +72,13 @@ async def test_endpoint_status(server: RgisServer) -> None:
     doc = json.loads(content.text)
     routes = {i["route"] for i in doc["knownIssues"]}
     assert "search/tileindexes.json" in routes and "search/datasets.json" in routes
+    # The 2026-12 move (E28): the server talks to the new host; the old ones answer 503.
+    assert doc["base"] == "https://gstore.edacnm.org/apps/rgis/"
+    [moved] = [i for i in doc["knownIssues"] if i["status"] == "moved"]
+    assert (
+        moved["ref"] == "E28, E29" and "503" in moved["detail"] and "2026-12-04" in moved["detail"]
+    )
+    assert "gstore.edacnm.org" in moved["detail"] and "rgis.unm.edu/gstoredev" in moved["detail"]
     assert doc["breakers"] == [] and doc["rateLimit"]["maxRequestsPerCall"] == 8
     assert doc["breakerPolicy"] == {"failuresToOpen": 3, "cooldownSeconds": 120.0}
     assert content.ttl_ms == resources.STATUS_TTL_MS
@@ -165,15 +185,31 @@ def test_check_catches_leaks_and_strays(tmp_path: Path) -> None:
     (tmp_path / "stray.json").write_text("{}", "utf-8")
     (tmp_path / "big.json").write_text("x" * (rf.MAX_FIXTURE_BYTES + 1), "utf-8")
     entries = [
-        {"key": "GET gstore.unm.edu/apps/rgis/x", "status": 520, "file": "search/x_520.txt"},
-        {"key": "POST gstore.unm.edu/apps/rgis/x", "status": 200},
-        {"key": "GET example.org/x", "status": 200, "file": "missing.json"},
+        {
+            "key": "GET gstore.edacnm.org/apps/rgis/x",
+            "host": "gstore.unm.edu",
+            "status": 520,
+            "file": "search/x_520.txt",
+        },
+        {"key": "POST gstore.edacnm.org/apps/rgis/x", "host": "gstore.unm.edu", "status": 200},
+        {
+            "key": "GET example.org/x",
+            "host": "gstore.unm.edu",
+            "status": 200,
+            "file": "missing.json",
+        },
+        {"key": "GET gstore.unm.edu/apps/rgis/y", "host": "gstore.unm.edu", "status": 200},
+        {"key": "GET gstore.edacnm.org/apps/rgis/z", "host": "example.org", "status": 200},
+        {"key": "GET gstore.edacnm.org/apps/rgis/w", "status": 200},
     ]
     (tmp_path / "manifest.json").write_text(json.dumps(entries), "utf-8")
     problems = "\n".join(rf.check(tmp_path))
     assert "upstream leak" in problems and "shardFailures" in problems
     assert "not an allow-listed GET/HEAD: POST" in problems
     assert "not an allow-listed GET/HEAD: GET example.org" in problems
+    assert "key not on the canonical base: GET gstore.unm.edu/apps/rgis/y" in problems
+    assert "no allow-listed recording host for GET gstore.edacnm.org/apps/rgis/z" in problems
+    assert "no allow-listed recording host for GET gstore.edacnm.org/apps/rgis/w" in problems
     assert "missing.json is missing" in problems
     assert "stray.json: not referenced" in problems
     assert f"big.json: {rf.MAX_FIXTURE_BYTES + 1} bytes > {rf.MAX_FIXTURE_BYTES}" in problems
@@ -181,7 +217,14 @@ def test_check_catches_leaks_and_strays(tmp_path: Path) -> None:
 
 def test_check_enforces_the_total_size(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     (tmp_path / "a.json").write_text("{}" * 50, "utf-8")
-    entries = [{"key": "GET gstore.unm.edu/apps/rgis/a.json", "status": 200, "file": "a.json"}]
+    entries = [
+        {
+            "key": "GET gstore.edacnm.org/apps/rgis/a.json",
+            "host": "gstore.edacnm.org",
+            "status": 200,
+            "file": "a.json",
+        }
+    ]
     (tmp_path / "manifest.json").write_text(json.dumps(entries), "utf-8")
     assert rf.check(tmp_path) == []
     monkeypatch.setattr(rf, "MAX_TOTAL_BYTES", 50)
@@ -202,11 +245,15 @@ def test_transform_sanitizes_errors_and_cuts_descriptions() -> None:
 
 
 def test_fixture_names() -> None:
-    key = "GET gstore.unm.edu/apps/rgis/datasets/u/services/ogc/wfs?REQUEST=GetFeature&x=1"
+    key = "GET gstore.edacnm.org/apps/rgis/datasets/u/services/ogc/wfs?REQUEST=GetFeature&x=1"
     name = rf.fixture_name(key, 200, "application/xml")
     assert name.startswith("wfs/wfs_GetFeature_200_") and name.endswith(".xml")
-    assert rf.fixture_name("GET gstore.unm.edu/apps/rgis/folders.json", 200, None).startswith(
+    assert rf.fixture_name("GET gstore.edacnm.org/apps/rgis/folders.json", 200, None).startswith(
         "folders/"
+    )
+    assert (
+        rf.fixture_name("GET gstore.edacnm.org/apps/rgis/search/nm_gnis.json", 200, None)[:10]
+        == "gazetteer/"
     )
 
 
@@ -222,6 +269,65 @@ def test_router_refuses_off_list_and_bodies() -> None:
     router.add("GET gstore.unm.edu/apps/rgis/a.json", Reply.json({"ok": True}))
     response = router.handle(httpx.Request("GET", "https://gstore.unm.edu/apps/rgis/a.json"))
     assert response.json() == {"ok": True}
+
+
+ALL_BASES = (
+    "https://gstore.edacnm.org/apps/rgis/",
+    "https://rgis.unm.edu/gstoredev/",
+    "https://gstore.unm.edu/apps/rgis/",
+    "https://rgis.unm.edu/gstore/",
+)
+
+
+def test_router_treats_every_gstore_base_alike() -> None:
+    """A recording serves the same route on any allow-listed base; the real host is kept."""
+    assert set(ALL_BASES) == set(GSTORE_BASES) and ALL_BASES[0] == BASE
+    router = FixtureRouter()
+    keys = set()
+    for base in ALL_BASES:
+        response = router.handle(httpx.Request("GET", base + "folders.json"))
+        assert response.status_code == 200
+        keys.add(router.calls[-1].key)
+        assert router.calls[-1].url.startswith(base)
+    assert keys == {"GET gstore.edacnm.org/apps/rgis/folders.json"}
+    assert {c.host for c in router.calls} == {"gstore.edacnm.org", "rgis.unm.edu", "gstore.unm.edu"}
+    # Overrides written on an old base serve the new one too, and the query stays sorted.
+    router.add("GET rgis.unm.edu/gstore/x.json?b=2&a=1", Reply.json({"x": 1}))
+    url = "https://gstore.edacnm.org/apps/rgis/x.json?a=1&b=2"
+    assert router.handle(httpx.Request("GET", url)).json() == {"x": 1}
+    # Off-list hosts and paths are never folded into a GSToRE key.
+    assert normalize_key("GET example.org/apps/rgis/x") == "GET example.org/apps/rgis/x"
+    assert normalize_key("GET rgis.unm.edu/wp-json/x") == "GET rgis.unm.edu/wp-json/x"
+    assert canonical_location("RGIS.unm.edu", "/gstoredev/a") == "gstore.edacnm.org/apps/rgis/a"
+    with pytest.raises(AssertionError):
+        router.handle(httpx.Request("GET", "https://rgis.unm.edu/gstorex/folders.json"))
+
+
+def test_every_manifest_key_is_canonical_with_its_recording_host() -> None:
+    entries = json.loads((FIXTURES / "manifest.json").read_text("utf-8"))
+    assert entries and all(e["key"].split(" ", 1)[1].startswith(BASE[8:]) for e in entries)
+    assert {e["host"] for e in entries} <= set(ALLOWED_PATHS)
+    assert set(load_manifest()) == {e["key"] for e in entries}
+
+
+def test_recorder_targets_the_configured_base_with_canonical_keys(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert rf.record_base() == BASE
+    monkeypatch.setenv("RGIS_MCP_UPSTREAM__BASE_URL", "https://rgis.unm.edu/gstoredev/")
+    base = rf.record_base()
+    assert base == "https://rgis.unm.edu/gstoredev/"
+    request = rf.scenario_request(rf.SCENARIOS[0], base)
+    assert str(request.url).startswith(base)
+    assert canonical_key(request.method, request.url) == next(iter(rf.scenario_keys()))
+    # A download link on any base is rebuilt on the recording base (only ever HEADed).
+    uuid = IMAGE_UUID
+    hit = {
+        "downloads": [{"zip": f"https://gstore.unm.edu/apps/rgis/datasets/{uuid}/a.original.zip"}]
+    }
+    assert rf._find_download(hit, uuid, base) == f"{base}datasets/{uuid}/a.original.zip"
+    off = {"downloads": [{"zip": f"https://example.org/apps/rgis/datasets/{uuid}/a.original.zip"}]}
+    assert rf._find_download(off, uuid, base) is None
 
 
 def test_bundled_snapshots_are_well_formed() -> None:

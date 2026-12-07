@@ -365,11 +365,9 @@ def test_agent_workflow_guide_banner_and_prompts() -> None:
 
 # ------------------------------------------------------------------ docs (#6, #8-#13)
 
-#: The only pages that may still call something "planned for v0.2" (PLSS).
-PLSS_PAGES = {"tools/places.md", "tools/roadmap.md"}
 
-
-def test_only_plss_is_still_planned_for_v02() -> None:
+def test_nothing_is_still_planned_for_v02() -> None:
+    """PLSS landed (BLM CadNSDI township snapshot, 2026-12-06): no page says "planned"."""
     offenders = []
     for page in sorted(DOCS.rglob("*.md")):
         rel = page.relative_to(DOCS).as_posix()
@@ -377,12 +375,12 @@ def test_only_plss_is_still_planned_for_v02() -> None:
             continue
         text = _text(page).lower()
         for marker in ("planned for v0.2", "coming with v0.2", "when the dockerfile lands"):
-            if marker in text and rel not in PLSS_PAGES:
+            if marker in text:
                 offenders.append(f"{rel}: {marker}")
     assert not offenders, offenders
     roadmap = _text(DOCS / "tools" / "roadmap.md")
-    planned = [line for line in roadmap.splitlines() if "planned for v0.2" in line.lower()]
-    assert len(planned) == 1 and "PLSS" in planned[0] and "township snapshot" in planned[0]
+    plss_rows = [line for line in roadmap.splitlines() if "PLSS" in line and line.startswith("|")]
+    assert plss_rows and all("planned" not in row.lower() for row in plss_rows)
 
 
 def test_features_page_describes_the_built_behaviour() -> None:

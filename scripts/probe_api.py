@@ -12,7 +12,7 @@ Response text is passed through ``scrub()``, which removes internal hosts, serve
 paths and exception names that GSToRE error pages leak (RESEARCH.md E20).
 
 Usage:
-    python3 scripts/probe_api.py [--json probe.json]
+    python3 scripts/probe_api.py [--json probe.json] [--base URL]
     python3 scripts/probe_api.py --selftest   # offline checks of the guards
 
 Stdlib only, so it runs before ``uv sync``.
@@ -32,7 +32,16 @@ from typing import Any
 
 UA = "rgis-mcp-probe/0.0 (+https://github.com/idss-mesa/rgis-mcp)"
 TIMEOUT = 40
-BASE = "https://gstore.unm.edu/apps/rgis/"
+#: Default base: GSToRE's host since early December 2026 (RESEARCH.md E29).
+BASE = "https://gstore.edacnm.org/apps/rgis/"
+#: Every allow-listed base -> the other base of the same backend (probed once as "proxy").
+#: The pre-move pair answers 503 since 2026-12-04; ``--base`` still accepts it.
+PAIRED_BASES: dict[str, str] = {
+    BASE: "https://rgis.unm.edu/gstoredev/",
+    "https://rgis.unm.edu/gstoredev/": BASE,
+    "https://gstore.unm.edu/apps/rgis/": "https://rgis.unm.edu/gstore/",
+    "https://rgis.unm.edu/gstore/": "https://gstore.unm.edu/apps/rgis/",
+}
 #: Stable sample datasets (RESEARCH.md E4): NM911 address points (vector) and a 2024 NAIP tile.
 VECTOR_UUID = "500d30ed-17c4-4350-aedb-0228f48a9f0d"
 VECTOR_TYPENAME = "NM911_Address_202611"
@@ -43,12 +52,22 @@ MAX_REQUESTS = 12
 ALLOWED_METHODS = frozenset({"GET", "HEAD"})
 # host -> allowed path prefixes
 ALLOWED_PATHS: dict[str, tuple[str, ...]] = {
+    "gstore.edacnm.org": ("/apps/rgis/",),
     "gstore.unm.edu": ("/apps/rgis/",),
-    "rgis.unm.edu": ("/gstore/",),
+    "rgis.unm.edu": ("/gstore/", "/gstoredev/"),
 }
 _SCRUB = (
     (re.compile(r"<[^>]{1,200}>"), " "),
     (re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{2,5})?\b"), "<host>"),
+    (re.compile(r"(?<![\w:.])[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}(?![\w:])"), "<host>"),
+    (
+        re.compile(
+            r"\b(?:localhost|(?:[A-Za-z0-9-]{1,63}\.){1,8}"
+            r"(?:localdomain|local|lan|internal|intranet|corp|home\.arpa))\b(?::\d{2,5})?",
+            re.I,
+        ),
+        "<host>",
+    ),
     (re.compile(r"(?:/geodata|/var/www|/opt|/srv|/home|/usr/local)/[^\s\"'<>)]*"), "<path>"),
     (re.compile(r"\b[A-Za-z0-9_.]*(?:Exception|Error)(?:\[[^\]]*\])?"), "<upstream-exception>"),
 )
@@ -154,12 +173,14 @@ def _summary(name: str, result: dict[str, Any], **facts: Any) -> dict[str, Any]:
     return out
 
 
-def run_probe() -> list[dict[str, Any]]:
+def run_probe(base: str = BASE) -> list[dict[str, Any]]:
+    """The probe against ``base`` (any allow-listed GSToRE base), plus its paired proxy."""
+    check_request("GET", base)
     q = urllib.parse.urlencode
     rows: list[dict[str, Any]] = []
 
     r = http(
-        "GET", BASE + "search/datasets.json?" + q({"version": 3, "taxonomy": "vector", "limit": 1})
+        "GET", base + "search/datasets.json?" + q({"version": 3, "taxonomy": "vector", "limit": 1})
     )
     body = _json(r) or {}
     hit = (body.get("results") or [{}])[0] if isinstance(body, dict) else {}
@@ -167,7 +188,7 @@ def run_probe() -> list[dict[str, Any]]:
 
     r = http(
         "GET",
-        BASE
+        base
         + "search/datasets.json?"
         + q(
             {"version": 3, "taxonomy": "geoimage", "limit": 1, "sort": "lastupdate", "dir": "desc"}
@@ -179,27 +200,27 @@ def run_probe() -> list[dict[str, Any]]:
         _summary("search.imagery.newest", r, total=body.get("total"), newest=hit.get("lastupdate"))
     )
 
-    r = http("GET", BASE + "folders.json")
+    r = http("GET", base + "folders.json")
     rows.append(_summary("folders", r, nodes=_count_nodes(_json(r))))
 
-    r = http("GET", BASE + "search/nm_counties.json?" + q({"query": "bernalillo", "limit": 1}))
+    r = http("GET", base + "search/nm_counties.json?" + q({"query": "bernalillo", "limit": 1}))
     rows.append(_summary("gazetteer.counties", r, ok=_json(r) is not None))
 
-    r = http("GET", BASE + f"datasets/{VECTOR_UUID}/services.json")
+    r = http("GET", base + f"datasets/{VECTOR_UUID}/services.json")
     rec = _json(r) or {}
     rows.append(
         _summary("record.services", r, keys=sorted(rec)[:20] if isinstance(rec, dict) else None)
     )
 
-    r = http("GET", BASE + f"datasets/{VECTOR_UUID}/attributes.json")
+    r = http("GET", base + f"datasets/{VECTOR_UUID}/attributes.json")
     rows.append(_summary("record.attributes", r))
 
-    r = http("GET", BASE + f"datasets/{VECTOR_UUID}/metadata/ISO-19115:2003.xml")
+    r = http("GET", base + f"datasets/{VECTOR_UUID}/metadata/ISO-19115:2003.xml")
     rows.append(_summary("metadata.iso", r))
 
     r = http(
         "GET",
-        BASE
+        base
         + f"datasets/{VECTOR_UUID}/services/ogc/wfs?"
         + q(
             {
@@ -215,7 +236,7 @@ def run_probe() -> list[dict[str, Any]]:
 
     r = http(
         "GET",
-        BASE
+        base
         + f"datasets/{IMAGE_UUID}/services/ogc/wms?"
         + q(
             {
@@ -236,7 +257,8 @@ def run_probe() -> list[dict[str, Any]]:
 
     r = http(
         "GET",
-        "https://rgis.unm.edu/gstore/search/datasets.json?"
+        PAIRED_BASES[base]
+        + "search/datasets.json?"
         + q({"version": 3, "taxonomy": "vector", "limit": 1}),
     )
     rows.append(_summary("proxy.search", r, total=(_json(r) or {}).get("total")))
@@ -253,13 +275,19 @@ def selftest() -> int:
         raise SystemExit(f"selftest: {method} was not refused")
     for url in (
         "http://gstore.unm.edu/apps/rgis/folders.json",
+        "http://gstore.edacnm.org/apps/rgis/folders.json",
         "https://example.org/apps/rgis/folders.json",
         "https://gstore.unm.edu/apps/epscor/search/datasets.json",
+        "https://gstore.edacnm.org/apps/epscor/search/datasets.json",
         "https://gstore.unm.edu/apps/rgis/../epscor/x",
+        "https://gstore.edacnm.org/apps/rgis/../epscor/x",
         "https://rgis.unm.edu/wp-json/",
+        "https://rgis.unm.edu/gstoredevx/folders.json",
         "https://gstore.unm.edu/apps/rgis/%2e%2e/epscor/x",
         "https://u:p@gstore.unm.edu/apps/rgis/folders.json",
         "https://gstore.unm.edu:8443/apps/rgis/folders.json",
+        "https://gstore.edacnm.org:8443/apps/rgis/folders.json",
+        "https://edacnm.org/apps/rgis/folders.json",
     ):
         try:
             check_request("GET", url)
@@ -279,11 +307,25 @@ def selftest() -> int:
         pass
     else:
         raise SystemExit("selftest: an off-list redirect was not refused")
-    check_request("GET", BASE + "search/datasets.json?version=3")
-    check_request("HEAD", "https://rgis.unm.edu/gstore/folders.json")
-    leaky = "<pre>SearchPhaseExecutionException[x] at 10.0.0.1:9300 in /geodata/a/b.tif</pre>"
+    for base in PAIRED_BASES:  # every allow-listed base and its pair
+        check_request("GET", base + "search/datasets.json?version=3")
+        check_request("HEAD", PAIRED_BASES[base] + "folders.json")
+    if set(PAIRED_BASES) != {f"https://{h}{p}" for h, ps in ALLOWED_PATHS.items() for p in ps}:
+        raise SystemExit("selftest: PAIRED_BASES and ALLOWED_PATHS disagree")
+    leaky = (
+        "<pre>SearchPhaseExecutionException[x] at 10.0.0.1:9300 in /geodata/a/b.tif"
+        " via 172.31.4.5 fd00::1 web01.internal:8000</pre>"
+    )
     scrubbed = scrub(leaky)
-    for marker in ("SearchPhaseExecution", "10.0.0.1", "/geodata/", "<pre>"):
+    for marker in (
+        "SearchPhaseExecution",
+        "10.0.0.1",
+        "172.31",
+        "fd00",
+        "web01",
+        "/geodata/",
+        "<pre>",
+    ):
         if marker in scrubbed:
             raise SystemExit(f"selftest: scrub left {marker!r}")
     print("selftest ok")
@@ -294,10 +336,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--selftest", action="store_true", help="Offline guard checks only.")
     parser.add_argument("--json", metavar="PATH", help="Also write the results as JSON.")
+    parser.add_argument(
+        "--base",
+        default=BASE,
+        choices=sorted(PAIRED_BASES),
+        help="GSToRE base to probe (default: the new host).",
+    )
     args = parser.parse_args(argv)
     if args.selftest:
         return selftest()
-    rows = run_probe()
+    rows = run_probe(args.base)
     bad = 0
     for row in rows:
         ok = row.get("status") == 200

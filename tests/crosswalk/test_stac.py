@@ -649,6 +649,26 @@ def test_proxy_host_and_custom_base() -> None:
     assert all(h.startswith(other_base) for h in hrefs)
 
 
+@pytest.mark.parametrize("found_on", stac.KNOWN_BASES)
+@pytest.mark.parametrize("base", stac.KNOWN_BASES)
+def test_a_download_on_any_known_base_is_rebuilt_from_base(found_on: str, base: str) -> None:
+    """Records name the host they were served from (old or new); hrefs follow ``base``."""
+    item = _item(
+        _hit(downloads=[{"zip": f"{found_on}datasets/{UUID}/layer.original.zip"}]), base=base
+    )
+    assert item["assets"]["original"]["href"] == f"{base}datasets/{UUID}/layer.original.zip"
+    hrefs = [a["href"] for a in item["assets"].values()] + [x["href"] for x in item["links"]]
+    assert all(h.startswith(base) for h in hrefs)
+
+
+def test_default_base_is_the_new_host() -> None:
+    assert GSTORE_BASE == "https://gstore.edacnm.org/apps/rgis/" == stac.KNOWN_BASES[0]
+    old = f"https://gstore.unm.edu/apps/rgis/datasets/{UUID}/layer.original.zip"
+    item = _item(_hit(downloads=[{"zip": old}]))
+    assert item["assets"]["original"]["href"] == f"{GSTORE_BASE}datasets/{UUID}/layer.original.zip"
+    assert "gstore.unm.edu" not in json.dumps(item)
+
+
 def test_several_originals_get_format_keys() -> None:
     downloads = [
         {
@@ -941,6 +961,10 @@ def test_profile() -> None:
     assert {"original", "derived-<ext>", "attributes", "metadata-fgdc"} <= set(prof["assets"])
     assert {"wms", "rgis:wms", "rgis:wfs", "rgis:wcs", "describedby", "via"} <= set(prof["links"])
     assert profile() == prof
+    assert prof["base"] == GSTORE_BASE and prof["acceptedBases"] == list(stac.KNOWN_BASES)
+    assert profile(base="https://gstore.unm.edu/apps/rgis/")["base"] == (
+        "https://gstore.unm.edu/apps/rgis/"
+    )
 
 
 # ---------------------------------------------------------------------- citation

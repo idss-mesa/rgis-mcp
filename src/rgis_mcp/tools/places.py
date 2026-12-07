@@ -96,9 +96,9 @@ def plss_note() -> str:
     table = plss.townships()
     retrieved = table.retrieved if table is not None else "not bundled"
     return (
-        "PLSS boxes are bounding boxes of BLM CadNSDI 2021 polygons served by RGIS, not legal "
-        f"or survey boundaries; townships come from the bundled snapshot ({retrieved}), "
-        "sections from the live First Division WFS."
+        "PLSS boxes are bounding boxes of BLM CadNSDI polygons, not legal or survey "
+        f"boundaries; townships come from the bundled snapshot ({retrieved}), whose source "
+        "rgis://reference/plss names, sections from RGIS's live First Division WFS."
     )
 
 
@@ -126,8 +126,8 @@ def _backend(endpoints: list[str]) -> Literal["local", "gstore", "ogc", "mixed"]
     output_model=ResolvePlaceOut,
     surface="places",
     endpoints=[
-        "GET gstore.unm.edu/apps/rgis/search/{nm_gnis,nm_quads}.json",
-        "GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wfs",
+        "GET gstore.edacnm.org/apps/rgis/search/{nm_gnis,nm_quads}.json",
+        "GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services/ogc/wfs",
     ],
 )
 async def rgis_resolve_place(args: ResolvePlaceIn, ctx: ToolContext) -> ResolvePlaceOut:

@@ -32,7 +32,7 @@ from tests.helpers import call_ok
 from tests.helpers.asgi import AppHarness, rpc
 
 GOLDEN = Path(__file__).resolve().parent / "golden"
-BASE = "gstore.unm.edu/apps/rgis"
+BASE = "gstore.edacnm.org/apps/rgis"
 COUNTY_UUID = "1aa6acca-8b20-43cc-9463-1098d0b1e7f8"
 SYNTH_UUID = "00000000-0000-4000-8000-0000000000bb"
 
@@ -131,6 +131,32 @@ async def test_nm911_as_stac_with_metadata_and_wms_layer(
         doc["properties"].pop("sci:citation")
     assert mine == golden
     _no_leaks(out)
+
+
+@pytest.mark.parametrize(
+    "legacy", ["https://gstore.unm.edu/apps/rgis/", "https://rgis.unm.edu/gstore/"]
+)
+async def test_a_fallback_base_rebuilds_every_href_on_itself(
+    make_server: Callable[..., RgisServer], router: FixtureRouter, tmp_path: Path, legacy: str
+) -> None:
+    """upstream.base_url switched back to a pre-move base: requests and hrefs follow it."""
+    cfg = Config.model_validate(
+        {
+            "cache": {"disk_dir": str(tmp_path / "legacy-cache")},
+            "upstream": {"base_url": legacy, "requests_per_second": 5, "burst": 10},
+            "catalog": {"index_refresh": False},
+        }
+    )
+    server = make_server(config=cfg, handler=router.handle)
+    out = await call_ok(server, "rgis_get_dataset", {"uuid": VECTOR_UUID, "asStac": True})
+    item = out["stac"]
+    hrefs = [a["href"] for a in item["assets"].values()] + [x["href"] for x in item["links"]]
+    assert hrefs and all(h.startswith(legacy) for h in hrefs)
+    assert out["downloads"] and all(d["url"].startswith(legacy) for d in out["downloads"])
+    assert all(c.url.startswith(legacy) for c in router.calls)
+    ctx = server.tool_context("resources/read")
+    content = await resources.read_resource("rgis://reference/stac-profile", ctx, server=server)
+    assert json.loads(content.text)["base"] == legacy
 
 
 async def test_nm911_as_stac_without_metadata_dates_from_title(srv: RgisServer) -> None:
@@ -370,6 +396,7 @@ async def test_stac_profile_resource(server: RgisServer) -> None:
     assert content.mime_type == "application/json"
     assert content.ttl_ms == resources.STATIC_TTL_MS
     assert doc["profileVersion"] == PROFILE_VERSION and doc["stacVersion"] == STAC_VERSION
+    assert doc["base"] == "https://gstore.edacnm.org/apps/rgis/"
     assert "rgis:serving_epsg" in doc["properties"]
 
 

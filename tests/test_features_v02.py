@@ -480,8 +480,11 @@ async def test_full_page_offers_next_boxes(srv: RgisServer) -> None:
     assert "nextBoxes" in out["nextSteps"][0] and "paging is unavailable" in out["nextSteps"][0]
 
 
-async def test_counties_page_and_quadrants(srv: RgisServer, router: FixtureRouter) -> None:
+async def test_counties_page_and_quadrants(
+    srv_propertyname: RgisServer, router: FixtureRouter
+) -> None:
     """The recorded attributes-only county page (1.0.0, MAXFEATURES=2) is full."""
+    srv = srv_propertyname  # the recorded PROPERTYNAME fixture (old host, E30)
     out = await call_ok(
         srv,
         "rgis_preview_features",
@@ -499,7 +502,8 @@ async def test_counties_page_and_quadrants(srv: RgisServer, router: FixtureRoute
     assert not any("STARTINDEX" in c.url for c in router.calls)
 
 
-async def test_no_next_boxes_when_the_page_is_not_full(srv: RgisServer) -> None:
+async def test_no_next_boxes_when_the_page_is_not_full(srv_propertyname: RgisServer) -> None:
+    srv = srv_propertyname  # the recorded PROPERTYNAME fixture (old host, E30)
     out = await call_ok(
         srv,
         "rgis_preview_features",
@@ -792,10 +796,12 @@ async def test_request_budget_worst_cases(
         "with_count": True,
     }
     router.add(NM911_HITS_SENT, recorded(router, NM911_HITS_RECORDED))
-    outcome = await make(make_server, router, tmp_path / "a").call("rgis_preview_features", args)
+    # The recorded PROPERTYNAME GetFeature: upstream.wfs_propertyname on (old host, E30).
+    old_host = make(make_server, router, tmp_path / "a", upstream={"wfs_propertyname": True})
+    outcome = await old_host.call("rgis_preview_features", args)
     assert not outcome.is_error and outcome.payload["countStatus"] == "ok"
     assert len(router.calls) == 4 and outcome.stats.requests == 4
-    # A failed GetFeature plus the stream, from a cold cache: still 4.
+    # A failed GetFeature (default: no PROPERTYNAME) plus the stream, from a cold cache: 4.
     router.calls.clear()
     router.add(
         wfs_key(
@@ -804,7 +810,6 @@ async def test_request_budget_worst_cases(
             TYPENAME=VECTOR_TYPENAME,
             BBOX=ABQ_SENT,
             MAXFEATURES="50",
-            PROPERTYNAME="ADD_NUMBER,STR_NAME,msGeometry",
         ),
         FAILED_520,
     )
@@ -824,7 +829,7 @@ def test_schema_description_and_endpoints() -> None:
     assert len(tool.description) <= 600 and "Next: " in tool.description
     assert tool.description.rstrip().endswith(".")
     assert tool.description.split("Next: ")[-1].startswith("rgis_get_dataset")
-    assert "GET gstore.unm.edu/apps/rgis/datasets/{uuid}/dataset.geojson" in tool.endpoints
+    assert "GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/dataset.geojson" in tool.endpoints
     props = output_schema("rgis_preview_features")["properties"]
     for name in ("count", "countStatus", "nextBoxes", "nextCursor", "via", "areaApplied"):
         assert name in props

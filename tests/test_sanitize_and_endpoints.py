@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from rgis_mcp.errors import RgisApiError, map_api_error
@@ -66,6 +68,10 @@ def test_map_api_error_520_is_sanitized() -> None:
         (400, "http", "invalid_argument"),
         (429, "http", "rate_limited"),
         (500, "http", "upstream_error"),
+        (502, "http", "upstream_unavailable"),
+        (503, "http", "upstream_unavailable"),
+        (504, "http", "upstream_unavailable"),
+        (520, "http", "upstream_error"),
         (302, "http", "upstream_error"),
     ],
 )
@@ -262,3 +268,65 @@ def test_a_cut_drops_the_split_token() -> None:
     text = "w " * ((MAX_INPUT_CHARS - 4) // 2) + "10.20.30.40:9300"
     out = sanitize(text)
     assert out.endswith("…") and "10." not in out and ":93" not in out
+
+
+# ---------------------------------------------------------------- 2026-12 move (E28)
+
+
+def test_an_outage_status_is_upstream_unavailable_with_a_working_hint() -> None:
+    """A 503 maintenance page (the old hosts since 2026-12-04) is an outage, not a failure."""
+    body = "<html><h1>Service Unavailable</h1><address>Apache Server at 10.9.8.7 Port 443"
+    for status in (502, 503, 504):
+        exc = RgisApiError(status, body, "https://gstore.edacnm.org/apps/rgis/search/x.json")
+        err = map_api_error(exc)
+        assert err.code == "upstream_unavailable" and err.details["status"] == status
+        text = json.dumps(err.to_payload())
+        assert "10.9.8.7" not in text and "<html" not in text
+        # The hint names only what works without GSToRE (bundled data and ping), never
+        # the tools that need it.
+        hint = err.hint or ""
+        assert "rgis_ping" in hint and "rgis_browse_themes" in hint
+        for tool in ("rgis_render_map", "rgis_preview_features", "rgis_get_dataset"):
+            assert tool not in hint
+
+
+@pytest.mark.parametrize(
+    ("text", "gone"),
+    [
+        ("upstream 10.10.1.5:8000 failed", "10.10.1.5"),
+        ("connect to 192.168.0.12 refused", "192.168"),
+        ("via 172.31.4.5", "172.31"),
+        ("public 198.51.100.7:443", "198.51.100.7"),
+        ("bad gateway fe80::1%eth0", "fe80"),
+        ("peer 2001:db8::7 reset", "2001:db8"),
+        ("bind ::1", "::1"),
+        ("peer dead:beef:0:0:0:0:0:1 reset", "dead:beef"),
+        ("mapped ::ffff:10.0.0.1", "10.0.0.1"),
+        ("gunicorn worker on web01.internal:8000", "web01"),
+        ("served by app-3.local", "app-3"),
+        ("db at pg.lan and nas.home.arpa", ".lan"),
+        ("proxy localhost:8080", "localhost"),
+        ("box.corp.example.localdomain", "localdomain"),
+    ],
+)
+def test_sanitize_redacts_any_address_and_private_names(text: str, gone: str) -> None:
+    out = sanitize(text)
+    assert gone not in out and "<host>" in out
+    assert sanitize(out) == out
+
+
+def test_sanitize_keeps_times_codes_and_public_hosts() -> None:
+    text = (
+        "at 12:30:45 ISO-19115:2003 EPSG:4326 ratio 1:2:3 std::vector version 1.1.0 "
+        "https://gstore.edacnm.org/apps/rgis/ and rgis.unm.edu/gstoredev/ Next: rgis_ping"
+    )
+    assert sanitize(text) == text
+
+
+@pytest.mark.parametrize("bomb", ["a." * 60_000, "a:" * 60_000, "1::" * 40_000, "f:" * 60_000])
+def test_new_host_patterns_stay_fast(bomb: str) -> None:
+    import time
+
+    start = time.perf_counter()
+    sanitize(bomb)
+    assert time.perf_counter() - start < 1.0

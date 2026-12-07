@@ -29,9 +29,9 @@ at the University of New Mexico. It is **not operated or endorsed by EDAC**; see
 
     Seven tools, four prompts, three guides, the reference resources and STAC 1.1 Items.
     v0.2 adds this documentation site, packaging (Docker, install script, release gates),
-    feature counts, the feature-stream fallback and the capped disk cache, all built in the
-    private repository; see the [roadmap](tools/roadmap.md). PLSS township and section
-    lookup is the one v0.2 item still planned.
+    feature counts, the feature-stream fallback, the capped disk cache and PLSS township
+    and section lookup, all built in the private repository; see the
+    [roadmap](tools/roadmap.md).
 
 !!! warning "Licence unverified"
 

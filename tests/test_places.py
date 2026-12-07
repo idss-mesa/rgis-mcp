@@ -192,7 +192,7 @@ async def test_gazetteer_failure_without_local_matches_is_an_error(
     srv: RgisServer, router: FixtureRouter
 ) -> None:
     router.inject(Reply(503, b"busy", "text/plain"), times=2)
-    error = await call_err(srv, "rgis_resolve_place", {"name": "Zzyzx"}, "upstream_error")
+    error = await call_err(srv, "rgis_resolve_place", {"name": "Zzyzx"}, "upstream_unavailable")
     assert error["details"]["status"] == 503 and len(router.calls) == 2
 
 

@@ -18,7 +18,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from rgis_mcp.config import Config
+from rgis_mcp.config import GSTORE_BASE_URL, Config
 from rgis_mcp.server import RgisServer, create_server
 from tests.fixture_router import VECTOR_UUID, FixtureRouter, Reply, key_for
 from tests.live import conftest as live
@@ -40,7 +40,7 @@ from tests.live.conftest import (
 )
 from tests.live.test_live import ABQ, COUNTY_UUID, PLAN, check_search_version
 
-BASE = "https://gstore.unm.edu/apps/rgis/"
+BASE = GSTORE_BASE_URL  # the default base, which the live session server uses
 SEARCH = BASE + "search/datasets.json"
 
 

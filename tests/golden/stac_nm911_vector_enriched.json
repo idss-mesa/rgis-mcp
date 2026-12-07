@@ -64,7 +64,7 @@
     ]
    }
   ],
-  "sci:citation": "New Mexico 911 (NM911) Program (2026). New Mexico Address Points - November 2026. Distributed by the New Mexico Resource Geographic Information System (RGIS), Earth Data Analysis Center, University of New Mexico. https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/metadata/FGDC-STD-001-1998.html (accessed 2026-12-03).",
+  "sci:citation": "New Mexico 911 (NM911) Program (2026). New Mexico Address Points - November 2026. Distributed by the New Mexico Resource Geographic Information System (RGIS), Earth Data Analysis Center, University of New Mexico. https://gstore.edacnm.org/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/metadata/FGDC-STD-001-1998.html (accessed 2026-12-03).",
   "rgis:datetime_source": "title",
   "rgis:license_status": "unverified",
   "rgis:name": "NM911_Address_202611",
@@ -78,7 +78,7 @@
  "links": [
   {
    "rel": "wms",
-   "href": "https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services/ogc/wms",
+   "href": "https://gstore.edacnm.org/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services/ogc/wms",
    "type": "image/png",
    "title": "WMS 1.1.1 (EPSG:4326)",
    "wms:layers": [
@@ -87,26 +87,26 @@
   },
   {
    "rel": "rgis:wfs",
-   "href": "https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services/ogc/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.0.0",
+   "href": "https://gstore.edacnm.org/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services/ogc/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.0.0",
    "type": "application/xml",
    "title": "WFS 1.0.0 GetCapabilities"
   },
   {
    "rel": "describedby",
-   "href": "https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/metadata/FGDC-STD-001-1998.html",
+   "href": "https://gstore.edacnm.org/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/metadata/FGDC-STD-001-1998.html",
    "type": "text/html",
    "title": "FGDC-STD-001-1998 metadata"
   },
   {
    "rel": "via",
-   "href": "https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services.json",
+   "href": "https://gstore.edacnm.org/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services.json",
    "type": "application/json",
    "title": "GSToRE record"
   }
  ],
  "assets": {
   "original": {
-   "href": "https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.original.zip",
+   "href": "https://gstore.edacnm.org/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.original.zip",
    "type": "application/zip",
    "title": "Original data (zip archive)",
    "roles": [
@@ -115,7 +115,7 @@
    "rgis:inner_format": "zip"
   },
   "derived-csv": {
-   "href": "https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.csv",
+   "href": "https://gstore.edacnm.org/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.csv",
    "type": "application/zip",
    "title": "Derived copy (CSV in a zip archive)",
    "roles": [
@@ -124,7 +124,7 @@
    "rgis:inner_format": "csv"
   },
   "derived-geojson": {
-   "href": "https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.geojson",
+   "href": "https://gstore.edacnm.org/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.geojson",
    "type": "application/zip",
    "title": "Derived copy (GEOJSON in a zip archive)",
    "roles": [
@@ -133,7 +133,7 @@
    "rgis:inner_format": "geojson"
   },
   "derived-gml": {
-   "href": "https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.gml",
+   "href": "https://gstore.edacnm.org/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.gml",
    "type": "application/zip",
    "title": "Derived copy (GML in a zip archive)",
    "roles": [
@@ -142,7 +142,7 @@
    "rgis:inner_format": "gml"
   },
   "derived-json": {
-   "href": "https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.json",
+   "href": "https://gstore.edacnm.org/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.json",
    "type": "application/zip",
    "title": "Derived copy (JSON in a zip archive)",
    "roles": [
@@ -151,7 +151,7 @@
    "rgis:inner_format": "json"
   },
   "derived-kml": {
-   "href": "https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.kml",
+   "href": "https://gstore.edacnm.org/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.kml",
    "type": "application/zip",
    "title": "Derived copy (KML in a zip archive)",
    "roles": [
@@ -160,7 +160,7 @@
    "rgis:inner_format": "kml"
   },
   "derived-shp": {
-   "href": "https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.shp",
+   "href": "https://gstore.edacnm.org/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.shp",
    "type": "application/zip",
    "title": "Derived copy (SHP in a zip archive)",
    "roles": [
@@ -169,7 +169,7 @@
    "rgis:inner_format": "shp"
   },
   "derived-xls": {
-   "href": "https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.xls",
+   "href": "https://gstore.edacnm.org/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/NM911_Address_202611.derived.xls",
    "type": "application/zip",
    "title": "Derived copy (XLS in a zip archive)",
    "roles": [
@@ -178,7 +178,7 @@
    "rgis:inner_format": "xls"
   },
   "metadata-fgdc": {
-   "href": "https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/metadata/FGDC-STD-001-1998.xml",
+   "href": "https://gstore.edacnm.org/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/metadata/FGDC-STD-001-1998.xml",
    "type": "application/xml",
    "title": "FGDC-STD-001-1998 metadata",
    "roles": [
@@ -186,7 +186,7 @@
    ]
   },
   "metadata-iso": {
-   "href": "https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/metadata/ISO-19115:2003.xml",
+   "href": "https://gstore.edacnm.org/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/metadata/ISO-19115:2003.xml",
    "type": "application/xml",
    "title": "ISO-19115:2003 metadata",
    "roles": [
@@ -194,7 +194,7 @@
    ]
   },
   "attributes": {
-   "href": "https://gstore.unm.edu/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/attributes.json",
+   "href": "https://gstore.edacnm.org/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/attributes.json",
    "type": "application/json",
    "title": "Attribute (field) list",
    "roles": [

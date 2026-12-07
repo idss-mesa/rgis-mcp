@@ -45,7 +45,7 @@ def _body(entry: dict[str, Any]) -> str:
 
 def services_json(uuid: str) -> dict[str, Any]:
     """The recorded ``datasets/<uuid>/services.json`` body."""
-    entry = _entry(lambda k: k == f"GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services.json")
+    entry = _entry(lambda k: k == f"GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services.json")
     assert entry["status"] == 200
     body: dict[str, Any] = json.loads(_body(entry))
     return body

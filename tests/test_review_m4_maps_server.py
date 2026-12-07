@@ -124,8 +124,8 @@ def _template_regex(template: str) -> re.Pattern[str]:
 def test_render_map_advertises_the_record_routes(srv: RgisServer) -> None:
     [tool] = [d for d in srv.tool_definitions() if d.name == "rgis_render_map"]
     endpoints = (tool.meta or {})["io.rgis-mcp/endpoints"]
-    assert "GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services.json" in endpoints
-    assert "GET gstore.unm.edu/apps/rgis/search/datasets.json" in endpoints
+    assert "GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services.json" in endpoints
+    assert "GET gstore.edacnm.org/apps/rgis/search/datasets.json" in endpoints
 
 
 async def test_render_map_calls_only_advertised_routes(

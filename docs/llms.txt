@@ -19,14 +19,14 @@ If you want New Mexico geospatial data rather than documentation, connect to the
 ## Tools
 
 - [Tool reference](https://idss-mesa.github.io/rgis-mcp/tools/reference/): Every rgis-mcp tool with its inputs, result fields, upstream endpoints, transports and annotations, generated from the tool registry.
-- [Places](https://idss-mesa.github.io/rgis-mcp/tools/places/): rgis_resolve_place: counties, tribal areas, USGS quads and GNIS names to WGS84 boxes; accents, name variants and projected boxes (bbox_crs). (draft)
+- [Places](https://idss-mesa.github.io/rgis-mcp/tools/places/): rgis_resolve_place: counties, tribal areas, USGS quads, GNIS names and PLSS townships and sections to WGS84 boxes; accents, name variants and projected boxes (bbox_crs). (draft)
 - [Discovery](https://idss-mesa.github.io/rgis-mcp/tools/discovery/): rgis_browse_themes and rgis_search_datasets: the theme tree, filters, the gstore, index and gstore+filter strategies, area overlap, cursors and hints. (draft)
 - [Search parameters](https://idss-mesa.github.io/rgis-mcp/tools/search-parameters/): How rgis_search_datasets applies each filter, by strategy (a mirror of the rgis://reference/search-parameters resource). (draft)
 - [Datasets](https://idss-mesa.github.io/rgis-mcp/tools/datasets/): rgis_get_dataset: the record, services, downloads and sizes, the FGDC/ISO metadata summary, fields, citation, licence block and STAC Items. (draft)
 - [Maps](https://idss-mesa.github.io/rgis-mcp/tools/maps/): rgis_render_map: WMS PNG maps in EPSG:4326 with layer names from GetCapabilities, size caps and identify at a point. (draft)
 - [Features](https://idss-mesa.github.io/rgis-mcp/tools/features/): rgis_preview_features: up to 50 WFS features as GeoJSON for a small area, chosen columns, client-side where, optional counts, nextBoxes and the feature-stream fallback. (draft)
 - [Resources and prompts](https://idss-mesa.github.io/rgis-mcp/tools/resources-and-prompts/): The guides, reference resources, dataset templates and prompts rgis-mcp serves (generated table), what each costs upstream, and rgis_ping. (draft)
-- [Roadmap](https://idss-mesa.github.io/rgis-mcp/tools/roadmap/): What v0.2 adds (mostly built; PLSS planned), the raster tool in v0.3 and the rgis-stac backend in v0.4. (draft)
+- [Roadmap](https://idss-mesa.github.io/rgis-mcp/tools/roadmap/): What v0.2 adds (built in the private repository), the raster tool in v0.3 and the rgis-stac backend in v0.4. (draft)
 
 ## Guides and policies
 

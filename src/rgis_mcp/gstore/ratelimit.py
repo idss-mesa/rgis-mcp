@@ -1,7 +1,8 @@
 """Client-side politeness (DESIGN.md D9): one token bucket and one semaphore for EDAC.
 
-Both allow-listed hosts (gstore.unm.edu and the rgis.unm.edu/gstore proxy) reach the
-same backend (RESEARCH.md E2), so there is **one shared bucket**, not one per host:
+Every allow-listed GSToRE base (gstore.edacnm.org and its rgis.unm.edu/gstoredev proxy,
+and the pre-move gstore.unm.edu and rgis.unm.edu/gstore) reaches EDAC's one GSToRE
+(RESEARCH.md E2, E29), so there is **one shared bucket**, not one per host:
 ``upstream.requests_per_second`` (default 1) with ``upstream.burst`` (default 3) and
 ``upstream.max_concurrency`` requests in flight (default 2), counted from send until the
 body has been read. A 429 blocks the bucket for its ``Retry-After``. A total wait

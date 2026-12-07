@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -23,6 +23,7 @@ from defusedxml import DefusedXmlException
 
 from rgis_mcp.catalog.records import Bbox
 from rgis_mcp.sanitize import sanitize
+from rgis_mcp.textutil import fold
 
 if TYPE_CHECKING:
     from xml.etree.ElementTree import Element
@@ -571,6 +572,7 @@ def _feature(
     max_value_chars: int,
     tally: _Tally,
     result: GmlResult,
+    select: frozenset[str] | None = None,
 ) -> dict[str, Any]:
     props: dict[str, str | None] = {}
     seen: set[str] = set()
@@ -594,7 +596,7 @@ def _feature(
             key = f"{base}_{k}"
         suffixes[base] = k
         value, truncated = _clean_value(_text(child), max_value_chars)
-        if truncated:
+        if truncated and (select is None or fold(key) in select):
             tally.truncated += 1
         props[key] = value or None
 
@@ -648,6 +650,7 @@ def parse_feature_collection(
     coord_precision: int = 6,
     max_vertices: int = 5000,
     max_value_chars: int = 500,
+    select: Collection[str] | None = None,
 ) -> GmlResult:
     """Parse a WFS GetFeature (GML 2, or GML 3 best effort) body into GeoJSON features.
 
@@ -655,6 +658,10 @@ def parse_feature_collection(
     OGC exception report, or its root is not a ``FeatureCollection``. Problems inside one
     feature (malformed coordinates, unsupported geometry) null that geometry and add one
     aggregated warning instead.
+
+    ``select`` names the properties the caller keeps (case-insensitive): truncated values
+    of other properties are not counted in the truncation warning, since the caller drops
+    them (PROPERTYNAME applied locally, RESEARCH.md E30). ``None`` counts every property.
     """
     try:
         return _parse_feature_collection(
@@ -664,6 +671,7 @@ def parse_feature_collection(
             coord_precision=coord_precision,
             max_vertices=max_vertices,
             max_value_chars=max_value_chars,
+            select=None if select is None else frozenset(fold(n) for n in select),
         )
     except RecursionError:  # backstop: every recursion here is depth-bounded
         raise GmlError("response nests elements too deeply") from None
@@ -677,6 +685,7 @@ def _parse_feature_collection(
     coord_precision: int,
     max_vertices: int,
     max_value_chars: int,
+    select: frozenset[str] | None,
 ) -> GmlResult:
     root = _parse_root(text)
     root_name = _local(root.tag)
@@ -707,6 +716,7 @@ def _parse_feature_collection(
                     max_value_chars=max_value_chars,
                     tally=tally,
                     result=result,
+                    select=select,
                 )
             )
 

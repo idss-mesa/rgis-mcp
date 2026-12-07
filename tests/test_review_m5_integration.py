@@ -33,7 +33,7 @@ from tests.fixture_router import FixtureRouter, Reply
 from tests.helpers import call_ok
 from tests.helpers.asgi import AppHarness, rpc
 
-BASE = "gstore.unm.edu/apps/rgis"
+BASE = "gstore.edacnm.org/apps/rgis"
 SYNTH_UUID = "00000000-0000-4000-8000-0000000000cc"
 FGDC_KEY = f"GET {BASE}/datasets/{SYNTH_UUID}/metadata/FGDC-STD-001-1998.xml"
 CAPS_KEY = (

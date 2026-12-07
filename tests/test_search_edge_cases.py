@@ -31,9 +31,9 @@ from tests.fixture_router import FixtureRouter, Reply
 from tests.helpers import call_err, call_ok
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
-SEARCH = "GET gstore.unm.edu/apps/rgis/search/datasets.json"
-GNIS = "GET gstore.unm.edu/apps/rgis/search/nm_gnis.json"
-QUADS = "GET gstore.unm.edu/apps/rgis/search/nm_quads.json"
+SEARCH = "GET gstore.edacnm.org/apps/rgis/search/datasets.json"
+GNIS = "GET gstore.edacnm.org/apps/rgis/search/nm_gnis.json"
+QUADS = "GET gstore.edacnm.org/apps/rgis/search/nm_quads.json"
 PRISM = "004f77d3-2335-40ea-bbec-d2615d8020b7"
 BERNALILLO = list(counties()["bernalillo"][1])
 VECTOR_HITS: list[dict[str, Any]] = json.loads(

@@ -3,12 +3,12 @@
 This repository holds **rgis-mcp**, a [Model Context Protocol](https://modelcontextprotocol.io/) server for New Mexico's RGIS geospatial clearinghouse.
 
 - **Protocol:** MCP 2026-07-28, stateless core.
-- **Upstream:** EDAC GSToRE v3, `https://gstore.unm.edu/apps/rgis/`.
+- **Upstream:** EDAC GSToRE v3, `https://gstore.edacnm.org/apps/rgis/` (moved from `gstore.unm.edu` in December 2026; the old bases stay allow-listed as fallbacks).
 - **Runtime:** Python 3.11+ on the `mcp` 2.x SDK.
 - **Package:** `rgis_mcp` under `src/`, with the console script `rgis-mcp`.
 - **Tests:** under `tests/`.
 
-> **Status (M0 scaffold).** Only `rgis_ping` is implemented. The tool surface is planned in DESIGN.md §4 and the milestones in §8. A documentation site (OKF v0.2 Zensical, following ameriflux-mcp) arrives in v0.2.
+> **Status (v0.2 in progress, private).** The seven tools of DESIGN.md §4, the guides and reference resources, four prompts, the STAC crosswalk, PLSS places (D20) and the documentation site (`docs/`) are built; the milestones are in §8. Version 0.1.0 is tagged after three green nightly live checks.
 
 ## Reading the repository
 
@@ -35,7 +35,8 @@ python3 scripts/probe_api.py --selftest
 ## Editing rules
 
 **Network traffic**
-- Do not add network calls outside `gstore/endpoints.py` routes and the allow-list.
+- Do not add network calls outside `gstore/endpoints.py` routes and the allow-list. The one exception is build time: `scripts/snapshot_static.py refresh plss` reads BLM CadNSDI (`gis.blm.gov`) through its own allow-list; the server never does (D20).
+- Do not send WFS `PROPERTYNAME` unless `upstream.wfs_propertyname` is on (default off): the relocated host answers it with HTTP 520 (RESEARCH.md E30), and the client refuses it. Select fields locally.
 - Do not add POST, PUT, PATCH or DELETE upstream.
 - Do not fetch download bodies.
 

@@ -54,6 +54,7 @@ from rgis_mcp.places.resolve import (
     counties,
     tribal_areas,
 )
+from rgis_mcp.sanitize import sanitize
 from rgis_mcp.snapshots import snapshot
 from rgis_mcp.themes import snapshot_tree
 from rgis_mcp.tools.places import TRIBAL_NOTE
@@ -162,7 +163,7 @@ DERIVED: tuple[_Derived, ...] = (
         "application/json",
         "PLSS townships",
         "The PLSS (township, range, section) descriptions rgis_resolve_place accepts, and the "
-        "BLM CadNSDI 2021 township snapshot behind them when it is bundled ('available' says "
+        "BLM CadNSDI township snapshot behind them when it is bundled ('available' says "
         "whether it is): source, date, counts and meridians; how sections and aliquot parts "
         "are found.",
     ),
@@ -235,8 +236,17 @@ TEMPLATES: tuple[_Template, ...] = (
 )
 _DATASET_URI = re.compile(r"rgis://dataset/([^/?#]+)(/metadata|/fields|/stac)?")
 
-#: GSToRE behaviour rgis-mcp avoids or works around (RESEARCH.md E6, E7, E11, E15-E19).
+#: GSToRE behaviour rgis-mcp avoids or works around (RESEARCH.md E6, E7, E11, E15-E19, E30).
 KNOWN_ISSUES: tuple[dict[str, str], ...] = (
+    {
+        "route": "*",
+        "status": "moved",
+        "detail": "GSToRE moved to https://gstore.edacnm.org/apps/rgis/ (also proxied at "
+        "https://rgis.unm.edu/gstoredev/) on 2026-12-02/03, with the same app and corpus. The "
+        "old https://gstore.unm.edu/apps/rgis/ and https://rgis.unm.edu/gstore/ answer HTTP 503 "
+        "since 2026-12-04; they stay allow-listed as upstream.base_url fallbacks.",
+        "ref": "E28, E29",
+    },
     *(
         {
             "route": suffix,
@@ -278,8 +288,19 @@ KNOWN_ISSUES: tuple[dict[str, str], ...] = (
         "route": "datasets/{uuid}/services/ogc/wfs",
         "status": "avoided",
         "detail": "FILTER and FEATUREID are broken; WFS 1.0.0 ignores SRSNAME. Previews use "
-        "BBOX, MAXFEATURES and PROPERTYNAME only, and filter attributes client-side.",
+        "BBOX and MAXFEATURES only, and select and filter attributes client-side; "
+        "PROPERTYNAME is sent only with upstream.wfs_propertyname on, since the relocated host "
+        "answers it with HTTP 520 (E30).",
         "ref": "E16",
+    },
+    {
+        "route": "datasets/{uuid}/services/ogc/wfs",
+        "status": "worked around",
+        "detail": "On the relocated host every WFS GetFeature carrying PROPERTYNAME answers HTTP "
+        "520 (a UTF-8 decode error), whatever the fields or area. upstream.wfs_propertyname is "
+        "off by default: full features are fetched and fields picked locally; with it on, a 520 "
+        "is retried once without PROPERTYNAME.",
+        "ref": "E30",
     },
     {
         "route": "datasets/{uuid}/services/ogc/wcs",
@@ -482,7 +503,19 @@ def plss_reference() -> dict[str, Any]:
             "sectionsDataset": sections,
             "rules": rules,
         }
-    return {
+    # The snapshot names its own source (BLM CadNSDI or RGIS, DESIGN.md D20); older or
+    # minimal documents without a ``dataset`` fall back to the pinned RGIS layer.
+    dataset = table.meta.get("dataset")
+    if not isinstance(dataset, dict) or not dataset:
+        dataset = {"uuid": plss.TOWNSHIP_UUID, "typename": plss.TOWNSHIP_LAYER}
+    note = (
+        "Boxes are bounding boxes of BLM CadNSDI township polygons (see 'source'), not "
+        "legal or survey boundaries."
+    )
+    extra = table.meta.get("note")
+    if isinstance(extra, str) and extra.strip():
+        note += " " + sanitize(extra.strip())[:400]
+    out: dict[str, Any] = {
         "available": True,
         "source": table.source,
         "retrieved": table.retrieved,
@@ -492,12 +525,19 @@ def plss_reference() -> dict[str, Any]:
             {"code": code, "name": plss.meridian_name(code), "townships": n}
             for code, n in table.meridians.items()
         ],
-        "townshipsDataset": {"uuid": plss.TOWNSHIP_UUID, "typename": plss.TOWNSHIP_LAYER},
+        "townshipsDataset": {
+            str(k): sanitize(v)[:200] if isinstance(v, str) else v
+            for k, v in dataset.items()
+            if isinstance(v, (str, int, float))
+        },
         "sectionsDataset": sections,
-        "note": "Boxes are bounding boxes of BLM CadNSDI 2021 polygons served by RGIS, not "
-        "legal or survey boundaries.",
+        "note": note,
         "rules": rules,
     }
+    provider = table.meta.get("provider")
+    if isinstance(provider, str) and provider.strip():
+        out["provider"] = sanitize(provider.strip())[:200]
+    return out
 
 
 def categories_reference(ctx: ToolContext) -> dict[str, Any]:
@@ -586,7 +626,6 @@ _DERIVED_DOCS = {
     "rgis://reference/counties": counties_reference,
     "rgis://reference/tribal-areas": tribal_reference,
     "rgis://reference/plss": plss_reference,
-    "rgis://reference/stac-profile": stac_profile,
 }
 
 
@@ -598,6 +637,11 @@ async def read_resource(uri: str, ctx: ToolContext, *, server: Any) -> ResourceC
         text = json.dumps(endpoint_status(ctx), indent=1, ensure_ascii=False)
         # Live state of this process: clients may cache it only briefly.
         return ResourceContent(text, "application/json", STATUS_TTL_MS)
+    if uri == "rgis://reference/stac-profile":
+        # Hrefs are rebuilt from the configured base, so the profile names that one.
+        doc = stac_profile(base=ctx.config.upstream.base_url)
+        text = json.dumps(doc, indent=1, ensure_ascii=False)
+        return ResourceContent(text, "application/json", STATIC_TTL_MS)
     if uri in _DERIVED_DOCS:
         text = json.dumps(_DERIVED_DOCS[uri](), indent=1, ensure_ascii=False)
         return ResourceContent(text, "application/json", STATIC_TTL_MS)

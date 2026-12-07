@@ -155,7 +155,7 @@ async def test_upstream_errors_are_mapped(
 ) -> None:
     async def handler(args: EchoIn, ctx: ToolContext) -> EchoOut:
         raise RgisApiError(
-            404, "Not Found", "GET gstore.unm.edu/apps/rgis/datasets/nope/services.json"
+            404, "Not Found", "GET gstore.edacnm.org/apps/rgis/datasets/nope/services.json"
         )
 
     temp_tools("rgis_test_notfound")(handler)

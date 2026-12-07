@@ -23,10 +23,23 @@ from urllib.parse import quote, unquote, urlsplit
 
 ALLOWED_METHODS = frozenset({"GET", "HEAD"})
 #: host -> allowed path prefixes. ``rgisarchive`` is search-only and off in v0.1 (D15).
+#: GSToRE moved to ``gstore.edacnm.org`` on 2026-12-02/03 and EDAC's viewer now goes
+#: through the ``rgis.unm.edu/gstoredev/`` proxy; the old ``gstore.unm.edu`` and
+#: ``rgis.unm.edu/gstore/`` answer 503 since 2026-12-04 (RESEARCH.md E28) but stay
+#: allow-listed as one-line fallbacks (``upstream.base_url``).
 ALLOWED_PATHS: dict[str, tuple[str, ...]] = {
+    "gstore.edacnm.org": ("/apps/rgis/",),
     "gstore.unm.edu": ("/apps/rgis/",),
-    "rgis.unm.edu": ("/gstore/",),
+    "rgis.unm.edu": ("/gstore/", "/gstoredev/"),
 }
+#: Every allow-listed GSToRE v3 base (same app, same corpus, same routes). The first is
+#: the default ``upstream.base_url``. Absolute URLs found in records may name any of them.
+GSTORE_BASES: tuple[str, ...] = (
+    "https://gstore.edacnm.org/apps/rgis/",
+    "https://rgis.unm.edu/gstoredev/",
+    "https://gstore.unm.edu/apps/rgis/",
+    "https://rgis.unm.edu/gstore/",
+)
 #: Routes that exist but are broken or leak internals; never call them (RESEARCH.md E19).
 FORBIDDEN_SUFFIXES: tuple[str, ...] = (
     "search/tileindexes.json",
@@ -309,20 +322,72 @@ _ROUTE_PATTERNS: tuple[tuple[Family, re.Pattern[str]], ...] = tuple(
 )
 
 
-def route_families(url: str) -> frozenset[Family]:
-    """The families of every route template ``url``'s path matches (query ignored).
+def split_base(url: str) -> tuple[str, str] | None:
+    """``(base, rest)`` for a URL under an allow-listed GSToRE base, else ``None``.
 
-    Empty for a URL off the allow-list or naming no known route. Several families can
-    match one path (``search/datasets.json`` is also a gazetteer-shaped path).
+    ``base`` is the canonical spelling from :data:`GSTORE_BASES` (``https``, lower-case
+    host, no port); ``rest`` is the decoded path after it. The scheme, port and
+    credentials are not checked here: :func:`check_url` does that before any request.
     """
     parts = urlsplit(url)
     host = (parts.hostname or "").lower()
     path = unquote(parts.path)
     for prefix in ALLOWED_PATHS.get(host, ()):
         if path.startswith(prefix):
-            rest = path[len(prefix) :]
-            return frozenset(fam for fam, pat in _ROUTE_PATTERNS if pat.fullmatch(rest))
-    return frozenset()
+            return f"https://{host}{prefix}", path[len(prefix) :]
+    return None
+
+
+def rebase_url(url: str, base: str) -> str:
+    """``url`` moved onto ``base`` when it lies under any allow-listed GSToRE base.
+
+    Records and metadata name the host that served them (the pre-move gstore.unm.edu or
+    the new gstore.edacnm.org, RESEARCH.md E29); a link shown to a user should point at
+    the configured base. The raw remainder (path, query, fragment) is kept unchanged.
+    Any other URL, or one with credentials or a non-https scheme, is returned as is.
+    """
+    parts = urlsplit(url)
+    if parts.scheme.lower() != "https" or parts.username is not None:
+        return url
+    try:
+        port = parts.port
+    except ValueError:
+        return url
+    if port not in (None, 443):
+        return url
+    host = (parts.hostname or "").lower()
+    for prefix in ALLOWED_PATHS.get(host, ()):
+        if parts.path.startswith(prefix):
+            rest = parts.path[len(prefix) :]
+            query = f"?{parts.query}" if parts.query else ""
+            fragment = f"#{parts.fragment}" if parts.fragment else ""
+            return f"{base}{rest}{query}{fragment}"
+    return url
+
+
+def route_families(url: str) -> frozenset[Family]:
+    """The families of every route template ``url``'s path matches (query ignored).
+
+    Empty for a URL off the allow-list or naming no known route. Several families can
+    match one path (``search/datasets.json`` is also a gazetteer-shaped path). The
+    same route on any allow-listed base (:data:`GSTORE_BASES`) has the same families,
+    so a redirect may cross between bases, never between families.
+    """
+    split = split_base(url)
+    if split is None:
+        return frozenset()
+    rest = split[1]
+    return frozenset(fam for fam, pat in _ROUTE_PATTERNS if pat.fullmatch(rest))
+
+
+def _check_bases() -> None:
+    """:data:`GSTORE_BASES` and :data:`ALLOWED_PATHS` name exactly the same bases."""
+    listed = {f"https://{host}{prefix}" for host, ps in ALLOWED_PATHS.items() for prefix in ps}
+    if listed != set(GSTORE_BASES) or len(GSTORE_BASES) != len(listed):
+        raise RuntimeError("GSTORE_BASES and ALLOWED_PATHS disagree")
+
+
+_check_bases()
 
 
 def check_redirect(method: str, family: Family, url: str) -> None:

@@ -1,0 +1,136 @@
+[
+ {
+  "url": "https://gstore.edacnm.org/apps/rgis/search/datasets.json?version=3&taxonomy=vector&limit=1",
+  "status": 200,
+  "contentType": "application/json",
+  "contentLength": null,
+  "bytes": 2576,
+  "ms": 179,
+  "name": "search.vector",
+  "total": 956,
+  "keys": [
+   "author",
+   "categories",
+   "dataone_archive",
+   "description",
+   "downloads",
+   "id",
+   "lastupdate",
+   "metadata",
+   "metadata-modified",
+   "name",
+   "preview",
+   "services",
+   "spatial",
+   "taxonomy",
+   "type",
+   "uuid"
+  ]
+ },
+ {
+  "url": "https://gstore.edacnm.org/apps/rgis/search/datasets.json?version=3&taxonomy=geoimage&limit=1&sort=lastupdate&dir=desc",
+  "status": 200,
+  "contentType": "application/json",
+  "contentLength": null,
+  "bytes": 1702,
+  "ms": 372,
+  "name": "search.imagery.newest",
+  "total": 89645,
+  "newest": "20250331"
+ },
+ {
+  "url": "https://gstore.edacnm.org/apps/rgis/folders.json",
+  "status": 200,
+  "contentType": "application/json",
+  "contentLength": "30999",
+  "bytes": 30999,
+  "ms": 90,
+  "name": "folders",
+  "nodes": 366
+ },
+ {
+  "url": "https://gstore.edacnm.org/apps/rgis/search/nm_counties.json?query=bernalillo&limit=1",
+  "status": 200,
+  "contentType": "application/json",
+  "contentLength": "120",
+  "bytes": 120,
+  "ms": 283,
+  "name": "gazetteer.counties",
+  "ok": true
+ },
+ {
+  "url": "https://gstore.edacnm.org/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services.json",
+  "status": 200,
+  "contentType": "application/json",
+  "contentLength": "2532",
+  "bytes": 2532,
+  "ms": 99,
+  "name": "record.services",
+  "keys": [
+   "author",
+   "categories",
+   "dataone_archive",
+   "description",
+   "downloads",
+   "id",
+   "lastupdate",
+   "metadata",
+   "metadata-modified",
+   "name",
+   "preview",
+   "services",
+   "spatial",
+   "taxonomy",
+   "type",
+   "uuid"
+  ]
+ },
+ {
+  "url": "https://gstore.edacnm.org/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/attributes.json",
+  "status": 200,
+  "contentType": "application/json",
+  "contentLength": "2909",
+  "bytes": 2909,
+  "ms": 168,
+  "name": "record.attributes"
+ },
+ {
+  "url": "https://gstore.edacnm.org/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/metadata/ISO-19115:2003.xml",
+  "status": 200,
+  "contentType": "application/xml; charset=UTF-8",
+  "contentLength": "76575",
+  "bytes": 76575,
+  "ms": 927,
+  "name": "metadata.iso"
+ },
+ {
+  "url": "https://gstore.edacnm.org/apps/rgis/datasets/500d30ed-17c4-4350-aedb-0228f48a9f0d/services/ogc/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=NM911_Address_202611&MAXFEATURES=1",
+  "status": 200,
+  "contentType": "application/xml",
+  "contentLength": "2184",
+  "bytes": 2184,
+  "ms": 315,
+  "name": "wfs.getfeature",
+  "gml": true
+ },
+ {
+  "url": "https://gstore.edacnm.org/apps/rgis/datasets/1019ba94-2978-4978-b584-668cde3f5f0d/services/ogc/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=ortho_1-1_hm_s_nm003_2024_1&STYLES=&SRS=EPSG%3A4326&BBOX=-108.5%2C33.9%2C-108.4%2C34.0&WIDTH=64&HEIGHT=64&FORMAT=image%2Fpng",
+  "status": 200,
+  "contentType": "image/png",
+  "contentLength": "7058",
+  "bytes": 7058,
+  "ms": 4722,
+  "name": "wms.getmap",
+  "png": true
+ },
+ {
+  "url": "https://rgis.unm.edu/gstoredev/search/datasets.json?version=3&taxonomy=vector&limit=1",
+  "status": 200,
+  "contentType": "application/json",
+  "contentLength": null,
+  "bytes": 2576,
+  "ms": 238,
+  "name": "proxy.search",
+  "total": 956
+ }
+]

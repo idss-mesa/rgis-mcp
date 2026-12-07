@@ -3,12 +3,14 @@
 The rgis-mcp tools cover small previews. For full layers, use the OGC services in GIS
 software (QGIS, ArcGIS Pro, GDAL/OGR) or in scripts. This guide lists what works and what
 doesn't (RESEARCH.md E14-E18). `rgis_get_dataset` returns each GetCapabilities URL as `services[].capabilitiesUrl`.
-Replace `{uuid}` with the dataset id.
+Replace `{uuid}` with the dataset id. GSToRE moved to `gstore.edacnm.org` in December 2026
+(also proxied at `https://rgis.unm.edu/gstoredev/`); the old `gstore.unm.edu` and
+`rgis.unm.edu/gstore/` addresses answer 503 since 2026-12-04.
 
 ```
-https://gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wms
-https://gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wfs
-https://gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wcs
+https://gstore.edacnm.org/apps/rgis/datasets/{uuid}/services/ogc/wms
+https://gstore.edacnm.org/apps/rgis/datasets/{uuid}/services/ogc/wfs
+https://gstore.edacnm.org/apps/rgis/datasets/{uuid}/services/ogc/wcs
 ```
 
 Each dataset has its own endpoint with one layer. Vector datasets have WMS and WFS. Imagery has
@@ -48,8 +50,10 @@ order flips to south,west,north,east, so 1.1.1 is simpler.
 - **1.1.0** returns **lat/lon** axis order. Prefer 1.0.0 unless the client handles axis order.
 - Output is GML only, in ISO-8859-1. No GeoJSON or shapefile output from WFS: use
   `ogr2ogr` to convert, or use the zipped downloads.
-- `MAXFEATURES` and `PROPERTYNAME` work. Property names are case-sensitive and must match
-  DescribeFeatureType exactly. A wrong name gives an HTTP 520.
+- `MAXFEATURES` works. **`PROPERTYNAME` currently fails with HTTP 520 on the relocated host
+  `gstore.edacnm.org`** (a UTF-8 decode error, since 2026-12-06): leave it out and drop
+  unwanted fields on the client. Where it works, property names are case-sensitive and must
+  match DescribeFeatureType exactly; a wrong name also gives an HTTP 520.
 - **`FILTER` and `FEATUREID` are broken.** Filter by attribute on the client.
 - Every attribute is typed as a string, and features have no stable id.
 - Counting large layers (`resultType=hits`) can take 15 s or more.
@@ -66,7 +70,7 @@ With GDAL:
 
 ```
 ogr2ogr -f GeoJSON out.geojson \
-  "WFS:https://gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wfs?VERSION=1.0.0" \
+  "WFS:https://gstore.edacnm.org/apps/rgis/datasets/{uuid}/services/ogc/wfs?VERSION=1.0.0" \
   {typename} -spat -106.7 35.05 -106.6 35.12
 ```
 
@@ -81,8 +85,8 @@ ogr2ogr -f GeoJSON out.geojson \
 ## Downloads
 
 ```
-https://gstore.unm.edu/apps/rgis/datasets/{uuid}/{name}.original.{ext}
-https://gstore.unm.edu/apps/rgis/datasets/{uuid}/{name}.derived.{ext}
+https://gstore.edacnm.org/apps/rgis/datasets/{uuid}/{name}.original.{ext}
+https://gstore.edacnm.org/apps/rgis/datasets/{uuid}/{name}.derived.{ext}
 ```
 
 All downloads are zip files, from kilobytes to 23.7 GB. Check the size first (a HEAD

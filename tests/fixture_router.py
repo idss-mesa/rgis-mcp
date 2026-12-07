@@ -11,6 +11,13 @@ in :attr:`FixtureRouter.unexpected`) on:
 
 Every request is recorded in :attr:`FixtureRouter.calls`.
 
+All allow-listed GSToRE bases (:data:`rgis_mcp.gstore.endpoints.GSTORE_BASES`: the new
+``gstore.edacnm.org`` and its ``rgis.unm.edu/gstoredev`` proxy, the pre-move
+``gstore.unm.edu`` and ``rgis.unm.edu/gstore``) serve the same app, so a key names its
+base in one canonical form (:data:`BASE`, the default ``upstream.base_url``): a request to
+any base finds the recording, whichever host it was made on (each manifest entry keeps
+that real host in ``host``). :attr:`Call.url` and :attr:`Call.host` keep the real host.
+
 Adapted from ``idss-mesa/ameriflux-mcp`` ``tests/fixture_router.py`` (MIT; see NOTICE).
 """
 
@@ -25,11 +32,14 @@ from urllib.parse import parse_qsl, urlencode
 
 import httpx
 
-from rgis_mcp.gstore.endpoints import EndpointRefused, check_url
+from rgis_mcp.config import GSTORE_BASE_URL
+from rgis_mcp.gstore.endpoints import ALLOWED_PATHS, EndpointRefused, check_url
 
 FIXTURES = Path(__file__).parent / "fixtures"
 MANIFEST = FIXTURES / "manifest.json"
-BASE = "https://gstore.unm.edu/apps/rgis/"
+#: The canonical base of every key (the default ``upstream.base_url``).
+BASE = GSTORE_BASE_URL
+_CANONICAL = BASE.removeprefix("https://")  # "host/prefix/"
 #: Sample datasets (RESEARCH.md E4).
 VECTOR_UUID = "500d30ed-17c4-4350-aedb-0228f48a9f0d"
 VECTOR_TYPENAME = "NM911_Address_202611"
@@ -38,13 +48,42 @@ IMAGE_LAYER = "ortho_1-1_hm_s_nm003_2024_1"
 MISSING_UUID = "00000000-0000-4000-8000-000000000000"
 
 
+def canonical_location(host: str, raw_path: str) -> str:
+    """``host/raw-path`` with an allow-listed GSToRE base replaced by :data:`BASE`'s."""
+    host = host.lower()
+    for prefix in ALLOWED_PATHS.get(host, ()):
+        if raw_path.startswith(prefix):
+            return _CANONICAL + raw_path[len(prefix) :]
+    return host + raw_path
+
+
 def canonical_key(method: str, url: httpx.URL) -> str:
-    """``METHOD host/raw-path?sorted-query``; shared by the recorder and the router."""
+    """``METHOD host/raw-path?sorted-query``; shared by the recorder and the router.
+
+    The base part is canonical (:func:`canonical_location`): the same route on any
+    allow-listed GSToRE base has the same key.
+    """
     raw = url.raw_path.decode("ascii")
     path, _, query = raw.partition("?")
     params = sorted(parse_qsl(query, keep_blank_values=True))
-    key = f"{method.upper()} {url.host}{path}"
+    key = f"{method.upper()} {canonical_location(url.host, path)}"
     return f"{key}?{urlencode(params)}" if params else key
+
+
+def normalize_key(key: str) -> str:
+    """A key written on any allow-listed base (``GET host/path?query``), made canonical.
+
+    The base part is folded as in :func:`canonical_key`, and the query is sorted and
+    re-encoded the same way (idempotent on a key :func:`canonical_key` made).
+    """
+    method, _, rest = key.partition(" ")
+    location, _, query = rest.partition("?")
+    host, slash, path = location.partition("/")
+    if not slash:
+        return key
+    out = f"{method} {canonical_location(host, '/' + path)}"
+    params = sorted(parse_qsl(query, keep_blank_values=True))
+    return f"{out}?{urlencode(params)}" if params else out
 
 
 def key_for(method: str, url: str, params: dict[str, Any] | None = None) -> str:
@@ -57,7 +96,7 @@ def load_manifest(path: Path = MANIFEST) -> dict[str, dict[str, Any]]:
     if not path.exists():
         return {}
     entries = json.loads(path.read_text(encoding="utf-8"))
-    return {e["key"]: e for e in entries}
+    return {normalize_key(e["key"]): e for e in entries}
 
 
 @dataclass
@@ -100,8 +139,8 @@ class FixtureRouter:
         return httpx.MockTransport(self.handle)
 
     def add(self, key: str, responder: Responder) -> None:
-        """Serve ``responder`` for canonical ``key`` (takes priority over fixtures)."""
-        self.extra[key] = responder
+        """Serve ``responder`` for ``key`` on any base (takes priority over fixtures)."""
+        self.extra[normalize_key(key)] = responder
 
     def inject(self, responder: Responder, times: int = 1) -> None:
         """Serve ``responder`` to the next ``times`` requests."""
@@ -181,6 +220,8 @@ __all__ = [
     "FixtureRouter",
     "Reply",
     "canonical_key",
+    "canonical_location",
     "key_for",
     "load_manifest",
+    "normalize_key",
 ]

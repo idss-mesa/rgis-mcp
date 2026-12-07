@@ -66,20 +66,20 @@
  "links": [
   {
    "rel": "describedby",
-   "href": "https://gstore.unm.edu/apps/rgis/datasets/29ab1953-4d19-4885-8db6-e99b90c56eda/metadata/FGDC-STD-001-1998.html",
+   "href": "https://gstore.edacnm.org/apps/rgis/datasets/29ab1953-4d19-4885-8db6-e99b90c56eda/metadata/FGDC-STD-001-1998.html",
    "type": "text/html",
    "title": "FGDC-STD-001-1998 metadata"
   },
   {
    "rel": "via",
-   "href": "https://gstore.unm.edu/apps/rgis/datasets/29ab1953-4d19-4885-8db6-e99b90c56eda/services.json",
+   "href": "https://gstore.edacnm.org/apps/rgis/datasets/29ab1953-4d19-4885-8db6-e99b90c56eda/services.json",
    "type": "application/json",
    "title": "GSToRE record"
   }
  ],
  "assets": {
   "original": {
-   "href": "https://gstore.unm.edu/apps/rgis/datasets/29ab1953-4d19-4885-8db6-e99b90c56eda/NewMexicoPlanInventory.original.zip",
+   "href": "https://gstore.edacnm.org/apps/rgis/datasets/29ab1953-4d19-4885-8db6-e99b90c56eda/NewMexicoPlanInventory.original.zip",
    "type": "application/zip",
    "title": "Original data (zip archive)",
    "roles": [
@@ -88,7 +88,7 @@
    "rgis:inner_format": "zip"
   },
   "metadata-fgdc": {
-   "href": "https://gstore.unm.edu/apps/rgis/datasets/29ab1953-4d19-4885-8db6-e99b90c56eda/metadata/FGDC-STD-001-1998.xml",
+   "href": "https://gstore.edacnm.org/apps/rgis/datasets/29ab1953-4d19-4885-8db6-e99b90c56eda/metadata/FGDC-STD-001-1998.xml",
    "type": "application/xml",
    "title": "FGDC-STD-001-1998 metadata",
    "roles": [
@@ -96,7 +96,7 @@
    ]
   },
   "metadata-iso": {
-   "href": "https://gstore.unm.edu/apps/rgis/datasets/29ab1953-4d19-4885-8db6-e99b90c56eda/metadata/ISO-19115:2003.xml",
+   "href": "https://gstore.edacnm.org/apps/rgis/datasets/29ab1953-4d19-4885-8db6-e99b90c56eda/metadata/ISO-19115:2003.xml",
    "type": "application/xml",
    "title": "ISO-19115:2003 metadata",
    "roles": [

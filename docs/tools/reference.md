@@ -8,7 +8,7 @@ tags:
   - generated
 generated:
   by: "process:gen_tools_reference"
-  at: "2026-12-05T00:00:00Z"
+  at: "2026-12-07T00:00:00Z"
 sources:
   - id: registry
     resource: "https://github.com/idss-mesa/rgis-mcp/tree/main/src/rgis_mcp/tools"
@@ -41,7 +41,7 @@ Generated from the tool registry by `scripts/gen_tools_reference.py`; do not edi
 | Transports | http, stdio |
 | Default | on |
 | Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
-| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/folders.json`<br>`GET gstore.unm.edu/apps/rgis/search/categories.json`<br>`GET gstore.unm.edu/apps/rgis/search/datasets.json` |
+| Upstream endpoints | `GET gstore.edacnm.org/apps/rgis/folders.json`<br>`GET gstore.edacnm.org/apps/rgis/search/categories.json`<br>`GET gstore.edacnm.org/apps/rgis/search/datasets.json` |
 
 **Inputs**
 
@@ -74,7 +74,7 @@ Generated from the tool registry by `scripts/gen_tools_reference.py`; do not edi
 | Transports | http, stdio |
 | Default | on |
 | Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
-| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services.json`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/metadata/{standard}.xml`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/attributes.json`<br>`HEAD gstore.unm.edu/apps/rgis/datasets/{uuid}/{name}.{kind}.{ext}`<br>`GET gstore.unm.edu/apps/rgis/search/datasets.json`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wms` |
+| Upstream endpoints | `GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services.json`<br>`GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/metadata/{standard}.xml`<br>`GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/attributes.json`<br>`HEAD gstore.edacnm.org/apps/rgis/datasets/{uuid}/{name}.{kind}.{ext}`<br>`GET gstore.edacnm.org/apps/rgis/search/datasets.json`<br>`GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services/ogc/wms` |
 
 **Inputs**
 
@@ -118,7 +118,7 @@ Generated from the tool registry by `scripts/gen_tools_reference.py`; do not edi
 | Transports | http, stdio |
 | Default | on |
 | Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
-| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/search/datasets.json` |
+| Upstream endpoints | `GET gstore.edacnm.org/apps/rgis/search/datasets.json` |
 
 **Inputs**
 
@@ -151,7 +151,7 @@ Generated from the tool registry by `scripts/gen_tools_reference.py`; do not edi
 | Transports | http, stdio |
 | Default | on |
 | Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
-| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wfs`<br>`GET gstore.unm.edu/apps/rgis/search/{nm_gnis,nm_quads}.json`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services.json`<br>`GET gstore.unm.edu/apps/rgis/search/datasets.json`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/dataset.geojson` |
+| Upstream endpoints | `GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services/ogc/wfs`<br>`GET gstore.edacnm.org/apps/rgis/search/{nm_gnis,nm_quads}.json`<br>`GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services.json`<br>`GET gstore.edacnm.org/apps/rgis/search/datasets.json`<br>`GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/dataset.geojson` |
 
 **Inputs**
 
@@ -163,7 +163,7 @@ Generated from the tool registry by `scripts/gen_tools_reference.py`; do not edi
 | `place` | string \\| null |  | null | A place name instead of bbox. (max length 120) |
 | `limit` | integer |  | `10` | Features to return (at most 50 by default). (>= 1; <= 500) |
 | `properties` | array of string \\| null |  | null | Only these attribute fields (names from the layer). (max items 30) |
-| `include_geometry` | boolean |  | true | False: attributes only; geometry is not downloaded (smaller). |
+| `include_geometry` | boolean |  | true | False: attributes only (a smaller result). |
 | `coord_precision` | integer |  | `6` | Decimal places of coordinates. (>= 1; <= 8) |
 | `where` | object of string \\| null |  | null | field -> value equality (case-insensitive), applied to the fetched page only (WFS filters are broken upstream); results are partial. |
 | `layer` | string \\| null |  | null | A WFS typename, if several. (max length 120) |
@@ -204,7 +204,7 @@ Generated from the tool registry by `scripts/gen_tools_reference.py`; do not edi
 | Transports | http, stdio |
 | Default | on |
 | Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
-| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wms`<br>`GET gstore.unm.edu/apps/rgis/search/{nm_gnis,nm_quads}.json`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services.json`<br>`GET gstore.unm.edu/apps/rgis/search/datasets.json` |
+| Upstream endpoints | `GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services/ogc/wms`<br>`GET gstore.edacnm.org/apps/rgis/search/{nm_gnis,nm_quads}.json`<br>`GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services.json`<br>`GET gstore.edacnm.org/apps/rgis/search/datasets.json` |
 
 **Inputs**
 
@@ -246,7 +246,7 @@ Generated from the tool registry by `scripts/gen_tools_reference.py`; do not edi
 | Transports | http, stdio |
 | Default | on |
 | Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
-| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/search/{nm_gnis,nm_quads}.json`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wfs` |
+| Upstream endpoints | `GET gstore.edacnm.org/apps/rgis/search/{nm_gnis,nm_quads}.json`<br>`GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services/ogc/wfs` |
 
 **Inputs**
 
@@ -273,7 +273,7 @@ Generated from the tool registry by `scripts/gen_tools_reference.py`; do not edi
 | Transports | http, stdio |
 | Default | on |
 | Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
-| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/search/datasets.json`<br>`GET gstore.unm.edu/apps/rgis/folders.json`<br>`GET gstore.unm.edu/apps/rgis/search/{nm_gnis,nm_quads}.json` |
+| Upstream endpoints | `GET gstore.edacnm.org/apps/rgis/search/datasets.json`<br>`GET gstore.edacnm.org/apps/rgis/folders.json`<br>`GET gstore.edacnm.org/apps/rgis/search/{nm_gnis,nm_quads}.json` |
 
 **Inputs**
 

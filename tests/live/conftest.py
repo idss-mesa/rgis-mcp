@@ -53,7 +53,7 @@ import httpx
 import pytest
 import pytest_asyncio
 
-from rgis_mcp.config import Config
+from rgis_mcp.config import GSTORE_BASE_URL, Config
 from rgis_mcp.gstore.endpoints import EndpointRefused, check_url
 from rgis_mcp.server import RgisServer, create_server
 
@@ -257,8 +257,9 @@ def budget_problem(test: str, planned: int, used: list[Sent]) -> str | None:
 
     Only distinct ``(method, url)`` pairs count: a repeat is the client's retry after a
     429/502-504 or a network error (D9), which the hard session cap still bounds. A URL the
-    plan did not expect is more likely a new redirect hop (RESEARCH.md E2: GSToRE is also
-    served through the rgis.unm.edu/gstore proxy) or a new call in the tool.
+    plan did not expect is more likely a new redirect hop (RESEARCH.md E2, E28: GSToRE is
+    also served through the rgis.unm.edu/gstoredev proxy, and the client may follow a
+    redirect between allow-listed GSToRE bases) or a new call in the tool.
     """
     distinct = distinct_requests(used)
     if len(distinct) <= planned:
@@ -266,8 +267,9 @@ def budget_problem(test: str, planned: int, used: list[Sent]) -> str | None:
     retries = len(used) - len(distinct)
     return (
         f"{test} made {len(distinct)} distinct upstream requests ({retries} retries besides), "
-        f"planned {planned}. An unplanned URL may be a new redirect hop (E2: GSToRE is also "
-        f"proxied at rgis.unm.edu/gstore) or a new request in the tool: "
+        f"planned {planned}. An unplanned URL may be a new redirect hop (E2, E28: GSToRE is "
+        f"also proxied at rgis.unm.edu/gstoredev, and redirects may cross allow-listed GSToRE "
+        f"bases) or a new request in the tool: "
         + ", ".join(f"{method} {url}" for method, url in distinct)
     )
 
@@ -388,8 +390,10 @@ async def live_server(
             "catalog": {"index_refresh": False},
         }
     )
-    # The nightly check runs at the default politeness; never speed it up here.
+    # The nightly check runs at the default politeness; never speed it up here. It checks
+    # the default base (gstore.edacnm.org since the 2026-12 move, RESEARCH.md E29).
     assert config.upstream.requests_per_second == 1.0 and config.upstream.burst == 3
+    assert config.upstream.base_url == GSTORE_BASE_URL
     server = create_server(config, transport="stdio", http_transport=guard)
     try:
         yield server

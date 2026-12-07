@@ -33,8 +33,8 @@ bundled file by `scripts/gen_resource_docs.py`. For the tools in detail, see the
 ## rgis-mcp agent workflow
 
 > **Pre-alpha (version 0.1.0; v0.2 in progress).** Discovery, access, feature counts and
-> the feature-stream fallback, the STAC crosswalk and four prompts work. PLSS township and
-> section lookup is planned; WCS raster subsets arrive in v0.3 (DESIGN.md section 8).
+> the feature-stream fallback, PLSS township and section lookup, the STAC crosswalk and four
+> prompts work. WCS raster subsets arrive in v0.3 (DESIGN.md section 8).
 
 RGIS is New Mexico's Resource Geographic Information System clearinghouse, run by the Earth
 Data Analysis Center (EDAC) at UNM. rgis-mcp reads it through EDAC GSToRE v3. No account or
@@ -51,7 +51,7 @@ key is needed.
    `county:San Juan`.
    - PLSS legal descriptions resolve when the township snapshot is bundled;
      `rgis://reference/plss` says whether it is. `T10N R4E` is a township (from the BLM
-     CadNSDI 2021 snapshot, no request), `T10N R4E S15` a section (up to 3 WFS reads) and
+     CadNSDI township snapshot, no request), `T10N R4E S15` a section (up to 3 WFS reads) and
      `NE1/4 SW1/4 Sec 15 T10N R4E` an aliquot part (computed and flagged approximate). The
      New Mexico Principal Meridian is assumed unless another is named; `kind='plss'` or a
      `plss:` prefix forces PLSS parsing. The same strings work as `place` in search,
@@ -89,6 +89,8 @@ key is needed.
      columns (names from `include=['metadata','fields']`), `include_geometry=false` returns attributes
      only, and `where={'FIELD': 'value'}` filters the fetched page on the client, so the
      result is marked `partial`.
+     Fields are picked locally from full features (the host's PROPERTYNAME fails), so
+     `include_geometry=false` saves output size, not download time.
      `with_count=true` adds the count in the area, a full page lists `nextBoxes` to query
      instead of paging, and a broken WFS gives stream features with `areaApplied=false`.
    - Boxes in UTM (EPSG:26912-26914, 32612-32614) or NM State Plane (32112-32114 m,
@@ -117,7 +119,9 @@ product) and `rgis_cite_datasets` (uuids, style).
   (`call_budget_exceeded` past that). Prefer narrow searches and small limits.
 - **Errors.** `upstream_unavailable` with a `retryAfterSeconds` detail means a family's
   circuit breaker is open; read `rgis://reference/endpoint-status` and retry later.
-  `upstream_error` after an HTTP 520 usually means one dataset's service is broken upstream;
+  `upstream_unavailable` with an HTTP 502-504 `status` means GSToRE itself is down; place
+  lookups for counties, tribal areas and quads, the theme tree and vector or file searches
+  still answer from bundled data. `upstream_error` after an HTTP 520 usually means one dataset's service is broken upstream;
   try another dataset.
 - **Licence.** RGIS terms of use are unverified. Cite EDAC/RGIS and each dataset's
   originator, and follow its use constraints. Read `rgis://guide/data-policy`, which also

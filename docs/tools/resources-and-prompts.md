@@ -43,9 +43,9 @@ from the server's own lists, so it always matches what `resources/list`,
   GSToRE routes known to be broken, and the live circuit-breaker, cache, rate-limit and
   index state of this server.
 
-- `rgis://reference/plss` lists the PLSS descriptions `rgis_resolve_place` will accept and
-  says whether this build bundles the township snapshot they need (PLSS lookup is planned
-  for v0.2; see [Places](places.md#plss-planned-for-v02)).
+- `rgis://reference/plss` lists the PLSS descriptions `rgis_resolve_place` will accept,
+  how sections and aliquot parts are found, and the bundled township snapshot behind them
+  (BLM CadNSDI: source, date, counts and meridians; see [Places](places.md#plss)).
 
 The guides and `rgis://reference/*` documents cost **no upstream request**: they come
 from bundled files, snapshots or the server's own state.
@@ -112,7 +112,7 @@ layer its hits, files, bytes, size cap and last sweep) and the rate limiter. `ch
 | `rgis://reference/categories` | Categories | `application/json` | The legacy theme > subtheme > groupname labels used by vector and file datasets, with dataset counts, for rgis_search_datasets(theme=, subtheme=, groupname=). From the local index. |
 | `rgis://reference/counties` | New Mexico counties | `application/json` | The 33 counties with WGS84 bounding boxes (bundled nm_counties snapshot). |
 | `rgis://reference/endpoint-status` | Endpoint status | `application/json` | GSToRE routes and behaviours known to be broken, plus live circuit-breaker, cache and rate-limit state of this server. Read it after an upstream_unavailable error. |
-| `rgis://reference/plss` | PLSS townships | `application/json` | The PLSS (township, range, section) descriptions rgis_resolve_place accepts, and the BLM CadNSDI 2021 township snapshot behind them when it is bundled ('available' says whether it is): source, date, counts and meridians; how sections and aliquot parts are found. |
+| `rgis://reference/plss` | PLSS townships | `application/json` | The PLSS (township, range, section) descriptions rgis_resolve_place accepts, and the BLM CadNSDI township snapshot behind them when it is bundled ('available' says whether it is): source, date, counts and meridians; how sections and aliquot parts are found. |
 | `rgis://reference/search-parameters` | Search parameters | `text/markdown` | How rgis_search_datasets applies each filter: the gstore, index and gstore+filter strategies, area overlap versus GSToRE's inside-only box, latest_only, sorting, cursors and the GSToRE quirks handled. |
 | `rgis://reference/stac-profile` | STAC profile | `application/json` | How a GSToRE record maps to a STAC 1.1 Item (rgis_get_dataset as_stac, rgis://dataset/{uuid}/stac): extensions, datetime rules, assets, links and the rgis: properties. Shared contract with rgis-stac. |
 | `rgis://reference/themes` | Theme folders | `application/json` | Every folder of the RGIS theme tree (22 themes, 366 folders) with its path and id, for rgis_search_datasets(folder=...). From the bundled snapshot. |

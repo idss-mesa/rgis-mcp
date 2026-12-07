@@ -23,8 +23,14 @@ Before anything is written, each response is transformed:
 Recordings land in ``tests/fixtures/_raw/`` (gitignored) and replace the committed set
 only if ``check`` passes on them.
 
+Requests go to the configured ``upstream.base_url`` (default ``gstore.edacnm.org``; set
+``RGIS_MCP_UPSTREAM__BASE_URL`` to record elsewhere). Keys name the base in the canonical
+form of :data:`tests.fixture_router.BASE`, so a recording serves every allow-listed GSToRE
+base; each manifest entry stores the host it was really recorded on in ``host``.
+
 Rules checked: every manifest file present and referenced; no file without a manifest
-entry; each fixture <= 64 KiB and all <= 1 MiB; every key an allow-listed GET or HEAD;
+entry; each fixture <= 64 KiB and all <= 1 MiB; every key an allow-listed GET or HEAD
+on the canonical base, with the allow-listed host it was recorded on;
 **no upstream leak** in any fixture (internal addresses, Elasticsearch exception names,
 server paths, the markers in ``sanitize.LEAK_MARKERS``).
 
@@ -49,6 +55,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 
+from rgis_mcp.config import load_config  # noqa: E402
 from rgis_mcp.gstore import endpoints as ep  # noqa: E402
 from rgis_mcp.gstore.client import user_agent  # noqa: E402
 from rgis_mcp.places.plss import (  # noqa: E402
@@ -76,7 +83,7 @@ FIXTURES = ROOT / "tests" / "fixtures"
 RAW = FIXTURES / "_raw"
 MAX_FIXTURE_BYTES = 64 * 1024
 MAX_TOTAL_BYTES = 1024 * 1024
-MAX_REQUESTS = 90  # v0.2: 74 scenarios + 1 HEAD follow-up + PLSS/stream additions
+MAX_REQUESTS = 90  # v0.2: 76 scenarios + 1 HEAD follow-up + PLSS/stream additions
 PACE_S = 1.0
 DESC_CHARS = 400
 #: Root of the theme tree (RESEARCH.md E9).
@@ -94,10 +101,13 @@ PLSS_SECTION_UUID = "eab0d833-1e19-4c79-8008-ee622983fbe7"
 #: A legacy vector whose WFS answers 500 and whose stream fails (research, E18).
 LEGACY_UUID = "b6b22969-dfa9-41e5-a836-c483b099c8f7"
 PLSS_SAMPLE_BOX = "-106.505,35.095,-106.5,35.1"
-#: T10N R4E NMPM (PLSSID NM230100N0040E0): its feature gml:boundedBy as recorded in the
-#: township sample (v02 facts), and the test section. The section lookups below are built
-#: by the tool's own functions so their keys match what rgis_resolve_place sends.
-PLSS_TEST_TOWNSHIP_BOX = (-106.568909, 35.042572, -106.462546, 35.130777)
+#: T10N R4E NMPM (PLSSID NM230100N0040E0) as the bundled township snapshot has it (BLM
+#: CadNSDI, built 2026-12-06), and the test section. The section lookups below are built by
+#: the tool's own functions from this box so their keys match what rgis_resolve_place sends.
+PLSS_TEST_TOWNSHIP_BOX = (-106.568799, 35.042578, -106.462556, 35.130765)
+#: The same township's box from the RGIS WFS sample (old host, 2026-12-03), from which the
+#: E30 evidence recordings below were computed.
+PLSS_E30_EVIDENCE_BOX = (-106.568909, 35.042572, -106.462546, 35.130777)
 PLSS_TEST_SECTION = 15
 COUNTIES_BOX = "-107.15,34.65,-106.25,35.55"
 BERNALILLO_BOX = "-107.196175,34.869022,-106.149574,35.219643"
@@ -492,8 +502,35 @@ SCENARIOS: list[Scenario] = [
     ("GET", ep.STREAM, {"uuid": VECTOR_UUID, "fmt": "geojson"}, {"limit": "3"}),
     ("GET", ep.STREAM, {"uuid": VECTOR_UUID, "fmt": "geojson"}, {"limit": "3", "offset": "2"}),
     ("GET", ep.STREAM, {"uuid": LEGACY_UUID, "fmt": "geojson"}, {"limit": "3"}),
-    # v0.2 PLSS section lookup of "T10N R4E S15" exactly as rgis_resolve_place sends it:
-    # the probe (central third of the computed section cell), then the 3 x 3-cell window.
+    # E30 bug evidence (recorded 2026-12-06 on the relocated host): the PLSS section probe
+    # and window WITH PROPERTYNAME=FRSTDIVID,msGeometry, as the tool sent them before the
+    # workaround (and still does with upstream.wfs_propertyname on). Both answer HTTP 520
+    # with a 'utf-8' codec error; kept as evidence of the bug, not used by the default path.
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": PLSS_SECTION_UUID},
+        section_params(
+            "PLSSFirstDivision",
+            section_probe_box(PLSS_E30_EVIDENCE_BOX, PLSS_TEST_SECTION),
+            PROBE_MAX_FEATURES,
+            propertyname=True,
+        ),
+    ),
+    (
+        "GET",
+        ep.WFS,
+        {"uuid": PLSS_SECTION_UUID},
+        section_params(
+            "PLSSFirstDivision",
+            section_window_box(PLSS_E30_EVIDENCE_BOX, PLSS_TEST_SECTION),
+            WINDOW_MAX_FEATURES,
+            propertyname=True,
+        ),
+    ),
+    # v0.2 PLSS section lookup of "T10N R4E S15" exactly as rgis_resolve_place sends it by
+    # default (upstream.wfs_propertyname off, no PROPERTYNAME, E30): the probe (central
+    # third of the computed section cell), then the 3 x 3-cell window. Full attributes.
     (
         "GET",
         ep.WFS,
@@ -533,14 +570,19 @@ HEAD_HEADERS = ("content-length", "last-modified")
 # ---------------------------------------------------------------------- scenarios
 
 
-def scenario_url(route: ep.Route, parts: dict[str, str]) -> str:
-    return BASE + route.path(**parts)
+def record_base() -> str:
+    """The base recordings are made against: the configured ``upstream.base_url``."""
+    return load_config().upstream.base_url
 
 
-def scenario_request(scenario: Scenario) -> httpx.Request:
+def scenario_url(route: ep.Route, parts: dict[str, str], base: str = BASE) -> str:
+    return base + route.path(**parts)
+
+
+def scenario_request(scenario: Scenario, base: str = BASE) -> httpx.Request:
     method, route, parts, query = scenario
     params = [*route.fixed_params, *query.items()]
-    return httpx.Request(method, scenario_url(route, parts), params=params)
+    return httpx.Request(method, scenario_url(route, parts, base), params=params)
 
 
 def scenario_keys() -> Iterator[str]:
@@ -549,12 +591,10 @@ def scenario_keys() -> Iterator[str]:
         yield canonical_key(request.method, request.url)
 
 
-#: Scenarios appended while GSToRE was down (HTTP 503, 2026-12-04) and not recorded yet:
-#: the two PLSS section lookups. ``record --add`` records them; then empty this set
-#: (``test_every_scenario_is_recorded`` tolerates only these keys).
-PENDING_KEYS: frozenset[str] = frozenset(
-    canonical_key("GET", scenario_request(s).url) for s in SCENARIOS[-2:]
-)
+#: Scenarios not recorded yet (empty: everything is recorded). ``record --add`` records new
+#: scenarios; list their keys here meanwhile (``test_every_scenario_is_recorded`` tolerates
+#: only these keys).
+PENDING_KEYS: frozenset[str] = frozenset()
 
 
 # ---------------------------------------------------------------------- transforms
@@ -608,6 +648,18 @@ def _allowed(key: str) -> bool:
     return True
 
 
+def _canonical(key: str) -> bool:
+    """The key names its base in the canonical form (:data:`BASE`)."""
+    return key.partition(" ")[2].startswith(BASE.removeprefix("https://"))
+
+
+def _host_problem(entry: dict[str, Any]) -> str | None:
+    host = entry.get("host")
+    if not isinstance(host, str) or host not in ep.ALLOWED_PATHS:
+        return f"manifest: no allow-listed recording host for {entry['key'][:90]}"
+    return None
+
+
 def check(directory: Path = FIXTURES) -> list[str]:
     problems: list[str] = []
     manifest_path = directory / "manifest.json"
@@ -618,6 +670,10 @@ def check(directory: Path = FIXTURES) -> list[str]:
     for entry in entries:
         if not _allowed(entry["key"]):
             problems.append(f"manifest: not an allow-listed GET/HEAD: {entry['key'][:90]}")
+        elif not _canonical(entry["key"]):
+            problems.append(f"manifest: key not on the canonical base: {entry['key'][:90]}")
+        if (problem := _host_problem(entry)) is not None:
+            problems.append(problem)
         if entry.get("file"):
             referenced.add(entry["file"])
             if not (directory / entry["file"]).exists():
@@ -649,7 +705,7 @@ def check(directory: Path = FIXTURES) -> list[str]:
 
 
 def _folder(path: str) -> str:
-    rel = path.split("/apps/rgis/", 1)[-1]
+    rel = path.split(BASE.removeprefix("https://"), 1)[-1].split("/apps/rgis/", 1)[-1]
     if rel.startswith("search/nm_"):
         return "gazetteer"
     if rel.startswith("search/"):
@@ -680,22 +736,29 @@ def fixture_name(key: str, status: int, content_type: str | None) -> str:
     return f"{_folder(path)}/{slug or 'root'}_{status}_{digest}.{ext}"
 
 
-def _find_download(payload: Any, uuid: str) -> str | None:
-    """A download URL of ``uuid`` from a services.json body (never fetched, only HEAD)."""
+def _find_download(payload: Any, uuid: str, base: str = BASE) -> str | None:
+    """A download URL of ``uuid`` from a services.json body (never fetched, only HEAD).
+
+    The link may name any allow-listed GSToRE base; it is rebuilt on ``base`` (the one
+    being recorded against).
+    """
     stack = [payload]
-    prefix = f"{BASE}datasets/{uuid}/"
     while stack:
         item = stack.pop()
         if isinstance(item, dict):
             stack.extend(item.values())
         elif isinstance(item, list):
             stack.extend(item)
-        elif isinstance(item, str) and item.startswith(prefix) and ".original." in item:
-            return item
+        elif isinstance(item, str) and ".original." in item:
+            split = ep.split_base(item)
+            if split is not None and split[1].startswith(f"datasets/{uuid}/"):
+                return base + split[1]
     return None
 
 
-async def _record(out: Path, skip: frozenset[str] = frozenset()) -> dict[str, dict[str, Any]]:
+async def _record(
+    out: Path, skip: frozenset[str] = frozenset(), base: str = BASE
+) -> dict[str, dict[str, Any]]:
     entries: dict[str, dict[str, Any]] = {}
     sent = 0
     async with httpx.AsyncClient(
@@ -703,9 +766,9 @@ async def _record(out: Path, skip: frozenset[str] = frozenset()) -> dict[str, di
         timeout=httpx.Timeout(60.0, connect=15.0),
         follow_redirects=False,
     ) as client:
-        queue: list[httpx.Request] = [scenario_request(s) for s in SCENARIOS]
+        queue: list[httpx.Request] = [scenario_request(s, base) for s in SCENARIOS]
         image_services_key = canonical_key(
-            "GET", httpx.URL(scenario_url(ep.SERVICES, {"uuid": IMAGE_UUID}))
+            "GET", httpx.URL(scenario_url(ep.SERVICES, {"uuid": IMAGE_UUID}, base))
         )
         while queue:
             request = queue.pop(0)
@@ -721,6 +784,7 @@ async def _record(out: Path, skip: frozenset[str] = frozenset()) -> dict[str, di
             content_type = (response.headers.get("content-type") or "").split(";")[0].strip()
             entry: dict[str, Any] = {
                 "key": key,
+                "host": request.url.host,
                 "status": response.status_code,
                 "contentType": content_type or None,
             }
@@ -740,7 +804,7 @@ async def _record(out: Path, skip: frozenset[str] = frozenset()) -> dict[str, di
             entries[key] = entry
             print(f"  {response.status_code} {key[:140]}")
             if key == image_services_key and response.status_code == 200:
-                link = _find_download(response.json(), IMAGE_UUID)
+                link = _find_download(response.json(), IMAGE_UUID, base)
                 if link:
                     queue.append(httpx.Request("HEAD", link))
                 else:
@@ -789,8 +853,9 @@ def record(add: bool) -> int:
     if RAW.exists():
         shutil.rmtree(RAW)
     RAW.mkdir(parents=True)
-    print(f"recording (GET/HEAD only, {PACE_S:.0f} request/s):")
-    entries = asyncio.run(_record(RAW, skip))
+    base = record_base()
+    print(f"recording against {base} (GET/HEAD only, {PACE_S:.0f} request/s):")
+    entries = asyncio.run(_record(RAW, skip, base))
     _write_manifest(RAW, entries)  # kept, so a failed promotion can be retried offline
     if not entries:
         shutil.rmtree(RAW)

@@ -1,0 +1,629 @@
+<?xml version='1.0' encoding="UTF-8" ?>
+<wfs:FeatureCollection
+   xmlns:ms="http://mapserver.gis.umn.edu/mapserver"
+   xmlns:wfs="http://www.opengis.net/wfs"
+   xmlns:gml="http://www.opengis.net/gml"
+   xmlns:ogc="http://www.opengis.net/ogc"
+   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+   xsi:schemaLocation="http://www.opengis.net/wfs http://schemas.opengis.net/wfs/1.0.0/WFS-basic.xsd 
+                       http://mapserver.gis.umn.edu/mapserver https://gstore.edacnm.org/apps/rgis/datasets/eab0d833-1e19-4c79-8008-ee622983fbe7/services/ogc/wfs?SERVICE=WFS&amp;VERSION=1.0.0&amp;REQUEST=DescribeFeatureType&amp;TYPENAME=PLSSFirstDivision&amp;OUTPUTFORMAT=XMLSCHEMA">
+      <gml:boundedBy>
+      	<gml:Box srsName="EPSG:4326">
+      		<gml:coordinates>-106.551180,35.057262 -106.479711,35.130715</gml:coordinates>
+      	</gml:Box>
+      </gml:boundedBy>
+<!-- WARNING: FeatureId item 'FID' not found in typename 'PLSSFirstDivision'. -->
+    <gml:featureMember>
+      <ms:PLSSFirstDivision>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.515488,35.086504 -106.497686,35.101340</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-106.515363,35.094110 -106.515425,35.097725 -106.515488,35.101340 -106.511054,35.101257 -106.506620,35.101175 -106.502187,35.101091 -106.497753,35.101008 -106.497774,35.097331 -106.497795,35.093654 -106.497740,35.090079 -106.497686,35.086504 -106.502111,35.086577 -106.506536,35.086650 -106.510962,35.086724 -106.515387,35.086797 -106.515375,35.090453 -106.515363,35.094110 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:PLSSID>NM230100N0040E0</ms:PLSSID>
+        <ms:FRSTDIVID>NM230100N0040E0SN150</ms:FRSTDIVID>
+        <ms:FRSTDIVTYP>SN</ms:FRSTDIVTYP>
+        <ms:FRSTDIVTXT>Section</ms:FRSTDIVTXT>
+        <ms:FRSTDIVNO>15</ms:FRSTDIVNO>
+        <ms:FRSTDIVDUP>0</ms:FRSTDIVDUP>
+        <ms:FRSTDIVLAB>15</ms:FRSTDIVLAB>
+        <ms:SURVTYP></ms:SURVTYP>
+        <ms:SURVTYPTXT></ms:SURVTYPTXT>
+        <ms:SOURCEDATE>0</ms:SOURCEDATE>
+        <ms:SOURCEREF></ms:SOURCEREF>
+        <ms:RECRDAREAT></ms:RECRDAREAT>
+        <ms:RECRDAREAN>0.00000000000</ms:RECRDAREAN>
+        <ms:GISACRE>640.47797220100</ms:GISACRE>
+        <ms:SHAPE_Leng>0.06449151592</ms:SHAPE_Leng>
+        <ms:SHAPE_Area>0.00025621670</ms:SHAPE_Area>
+      </ms:PLSSFirstDivision>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:PLSSFirstDivision>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.551064,35.072442 -106.533093,35.087192</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-106.551055,35.079914 -106.551059,35.083553 -106.551064,35.087192 -106.546602,35.087134 -106.542140,35.087076 -106.537679,35.087018 -106.533217,35.086959 -106.533186,35.083330 -106.533155,35.079701 -106.533124,35.076071 -106.533093,35.072442 -106.537582,35.072491 -106.542070,35.072540 -106.546558,35.072588 -106.551046,35.072637 -106.551050,35.076276 -106.551055,35.079914 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:PLSSID>NM230100N0040E0</ms:PLSSID>
+        <ms:FRSTDIVID>NM230100N0040E0SN200</ms:FRSTDIVID>
+        <ms:FRSTDIVTYP>SN</ms:FRSTDIVTYP>
+        <ms:FRSTDIVTXT>Section</ms:FRSTDIVTXT>
+        <ms:FRSTDIVNO>20</ms:FRSTDIVNO>
+        <ms:FRSTDIVDUP>0</ms:FRSTDIVDUP>
+        <ms:FRSTDIVLAB>20</ms:FRSTDIVLAB>
+        <ms:SURVTYP></ms:SURVTYP>
+        <ms:SURVTYPTXT></ms:SURVTYPTXT>
+        <ms:SOURCEDATE>0</ms:SOURCEDATE>
+        <ms:SOURCEREF></ms:SOURCEREF>
+        <ms:RECRDAREAT></ms:RECRDAREAT>
+        <ms:RECRDAREAN>0.00000000000</ms:RECRDAREAN>
+        <ms:GISACRE>650.47568147900</ms:GISACRE>
+        <ms:SHAPE_Leng>0.06487403201</ms:SHAPE_Leng>
+        <ms:SHAPE_Area>0.00026017196</ms:SHAPE_Area>
+      </ms:PLSSFirstDivision>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:PLSSFirstDivision>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.551120,35.086959 -106.533217,35.101688</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-106.551092,35.094440 -106.551106,35.098064 -106.551120,35.101688 -106.546666,35.101620 -106.542212,35.101552 -106.537758,35.101485 -106.533304,35.101417 -106.533282,35.097802 -106.533260,35.094188 -106.533239,35.090574 -106.533217,35.086959 -106.537679,35.087018 -106.542140,35.087076 -106.546602,35.087134 -106.551064,35.087192 -106.551078,35.090816 -106.551092,35.094440 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:PLSSID>NM230100N0040E0</ms:PLSSID>
+        <ms:FRSTDIVID>NM230100N0040E0SN170</ms:FRSTDIVID>
+        <ms:FRSTDIVTYP>SN</ms:FRSTDIVTYP>
+        <ms:FRSTDIVTXT>Section</ms:FRSTDIVTXT>
+        <ms:FRSTDIVNO>17</ms:FRSTDIVNO>
+        <ms:FRSTDIVDUP>0</ms:FRSTDIVDUP>
+        <ms:FRSTDIVLAB>17</ms:FRSTDIVLAB>
+        <ms:SURVTYP></ms:SURVTYP>
+        <ms:SURVTYPTXT></ms:SURVTYPTXT>
+        <ms:SOURCEDATE>0</ms:SOURCEDATE>
+        <ms:SOURCEREF></ms:SOURCEREF>
+        <ms:RECRDAREAT></ms:RECRDAREAT>
+        <ms:RECRDAREAN>0.00000000000</ms:RECRDAREAN>
+        <ms:GISACRE>645.24254387900</ms:GISACRE>
+        <ms:SHAPE_Leng>0.06462017237</ms:SHAPE_Leng>
+        <ms:SHAPE_Area>0.00025812395</ms:SHAPE_Area>
+      </ms:PLSSFirstDivision>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:PLSSFirstDivision>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.533217,35.072192 -106.515307,35.086959</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-106.533155,35.079701 -106.533186,35.083330 -106.533217,35.086959 -106.528759,35.086919 -106.524302,35.086878 -106.519844,35.086838 -106.515387,35.086797 -106.515367,35.083146 -106.515347,35.079495 -106.515327,35.075844 -106.515307,35.072192 -106.519753,35.072255 -106.524200,35.072317 -106.528647,35.072380 -106.533093,35.072442 -106.533124,35.076071 -106.533155,35.079701 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:PLSSID>NM230100N0040E0</ms:PLSSID>
+        <ms:FRSTDIVID>NM230100N0040E0SN210</ms:FRSTDIVID>
+        <ms:FRSTDIVTYP>SN</ms:FRSTDIVTYP>
+        <ms:FRSTDIVTXT>Section</ms:FRSTDIVTXT>
+        <ms:FRSTDIVNO>21</ms:FRSTDIVNO>
+        <ms:FRSTDIVDUP>0</ms:FRSTDIVDUP>
+        <ms:FRSTDIVLAB>21</ms:FRSTDIVLAB>
+        <ms:SURVTYP></ms:SURVTYP>
+        <ms:SURVTYPTXT></ms:SURVTYPTXT>
+        <ms:SOURCEDATE>0</ms:SOURCEDATE>
+        <ms:SOURCEREF></ms:SOURCEREF>
+        <ms:RECRDAREAT></ms:RECRDAREAT>
+        <ms:RECRDAREAN>0.00000000000</ms:RECRDAREAN>
+        <ms:GISACRE>648.26660178100</ms:GISACRE>
+        <ms:SHAPE_Leng>0.06474239434</ms:SHAPE_Leng>
+        <ms:SHAPE_Area>0.00025928777</ms:SHAPE_Area>
+      </ms:PLSSFirstDivision>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:PLSSFirstDivision>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.533093,35.057734 -106.515307,35.072442</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-106.532946,35.065219 -106.533020,35.068831 -106.533093,35.072442 -106.528647,35.072380 -106.524200,35.072317 -106.519753,35.072255 -106.515307,35.072192 -106.515308,35.068554 -106.515310,35.064915 -106.515359,35.061325 -106.515409,35.057734 -106.519757,35.057800 -106.524104,35.057865 -106.528452,35.057931 -106.532799,35.057997 -106.532873,35.061608 -106.532946,35.065219 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:PLSSID>NM230100N0040E0</ms:PLSSID>
+        <ms:FRSTDIVID>NM230100N0040E0SN280</ms:FRSTDIVID>
+        <ms:FRSTDIVTYP>SN</ms:FRSTDIVTYP>
+        <ms:FRSTDIVTXT>Section</ms:FRSTDIVTXT>
+        <ms:FRSTDIVNO>28</ms:FRSTDIVNO>
+        <ms:FRSTDIVDUP>0</ms:FRSTDIVDUP>
+        <ms:FRSTDIVLAB>28</ms:FRSTDIVLAB>
+        <ms:SURVTYP></ms:SURVTYP>
+        <ms:SURVTYPTXT></ms:SURVTYPTXT>
+        <ms:SOURCEDATE>0</ms:SOURCEDATE>
+        <ms:SOURCEREF></ms:SOURCEREF>
+        <ms:RECRDAREAT></ms:RECRDAREAT>
+        <ms:RECRDAREAN>0.00000000000</ms:RECRDAREAN>
+        <ms:GISACRE>636.44002927800</ms:GISACRE>
+        <ms:SHAPE_Leng>0.06408830916</ms:SHAPE_Leng>
+        <ms:SHAPE_Area>0.00025451312</ms:SHAPE_Area>
+      </ms:PLSSFirstDivision>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:PLSSFirstDivision>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.551046,35.057997 -106.532799,35.072637</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-106.551012,35.065354 -106.551029,35.068996 -106.551046,35.072637 -106.546558,35.072588 -106.542070,35.072540 -106.537582,35.072491 -106.533093,35.072442 -106.533020,35.068831 -106.532946,35.065219 -106.532873,35.061608 -106.532799,35.057997 -106.537344,35.058015 -106.541889,35.058034 -106.546434,35.058053 -106.550978,35.058071 -106.550995,35.061713 -106.551012,35.065354 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:PLSSID>NM230100N0040E0</ms:PLSSID>
+        <ms:FRSTDIVID>NM230100N0040E0SN290</ms:FRSTDIVID>
+        <ms:FRSTDIVTYP>SN</ms:FRSTDIVTYP>
+        <ms:FRSTDIVTXT>Section</ms:FRSTDIVTXT>
+        <ms:FRSTDIVNO>29</ms:FRSTDIVNO>
+        <ms:FRSTDIVDUP>0</ms:FRSTDIVDUP>
+        <ms:FRSTDIVLAB>29</ms:FRSTDIVLAB>
+        <ms:SURVTYP></ms:SURVTYP>
+        <ms:SURVTYPTXT></ms:SURVTYPTXT>
+        <ms:SOURCEDATE>0</ms:SOURCEDATE>
+        <ms:SOURCEREF></ms:SOURCEREF>
+        <ms:RECRDAREAT></ms:RECRDAREAT>
+        <ms:RECRDAREAN>0.00000000000</ms:RECRDAREAN>
+        <ms:GISACRE>655.23368344500</ms:GISACRE>
+        <ms:SHAPE_Leng>0.06514690717</ms:SHAPE_Leng>
+        <ms:SHAPE_Area>0.00026202921</ms:SHAPE_Area>
+      </ms:PLSSFirstDivision>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:PLSSFirstDivision>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.515409,35.057262 -106.497304,35.072192</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-106.515310,35.064915 -106.515308,35.068554 -106.515307,35.072192 -106.510848,35.072131 -106.506390,35.072069 -106.501931,35.072008 -106.497473,35.071946 -106.497389,35.068325 -106.497304,35.064704 -106.497364,35.060983 -106.497423,35.057262 -106.501964,35.057311 -106.506505,35.057360 -106.510957,35.057547 -106.515409,35.057734 -106.515359,35.061325 -106.515310,35.064915 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:PLSSID>NM230100N0040E0</ms:PLSSID>
+        <ms:FRSTDIVID>NM230100N0040E0SN270</ms:FRSTDIVID>
+        <ms:FRSTDIVTYP>SN</ms:FRSTDIVTYP>
+        <ms:FRSTDIVTXT>Section</ms:FRSTDIVTXT>
+        <ms:FRSTDIVNO>27</ms:FRSTDIVNO>
+        <ms:FRSTDIVDUP>0</ms:FRSTDIVDUP>
+        <ms:FRSTDIVLAB>27</ms:FRSTDIVLAB>
+        <ms:SURVTYP></ms:SURVTYP>
+        <ms:SURVTYPTXT></ms:SURVTYPTXT>
+        <ms:SOURCEDATE>0</ms:SOURCEDATE>
+        <ms:SOURCEREF></ms:SOURCEREF>
+        <ms:RECRDAREAT></ms:RECRDAREAT>
+        <ms:RECRDAREAN>0.00000000000</ms:RECRDAREAN>
+        <ms:GISACRE>657.55077039900</ms:GISACRE>
+        <ms:SHAPE_Leng>0.06497654042</ms:SHAPE_Leng>
+        <ms:SHAPE_Area>0.00026295413</ms:SHAPE_Area>
+      </ms:PLSSFirstDivision>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:PLSSFirstDivision>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.515659,35.101008 -106.497702,35.116112</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-106.515573,35.108726 -106.515616,35.112419 -106.515659,35.116112 -106.511200,35.116043 -106.506741,35.115974 -106.502281,35.115905 -106.497822,35.115836 -106.497762,35.112095 -106.497702,35.108355 -106.497728,35.104682 -106.497753,35.101008 -106.502187,35.101091 -106.506620,35.101175 -106.511054,35.101257 -106.515488,35.101340 -106.515531,35.105033 -106.515573,35.108726 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:PLSSID>NM230100N0040E0</ms:PLSSID>
+        <ms:FRSTDIVID>NM230100N0040E0SN100</ms:FRSTDIVID>
+        <ms:FRSTDIVTYP>SN</ms:FRSTDIVTYP>
+        <ms:FRSTDIVTXT>Section</ms:FRSTDIVTXT>
+        <ms:FRSTDIVNO>10</ms:FRSTDIVNO>
+        <ms:FRSTDIVDUP>0</ms:FRSTDIVDUP>
+        <ms:FRSTDIVLAB>10</ms:FRSTDIVLAB>
+        <ms:SURVTYP></ms:SURVTYP>
+        <ms:SURVTYPTXT></ms:SURVTYPTXT>
+        <ms:SOURCEDATE>0</ms:SOURCEDATE>
+        <ms:SOURCEREF></ms:SOURCEREF>
+        <ms:RECRDAREAT></ms:RECRDAREAT>
+        <ms:RECRDAREAN>0.00000000000</ms:RECRDAREAN>
+        <ms:GISACRE>659.35740613300</ms:GISACRE>
+        <ms:SHAPE_Leng>0.06517796916</ms:SHAPE_Leng>
+        <ms:SHAPE_Area>0.00026381583</ms:SHAPE_Area>
+      </ms:PLSSFirstDivision>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:PLSSFirstDivision>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.533405,35.101301 -106.515488,35.116137</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-106.533354,35.108777 -106.533380,35.112457 -106.533405,35.116137 -106.528968,35.116131 -106.524532,35.116125 -106.520095,35.116118 -106.515659,35.116112 -106.515616,35.112419 -106.515573,35.108726 -106.515531,35.105033 -106.515488,35.101340 -106.519958,35.101321 -106.524429,35.101301 -106.528866,35.101359 -106.533304,35.101417 -106.533329,35.105097 -106.533354,35.108777 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:PLSSID>NM230100N0040E0</ms:PLSSID>
+        <ms:FRSTDIVID>NM230100N0040E0SN090</ms:FRSTDIVID>
+        <ms:FRSTDIVTYP>SN</ms:FRSTDIVTYP>
+        <ms:FRSTDIVTXT>Section</ms:FRSTDIVTXT>
+        <ms:FRSTDIVNO>09</ms:FRSTDIVNO>
+        <ms:FRSTDIVDUP>0</ms:FRSTDIVDUP>
+        <ms:FRSTDIVLAB>09</ms:FRSTDIVLAB>
+        <ms:SURVTYP></ms:SURVTYP>
+        <ms:SURVTYPTXT></ms:SURVTYPTXT>
+        <ms:SOURCEDATE>0</ms:SOURCEDATE>
+        <ms:SOURCEREF></ms:SOURCEREF>
+        <ms:RECRDAREAT></ms:RECRDAREAT>
+        <ms:RECRDAREAN>0.00000000000</ms:RECRDAREAN>
+        <ms:GISACRE>657.01778366400</ms:GISACRE>
+        <ms:SHAPE_Leng>0.06505579270</ms:SHAPE_Leng>
+        <ms:SHAPE_Area>0.00026288018</ms:SHAPE_Area>
+      </ms:PLSSFirstDivision>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:PLSSFirstDivision>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.515387,35.071946 -106.497473,35.086797</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-106.515347,35.079495 -106.515367,35.083146 -106.515387,35.086797 -106.510962,35.086724 -106.506536,35.086650 -106.502111,35.086577 -106.497686,35.086504 -106.497633,35.082864 -106.497579,35.079225 -106.497526,35.075586 -106.497473,35.071946 -106.501931,35.072008 -106.506390,35.072069 -106.510848,35.072131 -106.515307,35.072192 -106.515327,35.075844 -106.515347,35.079495 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:PLSSID>NM230100N0040E0</ms:PLSSID>
+        <ms:FRSTDIVID>NM230100N0040E0SN220</ms:FRSTDIVID>
+        <ms:FRSTDIVTYP>SN</ms:FRSTDIVTYP>
+        <ms:FRSTDIVTXT>Section</ms:FRSTDIVTXT>
+        <ms:FRSTDIVNO>22</ms:FRSTDIVNO>
+        <ms:FRSTDIVDUP>0</ms:FRSTDIVDUP>
+        <ms:FRSTDIVLAB>22</ms:FRSTDIVLAB>
+        <ms:SURVTYP></ms:SURVTYP>
+        <ms:SURVTYPTXT></ms:SURVTYPTXT>
+        <ms:SOURCEDATE>0</ms:SOURCEDATE>
+        <ms:SOURCEREF></ms:SOURCEREF>
+        <ms:RECRDAREAT></ms:RECRDAREAT>
+        <ms:RECRDAREAN>0.00000000000</ms:RECRDAREAN>
+        <ms:GISACRE>647.60491159300</ms:GISACRE>
+        <ms:SHAPE_Leng>0.06470202420</ms:SHAPE_Leng>
+        <ms:SHAPE_Area>0.00025902233</ms:SHAPE_Area>
+      </ms:PLSSFirstDivision>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:PLSSFirstDivision>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.533304,35.086797 -106.515363,35.101417</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-106.533260,35.094188 -106.533282,35.097802 -106.533304,35.101417 -106.528866,35.101359 -106.524429,35.101301 -106.519958,35.101321 -106.515488,35.101340 -106.515425,35.097725 -106.515363,35.094110 -106.515375,35.090453 -106.515387,35.086797 -106.519844,35.086838 -106.524302,35.086878 -106.528759,35.086919 -106.533217,35.086959 -106.533239,35.090574 -106.533260,35.094188 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:PLSSID>NM230100N0040E0</ms:PLSSID>
+        <ms:FRSTDIVID>NM230100N0040E0SN160</ms:FRSTDIVID>
+        <ms:FRSTDIVTYP>SN</ms:FRSTDIVTYP>
+        <ms:FRSTDIVTXT>Section</ms:FRSTDIVTXT>
+        <ms:FRSTDIVNO>16</ms:FRSTDIVNO>
+        <ms:FRSTDIVDUP>0</ms:FRSTDIVDUP>
+        <ms:FRSTDIVLAB>16</ms:FRSTDIVLAB>
+        <ms:SURVTYP></ms:SURVTYP>
+        <ms:SURVTYPTXT></ms:SURVTYPTXT>
+        <ms:SOURCEDATE>0</ms:SOURCEDATE>
+        <ms:SOURCEREF></ms:SOURCEREF>
+        <ms:RECRDAREAT></ms:RECRDAREAT>
+        <ms:RECRDAREAN>0.00000000000</ms:RECRDAREAN>
+        <ms:GISACRE>645.63919667200</ms:GISACRE>
+        <ms:SHAPE_Leng>0.06464942694</ms:SHAPE_Leng>
+        <ms:SHAPE_Area>0.00025828199</ms:SHAPE_Area>
+      </ms:PLSSFirstDivision>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:PLSSFirstDivision>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.515745,35.115836 -106.497822,35.130679</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-106.515717,35.123505 -106.515731,35.127166 -106.515745,35.130679 -106.511324,35.130677 -106.506904,35.130675 -106.502483,35.130673 -106.498063,35.130671 -106.498023,35.126990 -106.497983,35.123309 -106.497903,35.119572 -106.497822,35.115836 -106.502281,35.115905 -106.506741,35.115974 -106.511200,35.116043 -106.515659,35.116112 -106.515688,35.119808 -106.515717,35.123505 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:PLSSID>NM230100N0040E0</ms:PLSSID>
+        <ms:FRSTDIVID>NM230100N0040E0SN030</ms:FRSTDIVID>
+        <ms:FRSTDIVTYP>SN</ms:FRSTDIVTYP>
+        <ms:FRSTDIVTXT>Section</ms:FRSTDIVTXT>
+        <ms:FRSTDIVNO>03</ms:FRSTDIVNO>
+        <ms:FRSTDIVDUP>0</ms:FRSTDIVDUP>
+        <ms:FRSTDIVLAB>03</ms:FRSTDIVLAB>
+        <ms:SURVTYP></ms:SURVTYP>
+        <ms:SURVTYPTXT></ms:SURVTYPTXT>
+        <ms:SOURCEDATE>0</ms:SOURCEDATE>
+        <ms:SOURCEREF></ms:SOURCEREF>
+        <ms:RECRDAREAT></ms:RECRDAREAT>
+        <ms:RECRDAREAN>0.00000000000</ms:RECRDAREAN>
+        <ms:GISACRE>651.86945676600</ms:GISACRE>
+        <ms:SHAPE_Leng>0.06492481919</ms:SHAPE_Leng>
+        <ms:SHAPE_Area>0.00026086614</ms:SHAPE_Area>
+      </ms:PLSSFirstDivision>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:PLSSFirstDivision>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.551180,35.101417 -106.533304,35.116260</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-106.551150,35.108974 -106.551165,35.112617 -106.551180,35.116260 -106.546736,35.116229 -106.542292,35.116199 -106.537849,35.116168 -106.533405,35.116137 -106.533380,35.112457 -106.533354,35.108777 -106.533329,35.105097 -106.533304,35.101417 -106.537758,35.101485 -106.542212,35.101552 -106.546666,35.101620 -106.551120,35.101688 -106.551135,35.105331 -106.551150,35.108974 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:PLSSID>NM230100N0040E0</ms:PLSSID>
+        <ms:FRSTDIVID>NM230100N0040E0SN080</ms:FRSTDIVID>
+        <ms:FRSTDIVTYP>SN</ms:FRSTDIVTYP>
+        <ms:FRSTDIVTXT>Section</ms:FRSTDIVTXT>
+        <ms:FRSTDIVNO>08</ms:FRSTDIVNO>
+        <ms:FRSTDIVDUP>0</ms:FRSTDIVDUP>
+        <ms:FRSTDIVLAB>08</ms:FRSTDIVLAB>
+        <ms:SURVTYP></ms:SURVTYP>
+        <ms:SURVTYPTXT></ms:SURVTYPTXT>
+        <ms:SOURCEDATE>0</ms:SOURCEDATE>
+        <ms:SOURCEREF></ms:SOURCEREF>
+        <ms:RECRDAREAT></ms:RECRDAREAT>
+        <ms:RECRDAREAN>0.00000000000</ms:RECRDAREAN>
+        <ms:GISACRE>651.36325086100</ms:GISACRE>
+        <ms:SHAPE_Leng>0.06488611831</ms:SHAPE_Leng>
+        <ms:SHAPE_Area>0.00026061820</ms:SHAPE_Area>
+      </ms:PLSSFirstDivision>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:PLSSFirstDivision>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.497686,35.071946 -106.479814,35.086677</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-106.497579,35.079225 -106.497633,35.082864 -106.497686,35.086504 -106.493218,35.086547 -106.488750,35.086590 -106.484282,35.086634 -106.479814,35.086677 -106.479898,35.083059 -106.479983,35.079441 -106.480032,35.075822 -106.480082,35.072203 -106.484430,35.072139 -106.488778,35.072075 -106.493125,35.072011 -106.497473,35.071946 -106.497526,35.075586 -106.497579,35.079225 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:PLSSID>NM230100N0040E0</ms:PLSSID>
+        <ms:FRSTDIVID>NM230100N0040E0SN230</ms:FRSTDIVID>
+        <ms:FRSTDIVTYP>SN</ms:FRSTDIVTYP>
+        <ms:FRSTDIVTXT>Section</ms:FRSTDIVTXT>
+        <ms:FRSTDIVNO>23</ms:FRSTDIVNO>
+        <ms:FRSTDIVDUP>0</ms:FRSTDIVDUP>
+        <ms:FRSTDIVLAB>23</ms:FRSTDIVLAB>
+        <ms:SURVTYP></ms:SURVTYP>
+        <ms:SURVTYPTXT></ms:SURVTYPTXT>
+        <ms:SOURCEDATE>0</ms:SOURCEDATE>
+        <ms:SOURCEREF></ms:SOURCEREF>
+        <ms:RECRDAREAT></ms:RECRDAREAT>
+        <ms:RECRDAREAN>0.00000000000</ms:RECRDAREAN>
+        <ms:GISACRE>639.22807066200</ms:GISACRE>
+        <ms:SHAPE_Leng>0.06430081380</ms:SHAPE_Leng>
+        <ms:SHAPE_Area>0.00025567189</ms:SHAPE_Area>
+      </ms:PLSSFirstDivision>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:PLSSFirstDivision>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.497822,35.100785 -106.479842,35.115836</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-106.497702,35.108355 -106.497762,35.112095 -106.497822,35.115836 -106.493327,35.115760 -106.488832,35.115684 -106.484337,35.115608 -106.479842,35.115532 -106.480000,35.111845 -106.480159,35.108158 -106.480126,35.104472 -106.480093,35.100785 -106.484508,35.100841 -106.488923,35.100897 -106.493338,35.100953 -106.497753,35.101008 -106.497728,35.104682 -106.497702,35.108355 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:PLSSID>NM230100N0040E0</ms:PLSSID>
+        <ms:FRSTDIVID>NM230100N0040E0SN110</ms:FRSTDIVID>
+        <ms:FRSTDIVTYP>SN</ms:FRSTDIVTYP>
+        <ms:FRSTDIVTXT>Section</ms:FRSTDIVTXT>
+        <ms:FRSTDIVNO>11</ms:FRSTDIVNO>
+        <ms:FRSTDIVDUP>0</ms:FRSTDIVDUP>
+        <ms:FRSTDIVLAB>11</ms:FRSTDIVLAB>
+        <ms:SURVTYP></ms:SURVTYP>
+        <ms:SURVTYPTXT></ms:SURVTYPTXT>
+        <ms:SOURCEDATE>0</ms:SOURCEDATE>
+        <ms:SOURCEREF></ms:SOURCEREF>
+        <ms:RECRDAREAT></ms:RECRDAREAT>
+        <ms:RECRDAREAN>0.00000000000</ms:RECRDAREAN>
+        <ms:GISACRE>653.54945800400</ms:GISACRE>
+        <ms:SHAPE_Leng>0.06522683942</ms:SHAPE_Leng>
+        <ms:SHAPE_Area>0.00026149116</ms:SHAPE_Area>
+      </ms:PLSSFirstDivision>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:PLSSFirstDivision>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.497473,35.057262 -106.480001,35.072203</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-106.497304,35.064704 -106.497389,35.068325 -106.497473,35.071946 -106.493125,35.072011 -106.488778,35.072075 -106.484430,35.072139 -106.480082,35.072203 -106.480058,35.068575 -106.480034,35.064946 -106.480030,35.062806 -106.480022,35.061313 -106.480001,35.057680 -106.482228,35.057672 -106.484416,35.057657 -106.488775,35.057583 -106.493099,35.057422 -106.497423,35.057262 -106.497364,35.060983 -106.497304,35.064704 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:PLSSID>NM230100N0040E0</ms:PLSSID>
+        <ms:FRSTDIVID>NM230100N0040E0SN260</ms:FRSTDIVID>
+        <ms:FRSTDIVTYP>SN</ms:FRSTDIVTYP>
+        <ms:FRSTDIVTXT>Section</ms:FRSTDIVTXT>
+        <ms:FRSTDIVNO>26</ms:FRSTDIVNO>
+        <ms:FRSTDIVDUP>0</ms:FRSTDIVDUP>
+        <ms:FRSTDIVLAB>26</ms:FRSTDIVLAB>
+        <ms:SURVTYP></ms:SURVTYP>
+        <ms:SURVTYPTXT></ms:SURVTYPTXT>
+        <ms:SOURCEDATE>0</ms:SOURCEDATE>
+        <ms:SOURCEREF></ms:SOURCEREF>
+        <ms:RECRDAREAT></ms:RECRDAREAT>
+        <ms:RECRDAREAN>0.00000000000</ms:RECRDAREAN>
+        <ms:GISACRE>630.38662262300</ms:GISACRE>
+        <ms:SHAPE_Leng>0.06403172624</ms:SHAPE_Leng>
+        <ms:SHAPE_Area>0.00025209140</ms:SHAPE_Area>
+      </ms:PLSSFirstDivision>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:PLSSFirstDivision>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.497795,35.086504 -106.479711,35.101008</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-106.497795,35.093654 -106.497774,35.097331 -106.497753,35.101008 -106.493338,35.100953 -106.488923,35.100897 -106.484508,35.100841 -106.480093,35.100785 -106.479902,35.097345 -106.479711,35.093906 -106.479762,35.090291 -106.479814,35.086677 -106.484282,35.086634 -106.488750,35.086590 -106.493218,35.086547 -106.497686,35.086504 -106.497740,35.090079 -106.497795,35.093654 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:PLSSID>NM230100N0040E0</ms:PLSSID>
+        <ms:FRSTDIVID>NM230100N0040E0SN140</ms:FRSTDIVID>
+        <ms:FRSTDIVTYP>SN</ms:FRSTDIVTYP>
+        <ms:FRSTDIVTXT>Section</ms:FRSTDIVTXT>
+        <ms:FRSTDIVNO>14</ms:FRSTDIVNO>
+        <ms:FRSTDIVDUP>0</ms:FRSTDIVDUP>
+        <ms:FRSTDIVLAB>14</ms:FRSTDIVLAB>
+        <ms:SURVTYP></ms:SURVTYP>
+        <ms:SURVTYPTXT></ms:SURVTYPTXT>
+        <ms:SOURCEDATE>0</ms:SOURCEDATE>
+        <ms:SOURCEREF></ms:SOURCEREF>
+        <ms:RECRDAREAT></ms:RECRDAREAT>
+        <ms:RECRDAREAN>0.00000000000</ms:RECRDAREAN>
+        <ms:GISACRE>641.06632496500</ms:GISACRE>
+        <ms:SHAPE_Leng>0.06415977650</ms:SHAPE_Leng>
+        <ms:SHAPE_Area>0.00025645149</ms:SHAPE_Area>
+      </ms:PLSSFirstDivision>
+    </gml:featureMember>
+    <gml:featureMember>
+      <ms:PLSSFirstDivision>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.498063,35.115532 -106.479842,35.130715</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-106.497983,35.123309 -106.498023,35.126990 -106.498063,35.130671 -106.493655,35.130693 -106.489247,35.130715 -106.484835,35.130707 -106.480423,35.130698 -106.480374,35.126753 -106.480327,35.122903 -106.480085,35.119218 -106.479842,35.115532 -106.484337,35.115608 -106.488832,35.115684 -106.493327,35.115760 -106.497822,35.115836 -106.497903,35.119572 -106.497983,35.123309 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:PLSSID>NM230100N0040E0</ms:PLSSID>
+        <ms:FRSTDIVID>NM230100N0040E0SN020</ms:FRSTDIVID>
+        <ms:FRSTDIVTYP>SN</ms:FRSTDIVTYP>
+        <ms:FRSTDIVTXT>Section</ms:FRSTDIVTXT>
+        <ms:FRSTDIVNO>02</ms:FRSTDIVNO>
+        <ms:FRSTDIVDUP>0</ms:FRSTDIVDUP>
+        <ms:FRSTDIVLAB>02</ms:FRSTDIVLAB>
+        <ms:SURVTYP></ms:SURVTYP>
+        <ms:SURVTYPTXT></ms:SURVTYPTXT>
+        <ms:SOURCEDATE>0</ms:SOURCEDATE>
+        <ms:SOURCEREF></ms:SOURCEREF>
+        <ms:RECRDAREAT></ms:RECRDAREAT>
+        <ms:RECRDAREAN>0.00000000000</ms:RECRDAREAN>
+        <ms:GISACRE>665.04555813800</ms:GISACRE>
+        <ms:SHAPE_Leng>0.06564337425</ms:SHAPE_Leng>
+        <ms:SHAPE_Area>0.00026613851</ms:SHAPE_Area>
+      </ms:PLSSFirstDivision>
+    </gml:featureMember>
+</wfs:FeatureCollection>
+

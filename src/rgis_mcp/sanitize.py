@@ -49,8 +49,28 @@ _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     # Transport addresses: inet[host/ip:port], IPv6 with port, IPv4 (with port), host:ES-port.
     (re.compile(r"inet\[[^\]]{0,200}\]"), "<host>"),
     (re.compile(r"\[[0-9A-Fa-f:]{2,45}\](?::\d{2,5})?"), "<host>"),
-    (re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{2,5})?\b"), "<host>"),
+    (re.compile(r"(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\.?\d)(?::\d{2,5})?"), "<host>"),
+    # Bare IPv6 (any address, private or not, on any upstream host): a hex/colon token
+    # with "::" or eight groups, with at least one hex digit, and an optional zone.
+    (
+        re.compile(
+            r"(?<![\w:.])(?=[0-9A-Fa-f:]{0,39}[0-9A-Fa-f])"
+            r"(?:(?=[0-9A-Fa-f:]{0,39}::)|(?=(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]))"
+            r"[0-9A-Fa-f:]{2,39}(?:%[\w.-]{1,20})?(?![\w:])"
+        ),
+        "<host>",
+    ),
     (re.compile(r"\b[A-Za-z0-9][A-Za-z0-9_.-]{0,120}:(?:9200|9300)\b"), "<host>"),
+    # Names that only resolve inside a network (any upstream host's error page may echo
+    # them): localhost and the private-use suffixes, with an optional port.
+    (
+        re.compile(
+            r"\b(?:localhost|(?:[A-Za-z0-9-]{1,63}\.){1,8}"
+            r"(?:localdomain|local|lan|internal|intranet|corp|home\.arpa))\b(?::\d{2,5})?",
+            re.I,
+        ),
+        "<host>",
+    ),
     # GDAL virtual filesystems and file: URLs naming server paths (/vsizip//geodata/..).
     (
         re.compile(

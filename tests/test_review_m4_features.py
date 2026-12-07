@@ -101,6 +101,7 @@ async def test_assembled_payload_is_measured_not_assumed(
             "cache": {"disk_dir": str(tmp_path / "c")},
             "limits": {"max_result_bytes": 4000},
             "catalog": {"index_refresh": False},
+            "upstream": {"wfs_propertyname": True},  # the recorded fixture (old host, E30)
         }
     )
     server = make_server(config=cfg, handler=router.handle)
@@ -160,7 +161,10 @@ async def test_full_page_says_more_may_exist(srv: RgisServer, router: FixtureRou
 # ---------------------------------------------------------------- #6: attributes only, no geometry
 
 
-async def test_attributes_only_requests_no_geometry(srv: RgisServer, router: FixtureRouter) -> None:
+async def test_attributes_only_requests_no_geometry(
+    srv_propertyname: RgisServer, router: FixtureRouter
+) -> None:
+    srv = srv_propertyname  # PROPERTYNAME on: the old host's behaviour (E30)
     # Warm-up on recorded fixtures caches the record, capabilities and DescribeFeatureType.
     await call_ok(
         srv,

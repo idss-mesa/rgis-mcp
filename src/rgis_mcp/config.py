@@ -35,11 +35,16 @@ CatalogBackendName = Literal["gstore", "stac"]
 ENV_PREFIX = "RGIS_MCP_"
 ENV_DELIM = "__"
 
-#: Canonical GSToRE v3 base for the RGIS app (RESEARCH.md E1).
-GSTORE_BASE_URL = "https://gstore.unm.edu/apps/rgis/"
-#: Same backend through the RGIS site's reverse proxy (RESEARCH.md E2). Not a resilience
-#: fallback: it reaches the same servers.
-RGIS_PROXY_BASE_URL = "https://rgis.unm.edu/gstore/"
+#: Default GSToRE v3 base for the RGIS app: EDAC's new host since early December 2026,
+#: with the same app and corpus as the old one (RESEARCH.md E29).
+GSTORE_BASE_URL = "https://gstore.edacnm.org/apps/rgis/"
+#: The new host through the RGIS site's reverse proxy (what EDAC's viewer uses since
+#: 2026-12-03). Not a resilience fallback: it reaches the same backend as the new host.
+RGIS_PROXY_BASE_URL = "https://rgis.unm.edu/gstoredev/"
+#: The pre-move host and its proxy (RESEARCH.md E1, E2): 503 since 2026-12-04 (E28), kept
+#: allow-listed so that one setting switches back should EDAC restore them.
+LEGACY_GSTORE_BASE_URL = "https://gstore.unm.edu/apps/rgis/"
+LEGACY_RGIS_PROXY_BASE_URL = "https://rgis.unm.edu/gstore/"
 
 
 class ConfigError(ValueError):
@@ -56,8 +61,10 @@ class UpstreamConfig(_Section):
 
     base_url: str = Field(
         GSTORE_BASE_URL,
-        description="GSToRE v3 base URL for the RGIS app (alternative: the rgis.unm.edu/gstore "
-        "proxy, which reaches the same backend).",
+        description="GSToRE v3 base URL for the RGIS app. One of https://gstore.edacnm.org/"
+        "apps/rgis/ (default), https://rgis.unm.edu/gstoredev/ (its proxy, same backend), or "
+        "the pre-move https://gstore.unm.edu/apps/rgis/ and https://rgis.unm.edu/gstore/ "
+        "(503 since 2026-12-04; kept as fallbacks).",
     )
     user_agent_suffix: str | None = Field(
         None, description="Text appended to the User-Agent header."
@@ -85,7 +92,10 @@ class UpstreamConfig(_Section):
         10.0, gt=0, description="Timeout for download-size HEADs (a timeout reports 'unknown')."
     )
     requests_per_second: float = Field(
-        1.0, gt=0, le=5, description="Shared rate limit towards EDAC (one bucket for both hosts)."
+        1.0,
+        gt=0,
+        le=5,
+        description="Shared rate limit towards EDAC (one bucket shared by every GSToRE base).",
     )
     burst: int = Field(3, ge=1, le=10, description="Token-bucket burst.")
     max_concurrency: int = Field(2, ge=1, le=8, description="Simultaneous upstream requests.")
@@ -118,13 +128,20 @@ class UpstreamConfig(_Section):
     breaker_cooldown_s: float = Field(
         120.0, gt=0, le=3600, description="How long an open breaker refuses requests."
     )
+    wfs_propertyname: bool = Field(
+        False,
+        description="Send WFS PROPERTYNAME (field selection) upstream. Off by default: the "
+        "relocated host gstore.edacnm.org answers every GetFeature carrying PROPERTYNAME with "
+        "HTTP 520 (a UTF-8 decode error, RESEARCH.md E30), so full features are fetched and "
+        "the fields picked locally. Turn it back on when EDAC fixes the bug.",
+    )
 
     @field_validator("base_url", mode="after")
     @classmethod
     def _https_trailing_slash(cls, value: str) -> str:
         from urllib.parse import urlsplit
 
-        from rgis_mcp.gstore.endpoints import EndpointRefused, check_url
+        from rgis_mcp.gstore.endpoints import EndpointRefused, check_url, split_base
 
         if not value.startswith("https://"):
             raise ValueError("base_url must use https")
@@ -136,7 +153,11 @@ class UpstreamConfig(_Section):
             check_url("GET", value)
         except EndpointRefused as exc:
             raise ValueError(f"base_url is outside the GSToRE allow-list ({exc})") from None
-        return value
+        split = split_base(value)
+        if split is None or split[1]:
+            raise ValueError("base_url must be one of the allow-listed GSToRE bases")
+        # The canonical spelling (lower-case host, no default port).
+        return split[0]
 
 
 class CacheTTLs(_Section):

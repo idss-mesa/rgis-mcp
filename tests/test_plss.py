@@ -67,7 +67,7 @@ from tests.helpers import call_err, call_ok
 
 #: T10N R4E NMPM as recorded (v02 facts): feature gml:boundedBy of the township sample.
 REAL_ID = "NM230100N0040E0"
-REAL_BOX = (-106.568909, 35.042572, -106.462546, 35.130777)
+REAL_BOX = (-106.568799, 35.042578, -106.462556, 35.130765)  # BLM CadNSDI snapshot
 #: Section 15 of T10N R4E as recorded (A7 sample).
 SECTION_15_BOX = (-106.515488, 35.086504, -106.497686, 35.10134)
 SECTION_URL = BASE + f"datasets/{plss.SECTION_UUID}/services/ogc/wfs"
@@ -367,7 +367,7 @@ def test_fmt_bbox_is_shared() -> None:
     assert (
         fmt_bbox(REAL_BOX)
         == services_fmt_bbox(REAL_BOX)
-        == "-106.568909,35.042572,-106.462546,35.130777"
+        == "-106.568799,35.042578,-106.462556,35.130765"
     )
 
 
@@ -644,9 +644,7 @@ def test_recorder_scenarios_match_the_tool() -> None:
     keys = list(rf.scenario_keys())
     assert probe_key() in keys and window_key() in keys
     assert probe_key() in rf.PENDING_KEYS or probe_key() in FixtureRouter().manifest
-    assert (
-        fmt_bbox(section_probe_box(REAL_BOX, 15)) == "-106.509818,35.091575,-106.503909,35.096475"
-    )
+    assert fmt_bbox(section_probe_box(REAL_BOX, 15)) == "-106.509775,35.09157,-106.503873,35.09647"
 
 
 # ---------------------------------------------------------------------- callers' budgets

@@ -35,9 +35,9 @@ at the University of New Mexico. It is **not operated or endorsed by EDAC**; see
 
     Seven tools, four prompts, three guides, the reference resources and STAC 1.1 Items.
     v0.2 adds this documentation site, packaging (Docker, install script, release gates),
-    feature counts, the feature-stream fallback and the capped disk cache, all built in the
-    private repository; see the [roadmap](tools/roadmap.md). PLSS township and section
-    lookup is the one v0.2 item still planned.
+    feature counts, the feature-stream fallback, the capped disk cache and PLSS township
+    and section lookup, all built in the private repository; see the
+    [roadmap](tools/roadmap.md).
 
 !!! warning "Licence unverified"
 
@@ -295,7 +295,9 @@ rgis_resolve_place(name="Santa Fe County")
 
 Counties, tribal areas, the state and USGS quad codes resolve from bundled snapshots with
 **no** upstream request. Other names (towns, peaks, quad names) go to GSToRE's GNIS and
-quad gazetteers (one request each, cached for 7 days). See [Places](../tools/places.md).
+quad gazetteers (one request each, cached for 7 days). PLSS townships (`T10N R4E`) come
+from a bundled snapshot with no request; a section (`T10N R4E S15`) costs up to 3. See
+[Places](../tools/places.md).
 
 ## 4. Search
 
@@ -722,11 +724,11 @@ rgis-stac API; set it only in the environment.
 
 <!-- BEGIN GENERATED CONFIG (scripts/gen_config_reference.py; do not edit) -->
 
-70 settings, generated from `src/rgis_mcp/config.py`.
+71 settings, generated from `src/rgis_mcp/config.py`.
 
 | Setting (YAML path) | Environment variable | Type | Default | Description |
 | --- | --- | --- | --- | --- |
-| `upstream.base_url` | `RGIS_MCP_UPSTREAM__BASE_URL` | str | `https://gstore.unm.edu/apps/rgis/` | GSToRE v3 base URL for the RGIS app (alternative: the rgis.unm.edu/gstore proxy, which reaches the same backend). |
+| `upstream.base_url` | `RGIS_MCP_UPSTREAM__BASE_URL` | str | `https://gstore.edacnm.org/apps/rgis/` | GSToRE v3 base URL for the RGIS app. One of https://gstore.edacnm.org/apps/rgis/ (default), https://rgis.unm.edu/gstoredev/ (its proxy, same backend), or the pre-move https://gstore.unm.edu/apps/rgis/ and https://rgis.unm.edu/gstore/ (503 since 2026-12-04; kept as fallbacks). |
 | `upstream.user_agent_suffix` | `RGIS_MCP_UPSTREAM__USER_AGENT_SUFFIX` | str \| null | unset | Text appended to the User-Agent header. |
 | `upstream.connect_timeout_s` | `RGIS_MCP_UPSTREAM__CONNECT_TIMEOUT_S` | float | `10.0` | TCP/TLS connect timeout. |
 | `upstream.search_timeout_s` | `RGIS_MCP_UPSTREAM__SEARCH_TIMEOUT_S` | float | `30.0` | Read timeout for search (unfiltered searches take 12-19 s). |
@@ -736,7 +738,7 @@ rgis-stac API; set it only in the environment.
 | `upstream.metadata_timeout_s` | `RGIS_MCP_UPSTREAM__METADATA_TIMEOUT_S` | float | `45.0` | Read timeout for FGDC/ISO metadata XML (16.6 s in one probe run, E13). |
 | `upstream.ogc_timeout_s` | `RGIS_MCP_UPSTREAM__OGC_TIMEOUT_S` | float | `25.0` | Read timeout for WMS/WFS/WCS. |
 | `upstream.head_timeout_s` | `RGIS_MCP_UPSTREAM__HEAD_TIMEOUT_S` | float | `10.0` | Timeout for download-size HEADs (a timeout reports 'unknown'). |
-| `upstream.requests_per_second` | `RGIS_MCP_UPSTREAM__REQUESTS_PER_SECOND` | float | `1.0` | Shared rate limit towards EDAC (one bucket for both hosts). |
+| `upstream.requests_per_second` | `RGIS_MCP_UPSTREAM__REQUESTS_PER_SECOND` | float | `1.0` | Shared rate limit towards EDAC (one bucket shared by every GSToRE base). |
 | `upstream.burst` | `RGIS_MCP_UPSTREAM__BURST` | int | `3` | Token-bucket burst. |
 | `upstream.max_concurrency` | `RGIS_MCP_UPSTREAM__MAX_CONCURRENCY` | int | `2` | Simultaneous upstream requests. |
 | `upstream.max_requests_per_call` | `RGIS_MCP_UPSTREAM__MAX_REQUESTS_PER_CALL` | int | `8` | Most upstream requests one tool call may make. |
@@ -747,6 +749,7 @@ rgis-stac API; set it only in the environment.
 | `upstream.max_redirects` | `RGIS_MCP_UPSTREAM__MAX_REDIRECTS` | int | `2` | Redirect hops followed; each is allow-list checked. |
 | `upstream.breaker_failures` | `RGIS_MCP_UPSTREAM__BREAKER_FAILURES` | int | `3` | Consecutive failures that open a family's circuit breaker. |
 | `upstream.breaker_cooldown_s` | `RGIS_MCP_UPSTREAM__BREAKER_COOLDOWN_S` | float | `120.0` | How long an open breaker refuses requests. |
+| `upstream.wfs_propertyname` | `RGIS_MCP_UPSTREAM__WFS_PROPERTYNAME` | bool | `false` | Send WFS PROPERTYNAME (field selection) upstream. Off by default: the relocated host gstore.edacnm.org answers every GetFeature carrying PROPERTYNAME with HTTP 520 (a UTF-8 decode error, RESEARCH.md E30), so full features are fetched and the fields picked locally. Turn it back on when EDAC fixes the bug. |
 | `cache.enabled` | `RGIS_MCP_CACHE__ENABLED` | bool | `true` | Cache GSToRE responses. Off: no response is cached, but the D13 index copy still lives in the disk directory (so a restart does not re-crawl). |
 | `cache.max_entries` | `RGIS_MCP_CACHE__MAX_ENTRIES` | int | `1024` | Overall in-memory entry cap. |
 | `cache.stale_if_error_s` | `RGIS_MCP_CACHE__STALE_IF_ERROR_S` | int | `604800` | How long an expired entry may be served when a refresh fails. |
@@ -811,7 +814,7 @@ tags:
   - generated
 generated:
   by: "process:gen_tools_reference"
-  at: "2026-12-05T00:00:00Z"
+  at: "2026-12-07T00:00:00Z"
 sources:
   - id: registry
     resource: "https://github.com/idss-mesa/rgis-mcp/tree/main/src/rgis_mcp/tools"
@@ -844,7 +847,7 @@ Generated from the tool registry by `scripts/gen_tools_reference.py`; do not edi
 | Transports | http, stdio |
 | Default | on |
 | Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
-| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/folders.json`<br>`GET gstore.unm.edu/apps/rgis/search/categories.json`<br>`GET gstore.unm.edu/apps/rgis/search/datasets.json` |
+| Upstream endpoints | `GET gstore.edacnm.org/apps/rgis/folders.json`<br>`GET gstore.edacnm.org/apps/rgis/search/categories.json`<br>`GET gstore.edacnm.org/apps/rgis/search/datasets.json` |
 
 **Inputs**
 
@@ -877,7 +880,7 @@ Generated from the tool registry by `scripts/gen_tools_reference.py`; do not edi
 | Transports | http, stdio |
 | Default | on |
 | Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
-| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services.json`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/metadata/{standard}.xml`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/attributes.json`<br>`HEAD gstore.unm.edu/apps/rgis/datasets/{uuid}/{name}.{kind}.{ext}`<br>`GET gstore.unm.edu/apps/rgis/search/datasets.json`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wms` |
+| Upstream endpoints | `GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services.json`<br>`GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/metadata/{standard}.xml`<br>`GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/attributes.json`<br>`HEAD gstore.edacnm.org/apps/rgis/datasets/{uuid}/{name}.{kind}.{ext}`<br>`GET gstore.edacnm.org/apps/rgis/search/datasets.json`<br>`GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services/ogc/wms` |
 
 **Inputs**
 
@@ -921,7 +924,7 @@ Generated from the tool registry by `scripts/gen_tools_reference.py`; do not edi
 | Transports | http, stdio |
 | Default | on |
 | Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
-| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/search/datasets.json` |
+| Upstream endpoints | `GET gstore.edacnm.org/apps/rgis/search/datasets.json` |
 
 **Inputs**
 
@@ -954,7 +957,7 @@ Generated from the tool registry by `scripts/gen_tools_reference.py`; do not edi
 | Transports | http, stdio |
 | Default | on |
 | Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
-| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wfs`<br>`GET gstore.unm.edu/apps/rgis/search/{nm_gnis,nm_quads}.json`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services.json`<br>`GET gstore.unm.edu/apps/rgis/search/datasets.json`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/dataset.geojson` |
+| Upstream endpoints | `GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services/ogc/wfs`<br>`GET gstore.edacnm.org/apps/rgis/search/{nm_gnis,nm_quads}.json`<br>`GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services.json`<br>`GET gstore.edacnm.org/apps/rgis/search/datasets.json`<br>`GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/dataset.geojson` |
 
 **Inputs**
 
@@ -966,7 +969,7 @@ Generated from the tool registry by `scripts/gen_tools_reference.py`; do not edi
 | `place` | string \\| null |  | null | A place name instead of bbox. (max length 120) |
 | `limit` | integer |  | `10` | Features to return (at most 50 by default). (>= 1; <= 500) |
 | `properties` | array of string \\| null |  | null | Only these attribute fields (names from the layer). (max items 30) |
-| `include_geometry` | boolean |  | true | False: attributes only; geometry is not downloaded (smaller). |
+| `include_geometry` | boolean |  | true | False: attributes only (a smaller result). |
 | `coord_precision` | integer |  | `6` | Decimal places of coordinates. (>= 1; <= 8) |
 | `where` | object of string \\| null |  | null | field -> value equality (case-insensitive), applied to the fetched page only (WFS filters are broken upstream); results are partial. |
 | `layer` | string \\| null |  | null | A WFS typename, if several. (max length 120) |
@@ -1007,7 +1010,7 @@ Generated from the tool registry by `scripts/gen_tools_reference.py`; do not edi
 | Transports | http, stdio |
 | Default | on |
 | Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
-| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wms`<br>`GET gstore.unm.edu/apps/rgis/search/{nm_gnis,nm_quads}.json`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services.json`<br>`GET gstore.unm.edu/apps/rgis/search/datasets.json` |
+| Upstream endpoints | `GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services/ogc/wms`<br>`GET gstore.edacnm.org/apps/rgis/search/{nm_gnis,nm_quads}.json`<br>`GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services.json`<br>`GET gstore.edacnm.org/apps/rgis/search/datasets.json` |
 
 **Inputs**
 
@@ -1049,7 +1052,7 @@ Generated from the tool registry by `scripts/gen_tools_reference.py`; do not edi
 | Transports | http, stdio |
 | Default | on |
 | Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
-| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/search/{nm_gnis,nm_quads}.json`<br>`GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wfs` |
+| Upstream endpoints | `GET gstore.edacnm.org/apps/rgis/search/{nm_gnis,nm_quads}.json`<br>`GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services/ogc/wfs` |
 
 **Inputs**
 
@@ -1076,7 +1079,7 @@ Generated from the tool registry by `scripts/gen_tools_reference.py`; do not edi
 | Transports | http, stdio |
 | Default | on |
 | Annotations | readOnly=true, destructive=false, idempotent=true, openWorld=true |
-| Upstream endpoints | `GET gstore.unm.edu/apps/rgis/search/datasets.json`<br>`GET gstore.unm.edu/apps/rgis/folders.json`<br>`GET gstore.unm.edu/apps/rgis/search/{nm_gnis,nm_quads}.json` |
+| Upstream endpoints | `GET gstore.edacnm.org/apps/rgis/search/datasets.json`<br>`GET gstore.edacnm.org/apps/rgis/folders.json`<br>`GET gstore.edacnm.org/apps/rgis/search/{nm_gnis,nm_quads}.json` |
 
 **Inputs**
 
@@ -1127,7 +1130,7 @@ Generated from the tool registry by `scripts/gen_tools_reference.py`; do not edi
 
 ---
 title: "Places"
-description: "rgis_resolve_place: counties, tribal areas, USGS quads and GNIS names to WGS84 boxes; accents, name variants and projected boxes (bbox_crs)."
+description: "rgis_resolve_place: counties, tribal areas, USGS quads, GNIS names and PLSS townships and sections to WGS84 boxes; accents, name variants and projected boxes (bbox_crs)."
 type: Guide
 tags:
   - tools
@@ -1140,11 +1143,11 @@ generated:
 sources:
   - id: design
     resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/DESIGN.md"
-    title: "rgis-mcp DESIGN.md (D16 coordinates, D17 places)"
+    title: "rgis-mcp DESIGN.md (D16 coordinates, D17 places, D20 PLSS)"
     author: "team:idss-mesa"
   - id: research
     resource: "https://github.com/idss-mesa/rgis-mcp/blob/main/RESEARCH.md"
-    title: "rgis-mcp RESEARCH.md (E11, E19, E24, E25)"
+    title: "rgis-mcp RESEARCH.md (E11, E19, E24, E25, E30)"
     author: "team:idss-mesa"
 status: draft
 stale_after: "2027-06-03T00:00:00Z"
@@ -1166,8 +1169,10 @@ between the candidates.
 | `tribal` | The 38 tribal areas of the 2020 Census AIANNH layer on RGIS (bundled snapshot) | 0 |
 | `quad` | USGS 7.5-minute quad codes (`35106-A5`) from a deterministic grid; quad names from GSToRE's `nm_quads` gazetteer | 0 for a code, 1 for a name |
 | `gnis` | GSToRE's `nm_gnis` gazetteer: towns, peaks, schools and other named features | 1 |
+| `plss` | PLSS townships (bundled BLM CadNSDI snapshot) and sections (live WFS lookup); see [PLSS](#plss) | 0 for a township, up to 3 for a section |
 
-`kind="auto"` (the default) tries the local sources first and then the GNIS gazetteer.
+`kind="auto"` (the default) recognises PLSS descriptions, then tries the local sources and
+then the GNIS gazetteer.
 Gazetteer answers are cached for 7 days and always requested with `limit=10`. A
 `kind:` prefix in the name picks the kind, which matters when a name is ambiguous:
 `tribal:San Juan` is Ohkay Owingeh, `county:San Juan` is the county.
@@ -1225,16 +1230,29 @@ needs the NADCON datum-shift grids; in New Mexico the shift is tens of metres an
 across the state, and a formula without the grids would place boxes wrongly without
 saying so. Convert NAD27 data in GIS software first.
 
-## PLSS (planned for v0.2)
+## PLSS
 
-Planned for v0.2 (needs the township snapshot): `kind="plss"` for Public Land Survey
-System descriptions such as `T10N R4E` or `T10N R4E S15` on the New Mexico Principal
-Meridian. Townships will come from a bundled snapshot of the BLM CadNSDI township layer
-on RGIS (no request); a section will need a small, cached WFS lookup. The resolver is in
-the tree, but this build bundles no township snapshot yet, so a PLSS description gets a
-note asking for a `bbox` instead. A PLSS `place` in the search, map and feature tools then
-fails with `not_found`, and that note is its `details.reason` and part of its hint.
-`rgis://reference/plss` lists the accepted forms and says whether the snapshot is present.
+`kind="plss"` (or `kind="auto"`, which recognises PLSS first, or a `plss:` prefix)
+resolves Public Land Survey System descriptions such as `T10N R4E`, `T10N R4E S15`,
+`T 10 N, R 4 E, Sec. 15`, `Township 10 North Range 4 East Section 15`, a PLSSID
+(`NM230100N0040E0`) and aliquot parts (`NE1/4 SW1/4 Sec 15 T10N R4E`, `NESW`, `N2`). The
+New Mexico Principal Meridian is assumed unless another meridian is named.
+
+| Part | Source | Upstream requests |
+|---|---|---|
+| Township | A bundled snapshot of the 3,295 New Mexico townships, built once from BLM's national CadNSDI service (retrieved 2026-12-06); boxes from geometry generalized to about 10 m | 0 |
+| Section | A WFS lookup on RGIS's PLSS First Division layer at the section's computed position, then one 3 x 3-section window on a miss | up to 3 (GetCapabilities is cached) |
+| Aliquot part | Computed by halving the section's box | 0 |
+
+Sections are matched on their `FRSTDIVID`. The lookup sends no `PROPERTYNAME`, because
+the relocated GSToRE host answers any WFS request that carries it with an HTTP 520
+(RESEARCH E30); full features come back and the identifier is read from them. When the
+section is not found or the WFS fails, the candidate is the computed 1/36 of the township
+box, flagged `approximate` with a note. Aliquot parts are always approximate (lots along a
+township's north and west edges are irregular). Boxes are bounding boxes, not legal or
+survey boundaries. A PLSS `place` works in the search, map and feature tools too.
+`rgis://reference/plss` lists the accepted forms, the confidence values and the
+snapshot's source, date and counts.
 
 ## Next steps
 
@@ -1687,18 +1705,29 @@ directly ([OGC cookbook](../guides/ogc-cookbook.md)).
   which rgis-mcp converts to GeoJSON in pure Python. WFS 1.1.0 is not used for features,
   because it returns latitude/longitude axis order (RESEARCH E16); it is used only for the
   optional count (`with_count`, below).
-- **A feature request sends only `SERVICE`, `VERSION`, `REQUEST`, `TYPENAME`, `BBOX`,
-  `MAXFEATURES` and `PROPERTYNAME`**, and every GetFeature carries `MAXFEATURES`. A count
+- **A feature request sends only `SERVICE`, `VERSION`, `REQUEST`, `TYPENAME`, `BBOX` and
+  `MAXFEATURES`**, and every GetFeature carries `MAXFEATURES`. A count
   is a separate WFS 1.1.0 request with `RESULTTYPE=hits` and no `MAXFEATURES`. `FILTER`,
   `FEATUREID` and `RESOURCEID` are broken upstream and `STARTINDEX` is unreliable, so all
   four are refused before any request, on every redirect hop too (DESIGN D5, D6).
+- **No `PROPERTYNAME` by default.** The relocated host `gstore.edacnm.org` answers every
+  GetFeature that carries it with an HTTP 520 (a UTF-8 decode error, RESEARCH E30). So
+  full features are fetched (the same `MAXFEATURES` and byte caps) and the fields asked
+  for in `properties` (or, with `include_geometry=false`, every attribute field) are
+  selected locally, with the note "Upstream PROPERTYNAME disabled; attributes selected
+  locally". The result is the same as before; only the download is larger. Setting
+  `upstream.wfs_propertyname: true` sends `PROPERTYNAME` again for when EDAC fixes the bug;
+  then a 520 on a request with `PROPERTYNAME` is retried once without it, before any
+  stream fallback. While the setting is off, the client refuses any WFS request (or
+  redirect hop) that carries `PROPERTYNAME`, so nothing can send it by mistake.
 - The typename comes from GetCapabilities (cached 24 h), never from the dataset's raw name
   (DESIGN D7, RESEARCH E14). Pass `layer` only when a WFS lists several.
 - Field names given in `properties` or `where` are checked against DescribeFeatureType
-  first (cached 24 h), because a wrong PROPERTYNAME makes MapServer fail with an HTTP 520.
-  Names are case-sensitive on the WFS path; close matches are suggested. `where` values are
-  compared case-insensitively. In stream mode (below) field names in `properties` and
-  `where` are matched case-insensitively too.
+  first (cached 24 h): an unknown name is an `invalid_argument` with close matches
+  suggested (and, with `PROPERTYNAME` on, a wrong name would make MapServer fail with an
+  HTTP 520). Names are matched case-insensitively and returned in the layer's spelling.
+  `where` values are compared case-insensitively. In stream mode (below) field names in
+  `properties` and `where` are matched case-insensitively too.
 
 ## Inputs
 
@@ -1707,7 +1736,7 @@ directly ([OGC cookbook](../guides/ogc-cookbook.md)).
 | `bbox` or `place` | The area, at most **1 degree** across (`limits.max_bbox_degrees`). `bbox_crs` accepts UTM and NM State Plane boxes (see [Places](places.md)). With neither, a 0.05-degree box at the centre of the layer's extent. |
 | `limit` | 1 to `limits.max_features` (50 by default). |
 | `properties` | Only these attribute fields. Names come from `rgis_get_dataset(include=["metadata","fields"])` or from the `fields` list this tool returns. |
-| `include_geometry` | `false` returns attributes only and does not download geometry (much smaller). |
+| `include_geometry` | `false` returns attributes only (a much smaller result; the geometry is still downloaded while `PROPERTYNAME` is off, see above). |
 | `coord_precision` | Decimal places of coordinates, 1 to 8 (default 6). |
 | `where` | Up to 5 `{"FIELD": "value"}` equality tests (values compared case-insensitively), applied **on the client** to the page fetched. The result is then marked `partial: true`: matches outside that page are not seen. |
 | `with_count` | `true` also counts the features in the area (one more WFS request). See [Feature counts](#feature-counts). |
@@ -1719,8 +1748,9 @@ directly ([OGC cookbook](../guides/ogc-cookbook.md)).
   that do not fit are left out, `truncated` is true and a warning says so; large polygons
   may come back with only a `bbox` in place of their geometry.
 - WFS attributes are all typed as strings, and features have no stable id (RESEARCH E16).
-- A GetFeature is never retried. An HTTP 520 means that dataset's WFS is broken upstream;
-  it affects that dataset only.
+- A GetFeature is never retried, except the one retry without `PROPERTYNAME` described
+  above (only with `upstream.wfs_propertyname` on). Otherwise an HTTP 520 means that
+  dataset's WFS is broken upstream; it affects that dataset only.
 
 ## Feature counts
 
@@ -1825,9 +1855,9 @@ from the server's own lists, so it always matches what `resources/list`,
   GSToRE routes known to be broken, and the live circuit-breaker, cache, rate-limit and
   index state of this server.
 
-- `rgis://reference/plss` lists the PLSS descriptions `rgis_resolve_place` will accept and
-  says whether this build bundles the township snapshot they need (PLSS lookup is planned
-  for v0.2; see [Places](places.md#plss-planned-for-v02)).
+- `rgis://reference/plss` lists the PLSS descriptions `rgis_resolve_place` will accept,
+  how sections and aliquot parts are found, and the bundled township snapshot behind them
+  (BLM CadNSDI: source, date, counts and meridians; see [Places](places.md#plss)).
 
 The guides and `rgis://reference/*` documents cost **no upstream request**: they come
 from bundled files, snapshots or the server's own state.
@@ -1894,7 +1924,7 @@ layer its hits, files, bytes, size cap and last sweep) and the rate limiter. `ch
 | `rgis://reference/categories` | Categories | `application/json` | The legacy theme > subtheme > groupname labels used by vector and file datasets, with dataset counts, for rgis_search_datasets(theme=, subtheme=, groupname=). From the local index. |
 | `rgis://reference/counties` | New Mexico counties | `application/json` | The 33 counties with WGS84 bounding boxes (bundled nm_counties snapshot). |
 | `rgis://reference/endpoint-status` | Endpoint status | `application/json` | GSToRE routes and behaviours known to be broken, plus live circuit-breaker, cache and rate-limit state of this server. Read it after an upstream_unavailable error. |
-| `rgis://reference/plss` | PLSS townships | `application/json` | The PLSS (township, range, section) descriptions rgis_resolve_place accepts, and the BLM CadNSDI 2021 township snapshot behind them when it is bundled ('available' says whether it is): source, date, counts and meridians; how sections and aliquot parts are found. |
+| `rgis://reference/plss` | PLSS townships | `application/json` | The PLSS (township, range, section) descriptions rgis_resolve_place accepts, and the BLM CadNSDI township snapshot behind them when it is bundled ('available' says whether it is): source, date, counts and meridians; how sections and aliquot parts are found. |
 | `rgis://reference/search-parameters` | Search parameters | `text/markdown` | How rgis_search_datasets applies each filter: the gstore, index and gstore+filter strategies, area overlap versus GSToRE's inside-only box, latest_only, sorting, cursors and the GSToRE quirks handled. |
 | `rgis://reference/stac-profile` | STAC profile | `application/json` | How a GSToRE record maps to a STAC 1.1 Item (rgis_get_dataset as_stac, rgis://dataset/{uuid}/stac): extensions, datetime rules, assets, links and the rgis: properties. Shared contract with rgis-stac. |
 | `rgis://reference/themes` | Theme folders | `application/json` | Every folder of the RGIS theme tree (22 themes, 366 folders) with its path and id, for rgis_search_datasets(folder=...). From the bundled snapshot. |
@@ -1924,7 +1954,7 @@ layer its hits, files, bytes, size cap and last sweep) and the rate limiter. `ch
 
 ---
 title: "Roadmap"
-description: "What v0.2 adds (mostly built; PLSS planned), the raster tool in v0.3 and the rgis-stac backend in v0.4."
+description: "What v0.2 adds (built in the private repository), the raster tool in v0.3 and the rgis-stac backend in v0.4."
 type: Reference
 tags:
   - tools
@@ -1949,8 +1979,7 @@ green nightly live checks.
 
 ## v0.2
 
-Most of v0.2 is built in the private repository; it is released when the repository goes
-public.
+v0.2 is built in the private repository; it is released when the repository goes public.
 
 | Item | Status |
 |---|---|
@@ -1964,8 +1993,9 @@ public.
 | Bounded `dataset.geojson` fallback for a broken WFS (`via`, `areaApplied`, `nextCursor`) | built (see [Features](features.md#fallback-for-a-broken-wfs)) |
 | `nextBoxes` (the four quadrants of a full page's box) instead of paging | built |
 | WFS 1.1.0 `STARTINDEX` paging | dropped for v0.2: inconsistent on GSToRE's MapServer (see [Features](features.md#paging)) |
-| PLSS places (`kind=plss`: townships and sections) | planned for v0.2 (needs the township snapshot) |
+| PLSS places (`kind=plss`: townships and sections) | built: townships from a bundled BLM CadNSDI snapshot, sections live from RGIS (see [Places](places.md#plss)) |
 | Prompts `rgis_sample_vector_data`, `rgis_imagery_for_area`, `rgis_cite_datasets` | built (see [Resources and prompts](resources-and-prompts.md)) |
+| The move to the relocated host `gstore.edacnm.org`, with a workaround for its `PROPERTYNAME` bug (fields selected locally) | built (see [Features](features.md)) |
 
 The repository goes public only after EDAC has been told about the project and its
 request pattern, and the owner has confirmed it.
@@ -2024,8 +2054,8 @@ bundled file by `scripts/gen_resource_docs.py`. For the tools in detail, see the
 ## rgis-mcp agent workflow
 
 > **Pre-alpha (version 0.1.0; v0.2 in progress).** Discovery, access, feature counts and
-> the feature-stream fallback, the STAC crosswalk and four prompts work. PLSS township and
-> section lookup is planned; WCS raster subsets arrive in v0.3 (DESIGN.md section 8).
+> the feature-stream fallback, PLSS township and section lookup, the STAC crosswalk and four
+> prompts work. WCS raster subsets arrive in v0.3 (DESIGN.md section 8).
 
 RGIS is New Mexico's Resource Geographic Information System clearinghouse, run by the Earth
 Data Analysis Center (EDAC) at UNM. rgis-mcp reads it through EDAC GSToRE v3. No account or
@@ -2042,7 +2072,7 @@ key is needed.
    `county:San Juan`.
    - PLSS legal descriptions resolve when the township snapshot is bundled;
      `rgis://reference/plss` says whether it is. `T10N R4E` is a township (from the BLM
-     CadNSDI 2021 snapshot, no request), `T10N R4E S15` a section (up to 3 WFS reads) and
+     CadNSDI township snapshot, no request), `T10N R4E S15` a section (up to 3 WFS reads) and
      `NE1/4 SW1/4 Sec 15 T10N R4E` an aliquot part (computed and flagged approximate). The
      New Mexico Principal Meridian is assumed unless another is named; `kind='plss'` or a
      `plss:` prefix forces PLSS parsing. The same strings work as `place` in search,
@@ -2080,6 +2110,8 @@ key is needed.
      columns (names from `include=['metadata','fields']`), `include_geometry=false` returns attributes
      only, and `where={'FIELD': 'value'}` filters the fetched page on the client, so the
      result is marked `partial`.
+     Fields are picked locally from full features (the host's PROPERTYNAME fails), so
+     `include_geometry=false` saves output size, not download time.
      `with_count=true` adds the count in the area, a full page lists `nextBoxes` to query
      instead of paging, and a broken WFS gives stream features with `areaApplied=false`.
    - Boxes in UTM (EPSG:26912-26914, 32612-32614) or NM State Plane (32112-32114 m,
@@ -2108,7 +2140,9 @@ product) and `rgis_cite_datasets` (uuids, style).
   (`call_budget_exceeded` past that). Prefer narrow searches and small limits.
 - **Errors.** `upstream_unavailable` with a `retryAfterSeconds` detail means a family's
   circuit breaker is open; read `rgis://reference/endpoint-status` and retry later.
-  `upstream_error` after an HTTP 520 usually means one dataset's service is broken upstream;
+  `upstream_unavailable` with an HTTP 502-504 `status` means GSToRE itself is down; place
+  lookups for counties, tribal areas and quads, the theme tree and vector or file searches
+  still answer from bundled data. `upstream_error` after an HTTP 520 usually means one dataset's service is broken upstream;
   try another dataset.
 - **Licence.** RGIS terms of use are unverified. Cite EDAC/RGIS and each dataset's
   originator, and follow its use constraints. Read `rgis://guide/data-policy`, which also
@@ -2402,9 +2436,15 @@ stale_after: "2027-06-03T00:00:00Z"
 # STAC crosswalk
 
 GSToRE has no STAC, OGC API or CSW catalogue (RESEARCH E22). rgis-mcp maps each GSToRE
-record to a **STAC 1.1 Item**[^stac-spec] with a pure crosswalk, profile version **1.1.0**
+record to a **STAC 1.1 Item**[^stac-spec] with a pure crosswalk, profile version **1.2.0**
 (`crosswalk.stac.PROFILE_VERSION`). The full rule set is the resource
 `rgis://reference/stac-profile`; this page summarises it.
+
+Profile 1.2.0 (December 2026) follows GSToRE's move: every download, metadata and
+service href is built on the server's configured base (`upstream.base_url`, by default
+`https://gstore.edacnm.org/apps/rgis/`), a download link found on any of the four known
+GSToRE bases is accepted and rebuilt there, and the profile lists them as
+`acceptedBases`. Nothing else in the mapping changed from 1.1.0.
 
 ## Getting Items
 
@@ -2529,9 +2569,18 @@ EDAC. These rules are built into the client that every tool uses; no tool can by
 
 - **GET and HEAD only.** rgis-mcp never sends a request that could change anything
   (DESIGN D1).
-- **Two hosts only:** `gstore.unm.edu/apps/rgis/` and its reverse proxy
-  `rgis.unm.edu/gstore/`, which reach the same servers. Every request, and every redirect
-  hop (at most 2), is checked against an allow-list of known routes.
+- **GSToRE bases only:** `gstore.edacnm.org/apps/rgis/` (the default since GSToRE moved
+  in December 2026) and its reverse proxy `rgis.unm.edu/gstoredev/`, plus the old
+  `gstore.unm.edu/apps/rgis/` and `rgis.unm.edu/gstore/`, kept as fallbacks
+  (`upstream.base_url`). The new host and `rgis.unm.edu/gstoredev/` reach the same
+  backend; the old bases have answered 503 since 2026-12-04 and are kept only in case EDAC
+  restores them. Every request, and every redirect
+  hop (at most 2), is checked against an allow-list of known routes; a redirect may move
+  between these bases only within the same route family.
+- **No other host at run time.** The PLSS township snapshot was built once by a
+  maintainer script from BLM's CadNSDI service (`gis.blm.gov`, 9 requests on
+  2026-12-06); that host is on the script's own build-time allow-list and the server never
+  contacts it (DESIGN D20).
 - **Tools never accept URLs** (DESIGN D2). They take a uuid, a place name or an enum, and
   the server builds the URL from its own route templates.
 - **Download bodies are never fetched** (DESIGN D4). Downloads reach 23.7 GB; rgis-mcp
@@ -2543,7 +2592,7 @@ EDAC. These rules are built into the client that every tool uses; no tool can by
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `upstream.requests_per_second` | `1.0` | One token bucket shared by every tool and both hosts: 1 request per second. |
+| `upstream.requests_per_second` | `1.0` | One token bucket shared by every tool and every base: 1 request per second. |
 | `upstream.burst` | `3` | Short bursts of up to 3 requests. |
 | `upstream.max_concurrency` | `2` | At most 2 requests in flight. |
 | `upstream.max_requests_per_call` | `8` | At most 8 upstream requests per tool call; past that the call fails with `call_budget_exceeded`. Every attempt and redirect hop counts. |
@@ -2660,12 +2709,14 @@ the line is copied from the bundled file by `scripts/gen_resource_docs.py`.
 The rgis-mcp tools cover small previews. For full layers, use the OGC services in GIS
 software (QGIS, ArcGIS Pro, GDAL/OGR) or in scripts. This guide lists what works and what
 doesn't (RESEARCH.md E14-E18). `rgis_get_dataset` returns each GetCapabilities URL as `services[].capabilitiesUrl`.
-Replace `{uuid}` with the dataset id.
+Replace `{uuid}` with the dataset id. GSToRE moved to `gstore.edacnm.org` in December 2026
+(also proxied at `https://rgis.unm.edu/gstoredev/`); the old `gstore.unm.edu` and
+`rgis.unm.edu/gstore/` addresses answer 503 since 2026-12-04.
 
 ```
-https://gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wms
-https://gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wfs
-https://gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wcs
+https://gstore.edacnm.org/apps/rgis/datasets/{uuid}/services/ogc/wms
+https://gstore.edacnm.org/apps/rgis/datasets/{uuid}/services/ogc/wfs
+https://gstore.edacnm.org/apps/rgis/datasets/{uuid}/services/ogc/wcs
 ```
 
 Each dataset has its own endpoint with one layer. Vector datasets have WMS and WFS. Imagery has
@@ -2705,8 +2756,10 @@ order flips to south,west,north,east, so 1.1.1 is simpler.
 - **1.1.0** returns **lat/lon** axis order. Prefer 1.0.0 unless the client handles axis order.
 - Output is GML only, in ISO-8859-1. No GeoJSON or shapefile output from WFS: use
   `ogr2ogr` to convert, or use the zipped downloads.
-- `MAXFEATURES` and `PROPERTYNAME` work. Property names are case-sensitive and must match
-  DescribeFeatureType exactly. A wrong name gives an HTTP 520.
+- `MAXFEATURES` works. **`PROPERTYNAME` currently fails with HTTP 520 on the relocated host
+  `gstore.edacnm.org`** (a UTF-8 decode error, since 2026-12-06): leave it out and drop
+  unwanted fields on the client. Where it works, property names are case-sensitive and must
+  match DescribeFeatureType exactly; a wrong name also gives an HTTP 520.
 - **`FILTER` and `FEATUREID` are broken.** Filter by attribute on the client.
 - Every attribute is typed as a string, and features have no stable id.
 - Counting large layers (`resultType=hits`) can take 15 s or more.
@@ -2723,7 +2776,7 @@ With GDAL:
 
 ```
 ogr2ogr -f GeoJSON out.geojson \
-  "WFS:https://gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wfs?VERSION=1.0.0" \
+  "WFS:https://gstore.edacnm.org/apps/rgis/datasets/{uuid}/services/ogc/wfs?VERSION=1.0.0" \
   {typename} -spat -106.7 35.05 -106.6 35.12
 ```
 
@@ -2738,8 +2791,8 @@ ogr2ogr -f GeoJSON out.geojson \
 ### Downloads
 
 ```
-https://gstore.unm.edu/apps/rgis/datasets/{uuid}/{name}.original.{ext}
-https://gstore.unm.edu/apps/rgis/datasets/{uuid}/{name}.derived.{ext}
+https://gstore.edacnm.org/apps/rgis/datasets/{uuid}/{name}.original.{ext}
+https://gstore.edacnm.org/apps/rgis/datasets/{uuid}/{name}.derived.{ext}
 ```
 
 All downloads are zip files, from kilobytes to 23.7 GB. Check the size first (a HEAD
@@ -2797,7 +2850,7 @@ message is for people. Python tracebacks never reach the client.
 | `rate_limited` | GSToRE answered HTTP 429, or the call waited longer than `upstream.max_wait_s` for the shared rate limiter. `details.retryAfterSeconds` may say how long to wait. | Wait, then retry with fewer or smaller calls. |
 | `call_budget_exceeded` | The call needed more than `upstream.max_requests_per_call` (8) upstream requests. | Narrow the request: fewer `include` items, a smaller area, fewer counts. |
 | `upstream_error` | GSToRE failed: HTTP 500 or 520, an OGC exception report, an unparseable answer, or a shape rgis-mcp does not recognise. A 520 usually means one dataset's service or file is broken. | Try another dataset or service. Report a "shape" error, which may mean the API changed. |
-| `upstream_unavailable` | GSToRE could not be reached (network error or timeout), or a family's circuit breaker is open (`details.retryAfterSeconds`). | Read `rgis://reference/endpoint-status`, wait about 120 s, and retry. |
+| `upstream_unavailable` | GSToRE could not be reached (network error or timeout), answered HTTP 502, 503 or 504 (it is down), or a family's circuit breaker is open (`details.retryAfterSeconds`). | Read `rgis://reference/endpoint-status`, wait about 120 s, and retry. Counties, tribal areas, quads, the theme tree and vector or file searches still answer from bundled data. |
 | `feature_unavailable` | The feature exists but is not available for this dataset or in this configuration. | Read the message; use another tool or dataset. |
 | `not_available_in_http_mode` | The tool is offered over stdio only (the planned raster tool). | Run the server over stdio. |
 | `result_too_large` | The result would exceed `limits.hard_max_result_bytes`, or a map PNG would exceed `limits.max_image_bytes`. | Lower `limit`, `width` or `height`, or set `include_geometry=false`. |
@@ -2820,12 +2873,31 @@ GSToRE returns HTTP 520 when a dataset's MapServer layer or backing file is brok
 (RESEARCH E17: every LiDAR WCS tested). It affects that dataset only and is never
 retried. Use another dataset, or its download links.
 
+### Every WFS request with chosen fields fails with HTTP 520
+
+On the relocated host `gstore.edacnm.org`, any WFS GetFeature that carries `PROPERTYNAME`
+answers HTTP 520 with a UTF-8 decode error, on every layer (RESEARCH E30). rgis-mcp
+therefore does not send `PROPERTYNAME` unless `upstream.wfs_propertyname` is on; it fetches
+whole features and selects the fields itself. If you turned the setting on, turn it off
+again (`RGIS_MCP_UPSTREAM__WFS_PROPERTYNAME=false`). PLSS section lookups follow the same
+setting; on a failure they return the computed section box, flagged `approximate`.
+
 ### A circuit breaker is open
 
 `upstream_unavailable` with `retryAfterSeconds` means a family (search, records, maps,
 and so on) failed 3 times in a row and is paused for 120 s. Read
 `rgis://reference/endpoint-status` or call `rgis_ping` to see which, then wait. Cached
 answers keep being served meanwhile.
+
+### GSToRE answers 503
+
+`upstream_unavailable` with an HTTP 502, 503 or 504 `status` means GSToRE itself is down
+or has moved. In December 2026 EDAC moved GSToRE to `https://gstore.edacnm.org/apps/rgis/`,
+and the old `gstore.unm.edu` and `rgis.unm.edu/gstore/` addresses have answered 503 since
+2026-12-04. rgis-mcp uses the new host by default; if `upstream.base_url` (or
+`RGIS_MCP_UPSTREAM__BASE_URL`) still names an old address, remove it or set it to the new
+one. `rgis-mcp --print-config` shows the base in use. Only the four allow-listed GSToRE
+bases are accepted.
 
 ### "Using the bundled snapshot"
 
@@ -3055,8 +3127,12 @@ stale_after: "2027-06-03T00:00:00Z"
 - **EDAC**, the [Earth Data Analysis Center](https://edac.unm.edu){target=_blank}[^edac]
   at the University of New Mexico, runs RGIS.
 - **GSToRE v3** is EDAC's data API behind RGIS: a public, keyless, read-only REST
-  service at `https://gstore.unm.edu/apps/rgis/`, also reverse-proxied at
-  `https://rgis.unm.edu/gstore/` (the same backend, not a separate mirror). Each dataset
+  service at `https://gstore.edacnm.org/apps/rgis/`, also reverse-proxied at
+  `https://rgis.unm.edu/gstoredev/` (the same backend, not a separate mirror). EDAC moved
+  it there, without an announcement, in early December 2026: the RGIS6 viewer switched to
+  the new proxy on 2026-12-03, and the old addresses `https://gstore.unm.edu/apps/rgis/`
+  and `https://rgis.unm.edu/gstore/` answer 503 since 2026-12-04. rgis-mcp uses the new
+  host by default and keeps the old ones as configurable fallbacks. Each dataset
   also has its own OGC services: WMS and WFS (MapServer 6.0.3) and WCS for rasters, plus
   FGDC and ISO 19115 metadata.
 
@@ -3087,7 +3163,10 @@ rgis-mcp is an **independent client** developed by IDSS-MESA at the University o
 Mexico. It is **not operated, endorsed or supported by EDAC**, and nothing on this site
 speaks for EDAC or RGIS. It reads only what GSToRE publishes for everyone, with the
 [politeness rules](../guides/politeness.md) built in, and the project keeps EDAC informed
-of how it uses the API.
+of how it uses the API. One bundled file is not RGIS data: the PLSS township boxes come
+from the U.S. Bureau of Land Management's National PLSS CadNSDI service (public domain),
+retrieved once on 2026-12-06, because the relocated GSToRE host's WFS fails on the
+field-selected requests the RGIS copy would need (RESEARCH E30).
 
 ## Where questions go
 
@@ -3248,6 +3327,12 @@ to say what the software connects to. This site uses its own original artwork.
 ---8<--- https://idss-mesa.github.io/rgis-mcp/log/
 
 # Directory Update Log
+
+## 2026-12-06
+* **Update**: PLSS township and section lookup is built: the township snapshot (3,295 New Mexico townships, 3,299 features) was built from BLM's national CadNSDI service on 2026-12-06, and sections are looked up live on RGIS without `PROPERTYNAME`. Rewrote the PLSS section of [Places](tools/places.md) and marked PLSS built on the [Roadmap](tools/roadmap.md), the [home page](index.md) and [Resources and prompts](tools/resources-and-prompts.md); added PLSS costs to the [Quickstart](getting-started/quickstart.md), the build-time BLM host to [Politeness](guides/politeness.md) and the BLM source to [RGIS and EDAC](about/rgis-and-edac.md).
+* **Update**: The relocated host answers every WFS request that carries `PROPERTYNAME` with an HTTP 520 (RESEARCH E30): [Features](tools/features.md) describes the workaround (`upstream.wfs_propertyname`, off by default; fields selected locally; one retry without it when the setting is on; the client guard) and [Troubleshooting](guides/troubleshooting.md) has a new entry.
+* **Update**: GSToRE moved to `https://gstore.edacnm.org/apps/rgis/` (proxy `rgis.unm.edu/gstoredev/`), now the default base; the old `gstore.unm.edu` and `rgis.unm.edu/gstore/` bases are fallbacks. Updated [RGIS and EDAC](about/rgis-and-edac.md), [Politeness](guides/politeness.md), [Troubleshooting](guides/troubleshooting.md) (502–504 now `upstream_unavailable`) and the [STAC crosswalk](guides/stac-crosswalk.md) (profile 1.2.0).
+* **Update**: Regenerated the tool reference (endpoint hosts), the configuration table (`upstream.base_url`), the guide mirrors (OGC cookbook, agent workflow), `llms.txt` and `llms-full.txt`.
 
 ## 2026-12-05
 * **Update**: Built v0.2 features are described as built, not planned: [Features](tools/features.md) (`with_count` and `countStatus`, the `dataset.geojson` fallback with `via`, `areaApplied=false` and `nextCursor`, `nextBoxes`, the parameters actually sent), [Datasets](tools/datasets.md), the three new prompts on [Resources and prompts](tools/resources-and-prompts.md), [Install](getting-started/install.md) (install script, Docker, uninstall and `--clear-cache`), [HTTP](getting-started/http.md), [Quickstart](getting-started/quickstart.md) request costs, [Politeness](guides/politeness.md), the [Roadmap](tools/roadmap.md) and the [home page](index.md). PLSS stays planned for v0.2.

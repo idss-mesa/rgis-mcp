@@ -61,11 +61,11 @@ rgis-stac API; set it only in the environment.
 
 <!-- BEGIN GENERATED CONFIG (scripts/gen_config_reference.py; do not edit) -->
 
-70 settings, generated from `src/rgis_mcp/config.py`.
+71 settings, generated from `src/rgis_mcp/config.py`.
 
 | Setting (YAML path) | Environment variable | Type | Default | Description |
 | --- | --- | --- | --- | --- |
-| `upstream.base_url` | `RGIS_MCP_UPSTREAM__BASE_URL` | str | `https://gstore.unm.edu/apps/rgis/` | GSToRE v3 base URL for the RGIS app (alternative: the rgis.unm.edu/gstore proxy, which reaches the same backend). |
+| `upstream.base_url` | `RGIS_MCP_UPSTREAM__BASE_URL` | str | `https://gstore.edacnm.org/apps/rgis/` | GSToRE v3 base URL for the RGIS app. One of https://gstore.edacnm.org/apps/rgis/ (default), https://rgis.unm.edu/gstoredev/ (its proxy, same backend), or the pre-move https://gstore.unm.edu/apps/rgis/ and https://rgis.unm.edu/gstore/ (503 since 2026-12-04; kept as fallbacks). |
 | `upstream.user_agent_suffix` | `RGIS_MCP_UPSTREAM__USER_AGENT_SUFFIX` | str \| null | unset | Text appended to the User-Agent header. |
 | `upstream.connect_timeout_s` | `RGIS_MCP_UPSTREAM__CONNECT_TIMEOUT_S` | float | `10.0` | TCP/TLS connect timeout. |
 | `upstream.search_timeout_s` | `RGIS_MCP_UPSTREAM__SEARCH_TIMEOUT_S` | float | `30.0` | Read timeout for search (unfiltered searches take 12-19 s). |
@@ -75,7 +75,7 @@ rgis-stac API; set it only in the environment.
 | `upstream.metadata_timeout_s` | `RGIS_MCP_UPSTREAM__METADATA_TIMEOUT_S` | float | `45.0` | Read timeout for FGDC/ISO metadata XML (16.6 s in one probe run, E13). |
 | `upstream.ogc_timeout_s` | `RGIS_MCP_UPSTREAM__OGC_TIMEOUT_S` | float | `25.0` | Read timeout for WMS/WFS/WCS. |
 | `upstream.head_timeout_s` | `RGIS_MCP_UPSTREAM__HEAD_TIMEOUT_S` | float | `10.0` | Timeout for download-size HEADs (a timeout reports 'unknown'). |
-| `upstream.requests_per_second` | `RGIS_MCP_UPSTREAM__REQUESTS_PER_SECOND` | float | `1.0` | Shared rate limit towards EDAC (one bucket for both hosts). |
+| `upstream.requests_per_second` | `RGIS_MCP_UPSTREAM__REQUESTS_PER_SECOND` | float | `1.0` | Shared rate limit towards EDAC (one bucket shared by every GSToRE base). |
 | `upstream.burst` | `RGIS_MCP_UPSTREAM__BURST` | int | `3` | Token-bucket burst. |
 | `upstream.max_concurrency` | `RGIS_MCP_UPSTREAM__MAX_CONCURRENCY` | int | `2` | Simultaneous upstream requests. |
 | `upstream.max_requests_per_call` | `RGIS_MCP_UPSTREAM__MAX_REQUESTS_PER_CALL` | int | `8` | Most upstream requests one tool call may make. |
@@ -86,6 +86,7 @@ rgis-stac API; set it only in the environment.
 | `upstream.max_redirects` | `RGIS_MCP_UPSTREAM__MAX_REDIRECTS` | int | `2` | Redirect hops followed; each is allow-list checked. |
 | `upstream.breaker_failures` | `RGIS_MCP_UPSTREAM__BREAKER_FAILURES` | int | `3` | Consecutive failures that open a family's circuit breaker. |
 | `upstream.breaker_cooldown_s` | `RGIS_MCP_UPSTREAM__BREAKER_COOLDOWN_S` | float | `120.0` | How long an open breaker refuses requests. |
+| `upstream.wfs_propertyname` | `RGIS_MCP_UPSTREAM__WFS_PROPERTYNAME` | bool | `false` | Send WFS PROPERTYNAME (field selection) upstream. Off by default: the relocated host gstore.edacnm.org answers every GetFeature carrying PROPERTYNAME with HTTP 520 (a UTF-8 decode error, RESEARCH.md E30), so full features are fetched and the fields picked locally. Turn it back on when EDAC fixes the bug. |
 | `cache.enabled` | `RGIS_MCP_CACHE__ENABLED` | bool | `true` | Cache GSToRE responses. Off: no response is cached, but the D13 index copy still lives in the disk directory (so a restart does not re-crawl). |
 | `cache.max_entries` | `RGIS_MCP_CACHE__MAX_ENTRIES` | int | `1024` | Overall in-memory entry cap. |
 | `cache.stale_if_error_s` | `RGIS_MCP_CACHE__STALE_IF_ERROR_S` | int | `604800` | How long an expired entry may be served when a refresh fails. |

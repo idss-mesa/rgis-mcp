@@ -1,6 +1,6 @@
 ---
 title: "Roadmap"
-description: "What v0.2 adds (mostly built; PLSS planned), the raster tool in v0.3 and the rgis-stac backend in v0.4."
+description: "What v0.2 adds (built in the private repository), the raster tool in v0.3 and the rgis-stac backend in v0.4."
 type: Reference
 tags:
   - tools
@@ -25,8 +25,7 @@ green nightly live checks.
 
 ## v0.2
 
-Most of v0.2 is built in the private repository; it is released when the repository goes
-public.
+v0.2 is built in the private repository; it is released when the repository goes public.
 
 | Item | Status |
 |---|---|
@@ -40,8 +39,9 @@ public.
 | Bounded `dataset.geojson` fallback for a broken WFS (`via`, `areaApplied`, `nextCursor`) | built (see [Features](features.md#fallback-for-a-broken-wfs)) |
 | `nextBoxes` (the four quadrants of a full page's box) instead of paging | built |
 | WFS 1.1.0 `STARTINDEX` paging | dropped for v0.2: inconsistent on GSToRE's MapServer (see [Features](features.md#paging)) |
-| PLSS places (`kind=plss`: townships and sections) | planned for v0.2 (needs the township snapshot) |
+| PLSS places (`kind=plss`: townships and sections) | built: townships from a bundled BLM CadNSDI snapshot, sections live from RGIS (see [Places](places.md#plss)) |
 | Prompts `rgis_sample_vector_data`, `rgis_imagery_for_area`, `rgis_cite_datasets` | built (see [Resources and prompts](resources-and-prompts.md)) |
+| The move to the relocated host `gstore.edacnm.org`, with a workaround for its `PROPERTYNAME` bug (fields selected locally) | built (see [Features](features.md)) |
 
 The repository goes public only after EDAC has been told about the project and its
 request pattern, and the owner has confirmed it.

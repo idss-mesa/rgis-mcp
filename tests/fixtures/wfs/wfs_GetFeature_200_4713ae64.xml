@@ -1,0 +1,51 @@
+<?xml version='1.0' encoding="UTF-8" ?>
+<wfs:FeatureCollection
+   xmlns:ms="http://mapserver.gis.umn.edu/mapserver"
+   xmlns:wfs="http://www.opengis.net/wfs"
+   xmlns:gml="http://www.opengis.net/gml"
+   xmlns:ogc="http://www.opengis.net/ogc"
+   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+   xsi:schemaLocation="http://www.opengis.net/wfs http://schemas.opengis.net/wfs/1.0.0/WFS-basic.xsd 
+                       http://mapserver.gis.umn.edu/mapserver https://gstore.edacnm.org/apps/rgis/datasets/eab0d833-1e19-4c79-8008-ee622983fbe7/services/ogc/wfs?SERVICE=WFS&amp;VERSION=1.0.0&amp;REQUEST=DescribeFeatureType&amp;TYPENAME=PLSSFirstDivision&amp;OUTPUTFORMAT=XMLSCHEMA">
+      <gml:boundedBy>
+      	<gml:Box srsName="EPSG:4326">
+      		<gml:coordinates>-106.515488,35.086504 -106.497686,35.101340</gml:coordinates>
+      	</gml:Box>
+      </gml:boundedBy>
+<!-- WARNING: FeatureId item 'FID' not found in typename 'PLSSFirstDivision'. -->
+    <gml:featureMember>
+      <ms:PLSSFirstDivision>
+        <gml:boundedBy>
+        	<gml:Box srsName="EPSG:4326">
+        		<gml:coordinates>-106.515488,35.086504 -106.497686,35.101340</gml:coordinates>
+        	</gml:Box>
+        </gml:boundedBy>
+        <ms:msGeometry>
+        <gml:Polygon srsName="EPSG:4326">
+          <gml:outerBoundaryIs>
+            <gml:LinearRing>
+              <gml:coordinates>-106.515363,35.094110 -106.515425,35.097725 -106.515488,35.101340 -106.511054,35.101257 -106.506620,35.101175 -106.502187,35.101091 -106.497753,35.101008 -106.497774,35.097331 -106.497795,35.093654 -106.497740,35.090079 -106.497686,35.086504 -106.502111,35.086577 -106.506536,35.086650 -106.510962,35.086724 -106.515387,35.086797 -106.515375,35.090453 -106.515363,35.094110 </gml:coordinates>
+            </gml:LinearRing>
+          </gml:outerBoundaryIs>
+        </gml:Polygon>
+        </ms:msGeometry>
+        <ms:PLSSID>NM230100N0040E0</ms:PLSSID>
+        <ms:FRSTDIVID>NM230100N0040E0SN150</ms:FRSTDIVID>
+        <ms:FRSTDIVTYP>SN</ms:FRSTDIVTYP>
+        <ms:FRSTDIVTXT>Section</ms:FRSTDIVTXT>
+        <ms:FRSTDIVNO>15</ms:FRSTDIVNO>
+        <ms:FRSTDIVDUP>0</ms:FRSTDIVDUP>
+        <ms:FRSTDIVLAB>15</ms:FRSTDIVLAB>
+        <ms:SURVTYP></ms:SURVTYP>
+        <ms:SURVTYPTXT></ms:SURVTYPTXT>
+        <ms:SOURCEDATE>0</ms:SOURCEDATE>
+        <ms:SOURCEREF></ms:SOURCEREF>
+        <ms:RECRDAREAT></ms:RECRDAREAT>
+        <ms:RECRDAREAN>0.00000000000</ms:RECRDAREAN>
+        <ms:GISACRE>640.47797220100</ms:GISACRE>
+        <ms:SHAPE_Leng>0.06449151592</ms:SHAPE_Leng>
+        <ms:SHAPE_Area>0.00025621670</ms:SHAPE_Area>
+      </ms:PLSSFirstDivision>
+    </gml:featureMember>
+</wfs:FeatureCollection>
+

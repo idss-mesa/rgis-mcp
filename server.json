@@ -22,10 +22,13 @@
       "environmentVariables": [
         {
           "name": "RGIS_MCP_UPSTREAM__BASE_URL",
-          "description": "GSToRE base URL: the default, or the rgis.unm.edu proxy of the same backend.",
+          "description": "GSToRE base URL: the default gstore.edacnm.org, its rgis.unm.edu proxy, or a pre-move fallback.",
           "isRequired": false,
           "format": "string",
+          "default": "https://gstore.edacnm.org/apps/rgis/",
           "choices": [
+            "https://gstore.edacnm.org/apps/rgis/",
+            "https://rgis.unm.edu/gstoredev/",
             "https://gstore.unm.edu/apps/rgis/",
             "https://rgis.unm.edu/gstore/"
           ]

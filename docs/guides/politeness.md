@@ -33,9 +33,18 @@ EDAC. These rules are built into the client that every tool uses; no tool can by
 
 - **GET and HEAD only.** rgis-mcp never sends a request that could change anything
   (DESIGN D1).
-- **Two hosts only:** `gstore.unm.edu/apps/rgis/` and its reverse proxy
-  `rgis.unm.edu/gstore/`, which reach the same servers. Every request, and every redirect
-  hop (at most 2), is checked against an allow-list of known routes.
+- **GSToRE bases only:** `gstore.edacnm.org/apps/rgis/` (the default since GSToRE moved
+  in December 2026) and its reverse proxy `rgis.unm.edu/gstoredev/`, plus the old
+  `gstore.unm.edu/apps/rgis/` and `rgis.unm.edu/gstore/`, kept as fallbacks
+  (`upstream.base_url`). The new host and `rgis.unm.edu/gstoredev/` reach the same
+  backend; the old bases have answered 503 since 2026-12-04 and are kept only in case EDAC
+  restores them. Every request, and every redirect
+  hop (at most 2), is checked against an allow-list of known routes; a redirect may move
+  between these bases only within the same route family.
+- **No other host at run time.** The PLSS township snapshot was built once by a
+  maintainer script from BLM's CadNSDI service (`gis.blm.gov`, 9 requests on
+  2026-12-06); that host is on the script's own build-time allow-list and the server never
+  contacts it (DESIGN D20).
 - **Tools never accept URLs** (DESIGN D2). They take a uuid, a place name or an enum, and
   the server builds the URL from its own route templates.
 - **Download bodies are never fetched** (DESIGN D4). Downloads reach 23.7 GB; rgis-mcp
@@ -47,7 +56,7 @@ EDAC. These rules are built into the client that every tool uses; no tool can by
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `upstream.requests_per_second` | `1.0` | One token bucket shared by every tool and both hosts: 1 request per second. |
+| `upstream.requests_per_second` | `1.0` | One token bucket shared by every tool and every base: 1 request per second. |
 | `upstream.burst` | `3` | Short bursts of up to 3 requests. |
 | `upstream.max_concurrency` | `2` | At most 2 requests in flight. |
 | `upstream.max_requests_per_call` | `8` | At most 8 upstream requests per tool call; past that the call fails with `call_budget_exceeded`. Every attempt and redirect hop counts. |

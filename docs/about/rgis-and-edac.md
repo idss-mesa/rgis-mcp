@@ -38,8 +38,12 @@ stale_after: "2027-06-03T00:00:00Z"
 - **EDAC**, the [Earth Data Analysis Center](https://edac.unm.edu){target=_blank}[^edac]
   at the University of New Mexico, runs RGIS.
 - **GSToRE v3** is EDAC's data API behind RGIS: a public, keyless, read-only REST
-  service at `https://gstore.unm.edu/apps/rgis/`, also reverse-proxied at
-  `https://rgis.unm.edu/gstore/` (the same backend, not a separate mirror). Each dataset
+  service at `https://gstore.edacnm.org/apps/rgis/`, also reverse-proxied at
+  `https://rgis.unm.edu/gstoredev/` (the same backend, not a separate mirror). EDAC moved
+  it there, without an announcement, in early December 2026: the RGIS6 viewer switched to
+  the new proxy on 2026-12-03, and the old addresses `https://gstore.unm.edu/apps/rgis/`
+  and `https://rgis.unm.edu/gstore/` answer 503 since 2026-12-04. rgis-mcp uses the new
+  host by default and keeps the old ones as configurable fallbacks. Each dataset
   also has its own OGC services: WMS and WFS (MapServer 6.0.3) and WCS for rasters, plus
   FGDC and ISO 19115 metadata.
 
@@ -70,7 +74,10 @@ rgis-mcp is an **independent client** developed by IDSS-MESA at the University o
 Mexico. It is **not operated, endorsed or supported by EDAC**, and nothing on this site
 speaks for EDAC or RGIS. It reads only what GSToRE publishes for everyone, with the
 [politeness rules](../guides/politeness.md) built in, and the project keeps EDAC informed
-of how it uses the API.
+of how it uses the API. One bundled file is not RGIS data: the PLSS township boxes come
+from the U.S. Bureau of Land Management's National PLSS CadNSDI service (public domain),
+retrieved once on 2026-12-06, because the relocated GSToRE host's WFS fails on the
+field-selected requests the RGIS copy would need (RESEARCH E30).
 
 ## Where questions go
 

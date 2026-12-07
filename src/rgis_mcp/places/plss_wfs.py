@@ -6,8 +6,11 @@ Steps for one section of a snapshot township (:mod:`rgis_mcp.places.plss`):
    :func:`rgis_mcp.access.ogc_fetch.fetch_wfs_capabilities`, the same request and
    cache entry (24 h) as the access tools;
 2. a **probe**: one WFS 1.0.0 GetFeature with ``BBOX`` = the central third of the
-   section's computed 1/36 cell, ``PROPERTYNAME=FRSTDIVID,msGeometry`` and
-   ``MAXFEATURES=10``, matched on ``FRSTDIVID`` exactly;
+   section's computed 1/36 cell and ``MAXFEATURES=10``, matched on ``FRSTDIVID`` exactly.
+   No ``PROPERTYNAME`` by default: the relocated host answers it with HTTP 520 (RESEARCH.md
+   E30), so full features come back and ``FRSTDIVID`` is read from their attributes (the
+   box from the geometry); ``PROPERTYNAME=FRSTDIVID,msGeometry`` only with
+   ``upstream.wfs_propertyname`` on;
 3. on a miss, one **window** GetFeature over the 3 x 3 cells around it (``MAXFEATURES=40``);
 4. otherwise the computed cell, flagged approximate, with a note (a window answer that
    filled ``MAXFEATURES`` says it was cut off, not that the section does not exist).
@@ -47,7 +50,8 @@ if TYPE_CHECKING:
 PROBE_MAX_FEATURES = 10
 #: A 5 x 5 ring of sections touches the window, plus split and non-section features.
 WINDOW_MAX_FEATURES = 40
-#: A GetFeature of at most 40 section polygons is well under 1 MB.
+#: A GetFeature of at most 40 section polygons, all attributes included (about 2 KB each),
+#: is well under 1 MB.
 SECTION_MAX_BYTES = 1_000_000
 SECTION_FIELDS = "FRSTDIVID,msGeometry"
 
@@ -63,17 +67,25 @@ class SectionResult:
     note: str | None = None
 
 
-def section_params(typename: str, box: Bbox, max_features: int) -> dict[str, str]:
-    """The GetFeature query of a section lookup (also used by the fixture recorder)."""
-    return {
+def section_params(
+    typename: str, box: Bbox, max_features: int, *, propertyname: bool = False
+) -> dict[str, str]:
+    """The GetFeature query of a section lookup (also used by the fixture recorder).
+
+    ``propertyname`` (``upstream.wfs_propertyname``) adds ``PROPERTYNAME=FRSTDIVID,msGeometry``;
+    off by default, since the relocated host answers it with HTTP 520 (RESEARCH.md E30).
+    """
+    params = {
         "SERVICE": "WFS",
         "VERSION": WFS_VERSION,
         "REQUEST": "GetFeature",
         "TYPENAME": typename,
         "BBOX": fmt_bbox(box),
         "MAXFEATURES": str(max_features),
-        "PROPERTYNAME": SECTION_FIELDS,
     }
+    if propertyname:
+        params["PROPERTYNAME"] = SECTION_FIELDS
+    return params
 
 
 def match_section(
@@ -129,7 +141,9 @@ async def _get_feature(ctx: ToolContext, typename: str, box: Bbox, max_features:
         WFS,
         stats=ctx.stats,
         parts={"uuid": SECTION_UUID},
-        params=section_params(typename, box, max_features),
+        params=section_params(
+            typename, box, max_features, propertyname=ctx.config.upstream.wfs_propertyname
+        ),
         cache_family="gazetteer",
         max_bytes=SECTION_MAX_BYTES,
     )

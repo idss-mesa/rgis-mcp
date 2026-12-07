@@ -2,7 +2,7 @@
 
 rgis-mcp is a Model Context Protocol server for **RGIS**, the New Mexico Resource Geographic Information System clearinghouse run by EDAC at UNM.
 
-**Upstream API:** EDAC **GSToRE v3** at `https://gstore.unm.edu/apps/rgis/`. It is keyless and read-only, and also proxied at `https://rgis.unm.edu/gstore/`.
+**Upstream API:** EDAC **GSToRE v3** at `https://gstore.edacnm.org/apps/rgis/` (the default `upstream.base_url` since 2026-12-06), also proxied at `https://rgis.unm.edu/gstoredev/`. It is keyless and read-only. GSToRE moved there unannounced in early December 2026 (first certificate for the new host 2026-12-02; RGIS6 viewer re-pointed 2026-12-03); the old `https://gstore.unm.edu/apps/rgis/` and `https://rgis.unm.edu/gstore/` answer 503 since 2026-12-04 and stay allow-listed only as fallbacks (RESEARCH.md E28, E29; DESIGN.md D1).
 
 **Protocol:** MCP **2026-07-28**, stateless core.
 
@@ -15,8 +15,8 @@ rgis-mcp is a Model Context Protocol server for **RGIS**, the New Mexico Resourc
 - **No GDAL, pyproj or shapely.**
 
 **Where things are recorded:**
-- `DESIGN.md`: every decision (D1–D18), the tool surface, milestones and featuring checklists.
-- `RESEARCH.md`: the verified GSToRE facts (E1–E26).
+- `DESIGN.md`: every decision (D1–D20), the tool surface, milestones and featuring checklists.
+- `RESEARCH.md`: the verified GSToRE facts (E1–E30).
 - `research/`: the raw 2026-12-02 dossier and evidence, both redacted, plus `questions.md` for EDAC.
 
 **Read DESIGN.md and RESEARCH.md before changing behaviour.**
@@ -37,9 +37,9 @@ Done:
 
 - **M5:** the pure STAC 1.1 crosswalk (`crosswalk/stac.py`, `crosswalk/citation.py`; D8 import-boundary test), `rgis_get_dataset(as_stac=true)`, `rgis://dataset/{uuid}/stac` and `rgis://reference/stac-profile`, golden and schema tests against vendored STAC schemas, and the nightly live check (`tests/live/`, `.github/workflows/live.yml`, at most 12 requests).
 
-- **v0.2 (in progress, uncommitted until the owner asks):** packaging and release gates (D19), the docs site, PLSS (D20; the township snapshot waits for GSToRE, down since 2026-12-04, E28), `with_count`, `nextBoxes` and the `dataset.geojson` fallback, the WFS parameter allow-list, the capped disk cache, three more prompts. STARTINDEX paging dropped (E27).
+- **v0.2 (in progress, uncommitted until the owner asks):** packaging and release gates (D19), the docs site, PLSS (D20, done: the township snapshot was built from BLM CadNSDI at build time on 2026-12-06, 3,295 townships from 3,299 features, and is bundled; sections are looked up live on GSToRE without PROPERTYNAME, with the approximate fallback), `with_count`, `nextBoxes` and the `dataset.geojson` fallback, the WFS parameter allow-list, the capped disk cache, three more prompts. STARTINDEX paging dropped (E27). The move to the relocated host (D1 amended 2026-12-06, E29): four allow-listed bases, the new host by default, cross-base redirects only within a route family, record links rebuilt on the configured base, fixtures keyed on one canonical base, STAC profile 1.2.0, 502–504 mapped to `upstream_unavailable`, and wider `sanitize()` redaction (IPv6, private host names). The PROPERTYNAME workaround (D5 amended, E30): the new host answers every WFS GetFeature carrying PROPERTYNAME with a UTF-8 520, so `upstream.wfs_propertyname` defaults to false, fields are selected locally, a 520 is retried once without it when the switch is on, and the client refuses PROPERTYNAME while it is off; the two PLSS section fixtures without PROPERTYNAME were recorded on the new host on 2026-12-06 (both 200), and the two 520 recordings with it are kept as E30 evidence.
 
-**Next:** when GSToRE is back, `snapshot_static.py refresh plss` (owner-approved, 18 GETs) and `record_fixtures.py record --add` (2 section scenarios, then empty `PENDING_KEYS`). Tag **v0.1.0** (private) after 3 green nightly runs. Go public only per `RELEASING.md` (the Q1 decision, the history scan, the switches).
+**Next:** commit the v0.2 work and push it (only when the owner asks); ask EDAC, with the owner's confirmation, to confirm the new host, that programmatic traffic is welcome there, and to fix the PROPERTYNAME bug (E30). Tag **v0.1.0** (private) after 3 green nightly runs. Go public only per `RELEASING.md` (the Q1 decision, the history scan, the switches).
 
 ## Commands
 
@@ -57,6 +57,7 @@ uv run python scripts/record_fixtures.py record --add  # LIVE: record only new s
 uv run python scripts/snapshot_static.py check     # offline: bundled snapshots well formed
 uv run python scripts/snapshot_static.py refresh [folders categories counties tribal index]
                                                   # LIVE: 1 GET each; index is ~21 GETs over ~8 min
+uv run python scripts/snapshot_static.py refresh plss  # LIVE, explicit only: BLM CadNSDI, ~9 GETs to gis.blm.gov
 ```
 
 ```bash
@@ -75,24 +76,27 @@ uv build && uv run python scripts/check_dist.py dist
 uv run python scripts/bump_version.py X.Y.Z --date YYYY-MM-DD [--dry-run]
 python3 scripts/check_history.py                  # offline leak scan of all git history (before going public)
 uv run rgis-mcp --clear-cache                     # delete rgis-mcp's own disk cache files
-uv run python scripts/snapshot_static.py refresh plss   # LIVE, owner-approved: 18 GETs, must be named explicitly
+uv run python scripts/snapshot_static.py refresh plss   # LIVE, owner-approved, named explicitly: BLM CadNSDI (gis.blm.gov), ~9 GETs
+uv run python scripts/snapshot_static.py refresh plss --plss-source gstore   # LIVE: the RGIS harvest (18 GETs; blocked by E30)
 ```
 
 STAC goldens (`tests/golden/stac_*.json`) regenerate with `RGIS_UPDATE_GOLDEN=1 uv run pytest tests/crosswalk/test_golden_stac.py`; bump `crosswalk.stac.PROFILE_VERSION` when the mapping changes.
 
 Golden search outputs (`tests/golden/`) come from the bundled index snapshot; after `snapshot_static.py refresh index`, review and regenerate with `RGIS_UPDATE_GOLDEN=1 uv run pytest tests/test_golden_search.py`.
 
-Tests use `router` (a `FixtureRouter` serving `tests/fixtures/`), `fake` (`FakeTime`) and `make_client` from `tests/conftest.py`. A request with no fixture fails the test. To cover a new upstream response, add a scenario to `SCENARIOS` in `scripts/record_fixtures.py` and run `record --add`; do not hand-write fixtures of real responses.
+Tests use `router` (a `FixtureRouter` serving `tests/fixtures/`), `fake` (`FakeTime`) and `make_client` from `tests/conftest.py`. A request with no fixture fails the test. `srv` runs with the defaults (no PROPERTYNAME); `srv_propertyname` is the same server with `upstream.wfs_propertyname` on, for the recordings that carry PROPERTYNAME (made on the old host, which accepted it; E30). To cover a new upstream response, add a scenario to `SCENARIOS` in `scripts/record_fixtures.py` and run `record --add`; do not hand-write fixtures of real responses.
 
 ## Fixed decisions (do not re-litigate)
 
 - Tool prefix `rgis_`. Inputs are snake_case and also accept camelCase. Outputs are camelCase. Every tool has an `outputSchema`. Descriptions are at most 600 characters and end with "Next: …".
 - **WFS parameters are an allow-list (D5, enforced per hop):** SERVICE, VERSION, REQUEST, TYPENAME, BBOX, MAXFEATURES, PROPERTYNAME, RESULTTYPE=hits. No STARTINDEX paging (D6, E27). `dataset.geojson` only with `limit` ≤ 51 (D4).
-- **Upstream traffic is GET/HEAD only.** It is limited to the allow-list in `gstore/endpoints.py`, checked on every hop. Tools never accept URLs (D1, D2).
+- **No PROPERTYNAME upstream by default (D5, E30).** The relocated host answers every WFS GetFeature carrying PROPERTYNAME with HTTP 520 (a UTF-8 decode error), so it is sent only with `upstream.wfs_propertyname` on (default false). Fields are selected locally from full features; with the switch on, a 520 is retried once without it. The client refuses PROPERTYNAME on every WFS hop while the switch is off, so new code (previews, PLSS sections, anything else) must not depend on it.
+- **Upstream traffic is GET/HEAD only.** It is limited to the allow-list in `gstore/endpoints.py`, checked on every hop: `gstore.edacnm.org/apps/rgis/` (default) and `rgis.unm.edu/gstoredev/`, plus the old `gstore.unm.edu/apps/rgis/` and `rgis.unm.edu/gstore/` as fallbacks. A redirect may cross between these bases only within the same route family. `upstream.base_url` must be one of the four. Tools never accept URLs (D1, D2).
+- The one non-GSToRE host is `gis.blm.gov` (BLM CadNSDI), and only at build time: it is on the separate build allow-list of `scripts/snapshot_static.py` for the PLSS township snapshot (D20, E30; built 2026-12-06, 9 GETs). The server never contacts it. Never add it to `gstore/endpoints.py`.
 - **Always send `version=3` on search** (D3). **Never fetch download bodies** (D4). **Never use WFS FILTER or FEATUREID** (D5). Layer names come from GetCapabilities (D7).
 - **Never echo upstream HTML.** Every upstream-derived string passes through `sanitize()`. The leak markers in `sanitize.LEAK_MARKERS` and internal IPs must never appear in output, logs, fixtures or committed files (D11). Tests assert that `sanitize()` removes them. CI greps committed files for UNM internal addresses, Elasticsearch exception names, concrete `/geodata/<dir>/` paths and local scratch paths.
 - **Politeness:**
-  - one shared 1 request/s bucket, burst 3, 2 in flight;
+  - one shared 1 request/s bucket for every base, burst 3, 2 in flight;
   - at most 8 upstream requests per tool call;
   - no corpus crawling, except the D13 non-imagery index of about 20 requests a day.
 - WCS raster is off by default, stdio-only and v0.3 (D12). The crosswalk is pure: stdlib and pydantic only (D8).
@@ -119,7 +123,7 @@ Tests use `router` (a `FixtureRouter` serving `tests/fixtures/`), `fake` (`FakeT
 | `config.py` | Settings. |
 | `errors.py` | `ToolError`, `RgisApiError` and `map_api_error`. |
 | `sanitize.py` | Strips leaks from upstream text. |
-| `gstore/endpoints.py` | Route templates, the allow-list and `check_url`. |
+| `gstore/endpoints.py` | Route templates, the allow-list (`ALLOWED_PATHS`, `GSTORE_BASES`), `check_url`, `check_redirect`, `split_base` and `rebase_url`. |
 | `gstore/client.py` | `GstoreClient`, the only way upstream: `get_json`, `get_text`, `get_bytes` and `head` (cached per family), the call budget, retries, redirects and breakers. Reached as `ctx.gstore`. |
 | `gstore/cache.py`, `ratelimit.py`, `health.py` | TTL cache (single-flight, stale-if-error, disk on stdio); the shared token bucket; the per-family circuit breakers. |
 | `resources.py`, `resources_static/`, `prompts.py` | The guides (agent-workflow, data-policy, ogc-cookbook), the references, the `rgis://dataset/{uuid}` templates, the bundled snapshots and the `rgis_find_data_for_place` prompt. |

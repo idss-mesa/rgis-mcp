@@ -25,7 +25,7 @@ from tests.helpers import call_ok
 #: A vector record in the bundled index whose services[] is empty (E12).
 NO_SERVICES_UUID = "10dacb39-4410-4b51-876a-c5753f2d9766"
 SYNTH_UUID = "00000000-0000-4000-8000-0000000000aa"
-BASE = "gstore.unm.edu/apps/rgis"
+BASE = "gstore.edacnm.org/apps/rgis"
 
 
 def _hit(uuid: str = SYNTH_UUID, **over: Any) -> dict[str, Any]:

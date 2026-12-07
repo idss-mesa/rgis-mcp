@@ -130,8 +130,8 @@ async def test_wfs_without_feature_types_is_not_a_vector_layer(
 
 def test_preview_advertises_the_record_routes() -> None:
     endpoints = get_tool("rgis_preview_features").endpoints
-    assert "GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services.json" in endpoints
-    assert "GET gstore.unm.edu/apps/rgis/search/datasets.json" in endpoints
+    assert "GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services.json" in endpoints
+    assert "GET gstore.edacnm.org/apps/rgis/search/datasets.json" in endpoints
 
 
 # ---------------------------------------------------------------- render_map

@@ -42,7 +42,7 @@ ATTRIBUTION = (
 MAX_COUNTS = 6
 #: A point place (a GNIS feature) is searched as a box this many km around it.
 POINT_PAD_KM = 2.0
-SEARCH_ENDPOINT = "GET gstore.unm.edu/apps/rgis/search/datasets.json"
+SEARCH_ENDPOINT = "GET gstore.edacnm.org/apps/rgis/search/datasets.json"
 
 
 def _source(ctx: ToolContext, *, derived: list[str] | None = None) -> Source:
@@ -165,8 +165,8 @@ async def _count(ctx: ToolContext, params: dict[str, str | int | None]) -> int |
     output_model=BrowseThemesOut,
     surface="discovery",
     endpoints=[
-        "GET gstore.unm.edu/apps/rgis/folders.json",
-        "GET gstore.unm.edu/apps/rgis/search/categories.json",
+        "GET gstore.edacnm.org/apps/rgis/folders.json",
+        "GET gstore.edacnm.org/apps/rgis/search/categories.json",
         SEARCH_ENDPOINT,
     ],
 )
@@ -612,8 +612,8 @@ def _outside_nm(bbox: tuple[float, ...]) -> bool:
     surface="discovery",
     endpoints=[
         SEARCH_ENDPOINT,
-        "GET gstore.unm.edu/apps/rgis/folders.json",
-        "GET gstore.unm.edu/apps/rgis/search/{nm_gnis,nm_quads}.json",
+        "GET gstore.edacnm.org/apps/rgis/folders.json",
+        "GET gstore.edacnm.org/apps/rgis/search/{nm_gnis,nm_quads}.json",
     ],
 )
 async def rgis_search_datasets(args: SearchDatasetsIn, ctx: ToolContext) -> SearchDatasetsOut:

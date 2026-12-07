@@ -9,7 +9,8 @@ Every request to EDAC GSToRE goes through :class:`GstoreClient`:
 * **Parameter rules on every hop.** :func:`check_params` applies the family's allowed
   query parameters (D5 on the WFS; a small ``limit`` on the feature stream) to the first
   request and to the query of every redirect target. Feature-stream redirects are
-  refused outright.
+  refused outright. With ``upstream.wfs_propertyname`` off (the default, RESEARCH.md
+  E30) a WFS query carrying ``PROPERTYNAME`` is refused too, on every hop.
 * **GET and HEAD only**, never a body.
 * **Politeness.** One shared token bucket and semaphore
   (:class:`~rgis_mcp.gstore.ratelimit.RateLimiter`); at most
@@ -345,6 +346,7 @@ class GstoreClient:
         """
         check_url(method, url)
         check_params(family, _query_of(url) + list(params or ()))
+        self._check_propertyname(family, _query_of(url) + list(params or ()))
         label = endpoint_label(method, url)
         stats.record_endpoint(label)
         headers = {"Accept": accept} if accept else None
@@ -425,6 +427,7 @@ class GstoreClient:
                     # family's parameter rules on the target's own query (D5).
                     check_redirect(method, family, target)
                     check_params(family, _query_of(target))
+                    self._check_propertyname(family, _query_of(target))
                 except EndpointRefused:
                     # Never echo the Location value: it may name an internal host or path.
                     raise self._error(
@@ -479,7 +482,21 @@ class GstoreClient:
         ]
         query = fixed + extra
         check_params(route.family, query)
+        self._check_propertyname(route.family, query)
         return query
+
+    def _check_propertyname(self, family: Family, query: Sequence[tuple[str, str]]) -> None:
+        """Refuse WFS ``PROPERTYNAME`` unless ``upstream.wfs_propertyname`` is on.
+
+        The relocated host answers every GetFeature that carries it with HTTP 520
+        (RESEARCH.md E30); the tools pick fields locally instead.
+        """
+        if self.config.wfs_propertyname or family != "wfs":
+            return
+        if any(name.strip().upper() == "PROPERTYNAME" for name, _ in query):
+            raise EndpointRefused(
+                "parameter PROPERTYNAME is not sent while upstream.wfs_propertyname is off"
+            )
 
     async def _cached(
         self,

@@ -13,7 +13,7 @@ from rgis_mcp.config import GSTORE_BASE_URL, ConfigError, load_config
 
 def test_defaults_are_polite_and_keyless() -> None:
     cfg = load_config(env={})
-    assert cfg.upstream.base_url == GSTORE_BASE_URL
+    assert cfg.upstream.base_url == GSTORE_BASE_URL == "https://gstore.edacnm.org/apps/rgis/"
     assert cfg.upstream.requests_per_second == 1.0 and cfg.upstream.max_requests_per_call == 8
     assert cfg.raster.enabled is False and cfg.catalog.backend == "gstore"
     assert cfg.catalog.stac_token is None
@@ -67,7 +67,7 @@ def test_cli_check_is_offline(capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_cli_print_config(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--print-config"]) == 0
-    assert "gstore.unm.edu" in capsys.readouterr().out
+    assert "https://gstore.edacnm.org/apps/rgis/" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("text", ["- not a mapping\n", "server: [unclosed\n"])
@@ -82,12 +82,33 @@ def test_cli_missing_config_exits_2(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
+    ("url", "canonical"),
+    [
+        ("https://gstore.edacnm.org/apps/rgis/", "https://gstore.edacnm.org/apps/rgis/"),
+        ("https://GSTORE.EDACNM.ORG/apps/rgis", "https://gstore.edacnm.org/apps/rgis/"),
+        ("https://gstore.edacnm.org:443/apps/rgis/", "https://gstore.edacnm.org/apps/rgis/"),
+        ("https://rgis.unm.edu/gstoredev/", "https://rgis.unm.edu/gstoredev/"),
+        ("https://gstore.unm.edu/apps/rgis/", "https://gstore.unm.edu/apps/rgis/"),
+        ("https://rgis.unm.edu/gstore/", "https://rgis.unm.edu/gstore/"),
+    ],
+)
+def test_every_gstore_base_is_a_valid_choice(url: str, canonical: str) -> None:
+    """The new host is the default; its proxy and the pre-move bases stay one-line fallbacks."""
+    cfg = load_config(env={"RGIS_MCP_UPSTREAM__BASE_URL": url})
+    assert cfg.upstream.base_url == canonical
+
+
+@pytest.mark.parametrize(
     "url",
     [
         "https://example.org/",
         "https://gstore.unm.edu/apps/epscor/",
         "https://u:p@gstore.unm.edu/apps/rgis/",
         "https://gstore.unm.edu/apps/rgis/?x=1",
+        "https://gstore.edacnm.org/apps/epscor/",
+        "https://gstore.edacnm.org/apps/rgis/datasets/",
+        "https://rgis.unm.edu/gstorex/",
+        "https://edacnm.org/apps/rgis/",
     ],
 )
 def test_base_url_must_be_allow_listed(url: str) -> None:

@@ -158,3 +158,22 @@ def srv(
         }
     )
     return make_server(config=cfg, handler=router.handle)
+
+
+@pytest.fixture
+def srv_propertyname(
+    make_server: Callable[..., RgisServer], router: FixtureRouter, tmp_path: Path
+) -> RgisServer:
+    """:func:`srv` with ``upstream.wfs_propertyname`` on: the pre-move host's behaviour.
+
+    The recorded PROPERTYNAME fixtures come from the old host; the default (off) never
+    sends PROPERTYNAME (RESEARCH.md E30) and is covered by test_propertyname_workaround.py.
+    """
+    cfg = Config.model_validate(
+        {
+            "cache": {"disk_dir": str(tmp_path / "srv-pn-cache")},
+            "upstream": {"requests_per_second": 5, "burst": 10, "wfs_propertyname": True},
+            "catalog": {"index_refresh": False},
+        }
+    )
+    return make_server(config=cfg, handler=router.handle)

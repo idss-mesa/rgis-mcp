@@ -60,5 +60,15 @@ catalogue metadata (src/rgis_mcp/resources_static/), used as offline fallbacks:
   GET gstore.unm.edu/apps/rgis/search/datasets.json (taxonomy=vector|file),
   2026-12-02.
 
+It also bundles one snapshot that is not GSToRE data:
+
+- plss_townships.snapshot.json.gz: the PLSSID, label, principal meridian code and
+  bounding box of each of the 3,295 New Mexico townships (3,299 features) from the U.S. Bureau of Land Management's National PLSS CadNSDI
+  service (GET gis.blm.gov/arcgis/rest/services/Cadastral/BLM_Natl_PLSS_CadNSDI/
+  MapServer/1/query, STATEABBR='NM', geometry generalized to 0.0001 degrees), retrieved
+  2026-12-06 by `scripts/snapshot_static.py refresh plss` (9 GETs); this date was filled
+  in by hand from the snapshot's "retrieved" field. A work of the U.S. federal
+  government, in the public domain.
+
 tests/fixtures/ holds small recorded GSToRE responses (scrubbed of upstream internals)
 used only by the tests.

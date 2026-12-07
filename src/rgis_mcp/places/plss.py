@@ -2,14 +2,16 @@
 
 The Public Land Survey System divides New Mexico into townships (about 6 x 6 miles,
 numbered north or south of a meridian's base line and east or west of the meridian) and
-each township into 36 sections of about one square mile. RGIS serves BLM CadNSDI 2021:
+each township into 36 sections of about one square mile. The data is BLM CadNSDI:
 
-* townships: dataset ``c2bc5cff-...`` (typename ``PLSSTownship``); ``PLSSID`` is
-  ``NM`` + meridian code (2) + township number (3) + fraction (1) + N/S + range number (3)
-  + fraction (1) + E/W + duplicate code (1), e.g. ``NM230100N0040E0`` (T10N R4E, New
-  Mexico Principal Meridian). Their boxes come from the bundled
-  ``plss_townships.snapshot.json.gz`` (built by ``scripts/snapshot_static.py refresh
-  plss``), so a township costs no request;
+* townships: ``PLSSID`` is ``NM`` + meridian code (2) + township number (3) + fraction
+  (1) + N/S + range number (3) + fraction (1) + E/W + duplicate code (1), e.g.
+  ``NM230100N0040E0`` (T10N R4E, New Mexico Principal Meridian). Their boxes come from
+  the bundled ``plss_townships.snapshot.json.gz``, so a township costs no request. It is
+  built once by ``scripts/snapshot_static.py refresh plss``, by default from BLM's
+  national CadNSDI service (DESIGN.md D20; RGIS's copy, dataset ``c2bc5cff-...``,
+  typename ``PLSSTownship``, is the alternative source). The reader does not care which:
+  the snapshot's ``source`` and other keys travel in :attr:`PlssTable.meta`;
 * sections: dataset ``eab0d833-...`` (typename ``PLSSFirstDivision``); ``FRSTDIVID`` is
   the PLSSID + ``SN`` + the 2-digit section + a duplicate digit, e.g.
   ``NM230100N0040E0SN150``. They are looked up live (:mod:`rgis_mcp.places.plss_wfs`)
@@ -36,7 +38,8 @@ from rgis_mcp.textutil import fold
 Bbox = tuple[float, float, float, float]
 
 SNAPSHOT_NAME = "plss_townships"
-#: BLM CadNSDI 2021 on RGIS (pinned; the snapshot document records the township uuid).
+#: BLM CadNSDI 2021 on RGIS (pinned): the ``--plss-source gstore`` build and the fallback
+#: ``townshipsDataset`` of ``rgis://reference/plss`` when a snapshot names no dataset.
 TOWNSHIP_UUID = "c2bc5cff-3950-4eef-a757-d58f6ef8c596"
 TOWNSHIP_LAYER = "PLSSTownship"
 SECTION_UUID = "eab0d833-1e19-4c79-8008-ee622983fbe7"
@@ -576,8 +579,8 @@ def match_townships(table: PlssTable, ref: PlssRef) -> tuple[list[TownshipMatch]
 
 def _missing(table: PlssTable, what: str) -> str:
     return (
-        f"{what} is not a New Mexico PLSS township in the BLM CadNSDI 2021 snapshot "
-        f"({table.retrieved})."
+        f"{what} is not a New Mexico PLSS township in the bundled BLM CadNSDI township "
+        f"snapshot ({table.retrieved})."
     )
 
 

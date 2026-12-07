@@ -46,7 +46,9 @@ rgis_resolve_place(name="Santa Fe County")
 
 Counties, tribal areas, the state and USGS quad codes resolve from bundled snapshots with
 **no** upstream request. Other names (towns, peaks, quad names) go to GSToRE's GNIS and
-quad gazetteers (one request each, cached for 7 days). See [Places](../tools/places.md).
+quad gazetteers (one request each, cached for 7 days). PLSS townships (`T10N R4E`) come
+from a bundled snapshot with no request; a section (`T10N R4E S15`) costs up to 3. See
+[Places](../tools/places.md).
 
 ## 4. Search
 

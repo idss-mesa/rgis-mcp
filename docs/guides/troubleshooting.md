@@ -39,7 +39,7 @@ message is for people. Python tracebacks never reach the client.
 | `rate_limited` | GSToRE answered HTTP 429, or the call waited longer than `upstream.max_wait_s` for the shared rate limiter. `details.retryAfterSeconds` may say how long to wait. | Wait, then retry with fewer or smaller calls. |
 | `call_budget_exceeded` | The call needed more than `upstream.max_requests_per_call` (8) upstream requests. | Narrow the request: fewer `include` items, a smaller area, fewer counts. |
 | `upstream_error` | GSToRE failed: HTTP 500 or 520, an OGC exception report, an unparseable answer, or a shape rgis-mcp does not recognise. A 520 usually means one dataset's service or file is broken. | Try another dataset or service. Report a "shape" error, which may mean the API changed. |
-| `upstream_unavailable` | GSToRE could not be reached (network error or timeout), or a family's circuit breaker is open (`details.retryAfterSeconds`). | Read `rgis://reference/endpoint-status`, wait about 120 s, and retry. |
+| `upstream_unavailable` | GSToRE could not be reached (network error or timeout), answered HTTP 502, 503 or 504 (it is down), or a family's circuit breaker is open (`details.retryAfterSeconds`). | Read `rgis://reference/endpoint-status`, wait about 120 s, and retry. Counties, tribal areas, quads, the theme tree and vector or file searches still answer from bundled data. |
 | `feature_unavailable` | The feature exists but is not available for this dataset or in this configuration. | Read the message; use another tool or dataset. |
 | `not_available_in_http_mode` | The tool is offered over stdio only (the planned raster tool). | Run the server over stdio. |
 | `result_too_large` | The result would exceed `limits.hard_max_result_bytes`, or a map PNG would exceed `limits.max_image_bytes`. | Lower `limit`, `width` or `height`, or set `include_geometry=false`. |
@@ -62,12 +62,31 @@ GSToRE returns HTTP 520 when a dataset's MapServer layer or backing file is brok
 (RESEARCH E17: every LiDAR WCS tested). It affects that dataset only and is never
 retried. Use another dataset, or its download links.
 
+### Every WFS request with chosen fields fails with HTTP 520
+
+On the relocated host `gstore.edacnm.org`, any WFS GetFeature that carries `PROPERTYNAME`
+answers HTTP 520 with a UTF-8 decode error, on every layer (RESEARCH E30). rgis-mcp
+therefore does not send `PROPERTYNAME` unless `upstream.wfs_propertyname` is on; it fetches
+whole features and selects the fields itself. If you turned the setting on, turn it off
+again (`RGIS_MCP_UPSTREAM__WFS_PROPERTYNAME=false`). PLSS section lookups follow the same
+setting; on a failure they return the computed section box, flagged `approximate`.
+
 ### A circuit breaker is open
 
 `upstream_unavailable` with `retryAfterSeconds` means a family (search, records, maps,
 and so on) failed 3 times in a row and is paused for 120 s. Read
 `rgis://reference/endpoint-status` or call `rgis_ping` to see which, then wait. Cached
 answers keep being served meanwhile.
+
+### GSToRE answers 503
+
+`upstream_unavailable` with an HTTP 502, 503 or 504 `status` means GSToRE itself is down
+or has moved. In December 2026 EDAC moved GSToRE to `https://gstore.edacnm.org/apps/rgis/`,
+and the old `gstore.unm.edu` and `rgis.unm.edu/gstore/` addresses have answered 503 since
+2026-12-04. rgis-mcp uses the new host by default; if `upstream.base_url` (or
+`RGIS_MCP_UPSTREAM__BASE_URL`) still names an old address, remove it or set it to the new
+one. `rgis-mcp --print-config` shows the base in use. Only the four allow-listed GSToRE
+bases are accepted.
 
 ### "Using the bundled snapshot"
 

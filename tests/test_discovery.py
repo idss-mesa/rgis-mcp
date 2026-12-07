@@ -130,7 +130,11 @@ async def test_gstore_failure_falls_back_to_index(srv: RgisServer, router: Fixtu
 
 async def test_imagery_failure_is_an_error(srv: RgisServer, router: FixtureRouter) -> None:
     router.inject(Reply(503, b"busy", "text/plain"), times=2)
-    await call_err(srv, "rgis_search_datasets", {"data_type": "imagery"}, "upstream_error")
+    error = await call_err(
+        srv, "rgis_search_datasets", {"data_type": "imagery"}, "upstream_unavailable"
+    )
+    # An outage hint names only what still works without GSToRE (no imagery search).
+    assert "vector or file searches" in error["hint"] and "rgis_render_map" not in error["hint"]
 
 
 # ====================================================================== search: index

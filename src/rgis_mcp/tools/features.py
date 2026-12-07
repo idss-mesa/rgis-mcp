@@ -7,6 +7,12 @@ partial by construction. The typename comes from GetCapabilities (D7); field nam
 checked against DescribeFeatureType before use, because an unknown PROPERTYNAME makes
 MapServer fail with a 520 (E25).
 
+PROPERTYNAME is sent only with ``upstream.wfs_propertyname`` on: the relocated host answers
+every GetFeature carrying it with HTTP 520 (RESEARCH.md E30). Off (the default), full
+features are fetched (same MAXFEATURES and byte caps) and the same fields are selected
+locally; ``include_geometry=false`` drops the geometry while parsing. On, a 520 on a request
+with PROPERTYNAME is retried once without it, before any stream fallback.
+
 v0.2:
 
 * ``with_count`` adds one WFS 1.1.0 ``RESULTTYPE=hits`` request (the features in the
@@ -68,6 +74,16 @@ DEFAULT_SPAN_DEG = 0.05
 AUTO_PROPERTYNAME_MAX_CHARS = 4000
 #: Field names safe to echo back to MapServer in PROPERTYNAME (an unknown one is a 520, E25).
 _PLAIN_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_.\-]*$")
+#: With ``upstream.wfs_propertyname`` off (the default, E30) the fields PROPERTYNAME would
+#: select are picked locally from full features.
+PROPERTYNAME_OFF_NOTE = (
+    "Upstream PROPERTYNAME disabled; attributes selected locally (full features fetched)."
+)
+#: With it on, a 520 on a GetFeature with PROPERTYNAME is retried once without it.
+PROPERTYNAME_RETRY_NOTE = (
+    "The WFS refused PROPERTYNAME (HTTP 520); fetched full features without it and selected "
+    "the attributes locally."
+)
 #: Deepest ``dataset.geojson`` offset a cursor may reach (the route allows more).
 STREAM_OFFSET_CAP = 1000
 #: Largest cursor accepted (an issued one is about 100 characters).
@@ -101,9 +117,7 @@ class PreviewFeaturesIn(RgisInput):
     properties: list[str] | None = Field(
         None, max_length=30, description="Only these attribute fields (names from the layer)."
     )
-    include_geometry: bool = Field(
-        True, description="False: attributes only; geometry is not downloaded (smaller)."
-    )
+    include_geometry: bool = Field(True, description="False: attributes only (a smaller result).")
     coord_precision: int = Field(6, ge=1, le=8, description="Decimal places of coordinates.")
     where: dict[str, str] | None = Field(
         None,
@@ -268,6 +282,36 @@ def _auto_propertyname(schema: FeatureSchema) -> str | None:
         return None
     joined = ",".join(names)
     return joined if len(joined) <= AUTO_PROPERTYNAME_MAX_CHARS else None
+
+
+def _select_locally(rows: list[dict[str, Any]], names: list[str]) -> None:
+    """Keep only ``names`` (case-insensitive) in each row: PROPERTYNAME applied locally."""
+    wanted = {fold(n): n for n in names}
+    for r in rows:
+        picked: dict[str, Any] = {}
+        for key, value in (r.get("properties") or {}).items():
+            real = wanted.get(fold(key))
+            if real is not None and real not in picked:
+                picked[real] = value
+        r["properties"] = picked
+
+
+async def _get_features(ctx: ToolContext, uuid: str, params: dict[str, str | int | None]) -> str:
+    return await ctx.gstore.get_text(
+        WFS, stats=ctx.stats, parts={"uuid": uuid}, params=params, max_bytes=FEATURES_MAX_BYTES
+    )
+
+
+def _propertyname_refused(
+    ctx: ToolContext, exc: RgisApiError, params: dict[str, str | int | None]
+) -> bool:
+    """A 520 on a GetFeature that carried PROPERTYNAME, with a request left to retry."""
+    return (
+        "PROPERTYNAME" in params
+        and exc.kind == "http"
+        and exc.status == 520
+        and _remaining(ctx) >= 1
+    )
 
 
 def _feature_size(feature: Feature) -> int:
@@ -825,14 +869,14 @@ async def _stream_page(
     output_model=PreviewFeaturesOut,
     surface="features",
     endpoints=[
-        "GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wfs",
-        "GET gstore.unm.edu/apps/rgis/search/{nm_gnis,nm_quads}.json",
+        "GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services/ogc/wfs",
+        "GET gstore.edacnm.org/apps/rgis/search/{nm_gnis,nm_quads}.json",
         # choose_layer -> load_record, when the WFS lists several feature types and the
         # dataset is not in the local index.
-        "GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services.json",
-        "GET gstore.unm.edu/apps/rgis/search/datasets.json",
+        "GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services.json",
+        "GET gstore.edacnm.org/apps/rgis/search/datasets.json",
         # The fallback when a known vector dataset's WFS fails (E18): limit <= 51 only.
-        "GET gstore.unm.edu/apps/rgis/datasets/{uuid}/dataset.geojson",
+        "GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/dataset.geojson",
     ],
 )
 async def rgis_preview_features(args: PreviewFeaturesIn, ctx: ToolContext) -> PreviewFeaturesOut:
@@ -928,8 +972,8 @@ async def rgis_preview_features(args: PreviewFeaturesIn, ctx: ToolContext) -> Pr
     if args.properties or args.where:
         schema = await feature_schema(ctx, uuid, typename)
     elif attributes_only:
-        # Only an optimisation (no geometry download): a schema failure falls back to the
-        # plain GetFeature, which would have worked before.
+        # Only an optimisation (no geometry download, or with PROPERTYNAME off the same
+        # fields picked locally): a schema failure falls back to the plain GetFeature.
         try:
             schema = await feature_schema(ctx, uuid, typename)
         except ToolError as exc:
@@ -954,30 +998,49 @@ async def rgis_preview_features(args: PreviewFeaturesIn, ctx: ToolContext) -> Pr
         "BBOX": fmt_bbox(box),
         "MAXFEATURES": fetch,
     }
+    propertyname: str | None = None
     if properties is not None and schema is not None:
         geometry = (
             [schema.geometry_field] if args.include_geometry and schema.geometry_field else []
         )
-        params["PROPERTYNAME"] = ",".join(properties + geometry)
+        propertyname = ",".join(properties + geometry)
     elif attributes_only and schema is not None:
         # E16: a PROPERTYNAME of attributes only makes MapServer leave the geometry out, so
         # an attributes-only preview of large polygons does not download every vertex.
-        auto = _auto_propertyname(schema)
-        if auto is not None:
-            params["PROPERTYNAME"] = auto
+        propertyname = _auto_propertyname(schema)
+    # The attribute fields PROPERTYNAME would select: applied locally to full features when
+    # it is not sent (upstream.wfs_propertyname off, RESEARCH.md E30) or was refused.
+    select: list[str] | None = None
+    if propertyname is not None:
+        select = [n for n in propertyname.split(",") if not schema or n != schema.geometry_field]
+        if ctx.config.upstream.wfs_propertyname:
+            params["PROPERTYNAME"] = propertyname
+    # The off note is added only once full WFS features were fetched and parsed: a stream
+    # fallback does not select attributes this way, so the note would not describe it.
+    propertyname_off = select is not None and "PROPERTYNAME" not in params
     try:
-        text = await ctx.gstore.get_text(
-            WFS, stats=ctx.stats, parts={"uuid": uuid}, params=params, max_bytes=FEATURES_MAX_BYTES
-        )
+        text = await _get_features(ctx, uuid, params)
     except RgisApiError as exc:
-        err = map_api_error(exc, entity="dataset", identifier=uuid)
-        return await _fallback(ctx, args, plan, err, upstream_cause(exc), taxonomy)
+        if not _propertyname_refused(ctx, exc, params):
+            err = map_api_error(exc, entity="dataset", identifier=uuid)
+            return await _fallback(ctx, args, plan, err, upstream_cause(exc), taxonomy)
+        # E30: the relocated host answers PROPERTYNAME with a 520. Ask once without it,
+        # within the call budget, before any stream fallback.
+        del params["PROPERTYNAME"]
+        try:
+            text = await _get_features(ctx, uuid, params)
+        except RgisApiError as retry_exc:
+            err = map_api_error(retry_exc, entity="dataset", identifier=uuid)
+            return await _fallback(ctx, args, plan, err, upstream_cause(retry_exc), taxonomy)
+        notes.append(PROPERTYNAME_RETRY_NOTE)
     try:
         parsed = parse_feature_collection(
             text,
             max_features=fetch,
             include_geometry=args.include_geometry,
             coord_precision=args.coord_precision,
+            # Count truncated values only for the kept fields (the rest are dropped below).
+            select=select,
         )
     except GmlError as exc:
         unreadable = ToolError(
@@ -1007,6 +1070,10 @@ async def rgis_preview_features(args: PreviewFeaturesIn, ctx: ToolContext) -> Pr
             f"where was applied to the first {fetch} features in the area only; more matches "
             "may exist (WFS filters are broken upstream, DESIGN.md D5)."
         )
+    if select is not None and "PROPERTYNAME" not in params:
+        _select_locally(rows, select)
+        if propertyname_off:
+            notes.append(PROPERTYNAME_OFF_NOTE)
     if properties is not None:
         keep = set(properties)
         for r in rows:

@@ -28,16 +28,25 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 STAC_VERSION = "1.1.0"
-GSTORE_BASE = "https://gstore.unm.edu/apps/rgis/"
+#: Default ``base`` for rebuilt hrefs: GSToRE's host since early December 2026 (RESEARCH.md E29).
+GSTORE_BASE = "https://gstore.edacnm.org/apps/rgis/"
 PROJ_EXT = "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
 WEB_MAP_LINKS_EXT = "https://stac-extensions.github.io/web-map-links/v1.2.0/schema.json"
 SCI_EXT = "https://stac-extensions.github.io/scientific/v1.0.0/schema.json"
 #: Version of the mapping described by :func:`profile`; bump on any output change.
-PROFILE_VERSION = "1.1.0"
+PROFILE_VERSION = "1.2.0"
 
-#: Download URL prefixes accepted in a hit (RESEARCH.md E2: the rgis.unm.edu proxy serves
-#: the same API). Whatever the prefix, the asset href is rebuilt from ``base``.
-KNOWN_BASES: tuple[str, ...] = (GSTORE_BASE, "https://rgis.unm.edu/gstore/")
+#: Download URL prefixes accepted in a hit: the new host and its rgis.unm.edu/gstoredev
+#: proxy, and the pre-move gstore.unm.edu and rgis.unm.edu/gstore (RESEARCH.md E2, E28, E29),
+#: which serve the same API. Whatever the prefix, the asset href is rebuilt from ``base``.
+#: Kept equal to ``rgis_mcp.gstore.endpoints.GSTORE_BASES`` (a test checks; D8 forbids
+#: the import).
+KNOWN_BASES: tuple[str, ...] = (
+    GSTORE_BASE,
+    "https://rgis.unm.edu/gstoredev/",
+    "https://gstore.unm.edu/apps/rgis/",
+    "https://rgis.unm.edu/gstore/",
+)
 TAXONOMIES: tuple[str, ...] = ("vector", "geoimage", "file")
 #: Services a dataset type has when ``services[]`` lists no wms, wfs or wcs (RESEARCH.md E12).
 DERIVED_SERVICES: dict[str, tuple[str, ...]] = {
@@ -786,13 +795,17 @@ def _to_item(
     }
 
 
-def profile() -> dict[str, Any]:
-    """The mapping :func:`to_item` implements, machine-readable (``stac-profile``)."""
+def profile(base: str = GSTORE_BASE) -> dict[str, Any]:
+    """The mapping :func:`to_item` implements, machine-readable (``stac-profile``).
+
+    ``base`` is the base hrefs are rebuilt from (the server passes its configured one).
+    """
     return {
         "profileVersion": PROFILE_VERSION,
         "stacVersion": STAC_VERSION,
         "source": "GSToRE v3 record (search hit or datasets/{uuid}/services.json)",
-        "base": GSTORE_BASE,
+        "base": base,
+        "acceptedBases": list(KNOWN_BASES),
         "extensions": {
             "projection": {
                 "url": PROJ_EXT,
@@ -879,7 +892,8 @@ def profile() -> dict[str, Any]:
             "downloadRules": (
                 "type application/zip (every GSToRE download is a zip, E18), roles [data], "
                 "rgis:inner_format = the format key; the hit URL must match "
-                "<base>datasets/<uuid>/<name>.<original|derived>.<ext> with the record's uuid "
+                "<accepted base>datasets/<uuid>/<name>.<original|derived>.<ext> with the "
+                "record's uuid "
                 "and ext equal to its key, and the href is rebuilt from base; anything else "
                 "is dropped"
             ),

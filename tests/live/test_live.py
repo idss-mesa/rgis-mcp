@@ -243,9 +243,10 @@ async def test_county_map(live_server: RgisServer) -> None:
 
 
 async def test_county_features(live_server: RgisServer) -> None:
-    # E16: a PROPERTYNAME of attributes only leaves the geometry out; this also checks
-    # DescribeFeatureType (field names are validated against it) without downloading
-    # the county polygon.
+    # By default no PROPERTYNAME is sent (the relocated host answers it with a 520, E30):
+    # the GetFeature fetches the full county feature, polygon included, and the tool picks
+    # NAME20 and GEOID20 locally and drops the geometry. Still 3 requests; this also checks
+    # DescribeFeatureType (field names are validated against it).
     out = (
         await call(
             live_server,
@@ -268,6 +269,7 @@ async def test_county_features(live_server: RgisServer) -> None:
         "E16",
         f"properties {props}",
     )
-    drift(county.get("geometry") is None, "E16", "attributes-only GetFeature carried a geometry")
+    drift(county.get("geometry") is None, "E16", "attributes-only preview carried a geometry")
+    drift(set(props) == {"NAME20", "GEOID20"}, "E30", f"local field selection gave {sorted(props)}")
     names = {f["name"] for f in out.get("fields") or []}
     drift({"NAME20", "GEOID20"} <= names, "E16", f"DescribeFeatureType fields {sorted(names)}")

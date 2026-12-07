@@ -327,12 +327,12 @@ async def _identify(
     output_model=RenderMapOut,
     surface="maps",
     endpoints=[
-        "GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wms",
-        "GET gstore.unm.edu/apps/rgis/search/{nm_gnis,nm_quads}.json",
+        "GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services/ogc/wms",
+        "GET gstore.edacnm.org/apps/rgis/search/{nm_gnis,nm_quads}.json",
         # choose_layer -> load_record, when the WMS lists several layers and the dataset
         # is not in the local index (always the case for imagery).
-        "GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services.json",
-        "GET gstore.unm.edu/apps/rgis/search/datasets.json",
+        "GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services.json",
+        "GET gstore.edacnm.org/apps/rgis/search/datasets.json",
     ],
 )
 async def rgis_render_map(args: RenderMapIn, ctx: ToolContext) -> RenderMapOut:

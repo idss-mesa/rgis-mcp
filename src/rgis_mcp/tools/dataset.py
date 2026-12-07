@@ -36,7 +36,13 @@ from rgis_mcp.catalog.records import TAXONOMY_TO_TYPE
 from rgis_mcp.context import ToolContext
 from rgis_mcp.crosswalk import CrosswalkError, Enrichment, build_citation, to_item
 from rgis_mcp.errors import RgisApiError, ToolError, map_api_error
-from rgis_mcp.gstore.endpoints import ATTRIBUTES, DOWNLOAD, METADATA, METADATA_STANDARDS
+from rgis_mcp.gstore.endpoints import (
+    ATTRIBUTES,
+    DOWNLOAD,
+    METADATA,
+    METADATA_STANDARDS,
+    rebase_url,
+)
 from rgis_mcp.models.common import RgisInput, RgisOutput, Source, ToolResultBase
 from rgis_mcp.registry import register_tool
 from rgis_mcp.sanitize import sanitize
@@ -424,7 +430,8 @@ def _tribal(loaded: LoadedRecord, meta: MetadataSummary | None) -> bool:
     return _TRIBAL_RE.search(text) is not None
 
 
-def _metadata_out(meta: MetadataSummary) -> MetadataOut:
+def _metadata_out(meta: MetadataSummary, base: str) -> MetadataOut:
+    """The metadata block; links on any GSToRE base are moved onto ``base`` (E29)."""
     tp = meta.time_period
     return MetadataOut(
         standard=meta.standard,
@@ -446,7 +453,7 @@ def _metadata_out(meta: MetadataSummary) -> MetadataOut:
         place_keywords=list(meta.place_keywords),
         contact_organization=meta.contact_organization,
         bbox=list(meta.bbox) if meta.bbox else None,
-        online_links=list(meta.online_links),
+        online_links=list(dict.fromkeys(rebase_url(u, base) for u in meta.online_links)),
     )
 
 
@@ -466,13 +473,13 @@ def _metadata_out(meta: MetadataSummary) -> MetadataOut:
     output_model=GetDatasetOut,
     surface="metadata",
     endpoints=[
-        "GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services.json",
-        "GET gstore.unm.edu/apps/rgis/datasets/{uuid}/metadata/{standard}.xml",
-        "GET gstore.unm.edu/apps/rgis/datasets/{uuid}/attributes.json",
-        "HEAD gstore.unm.edu/apps/rgis/datasets/{uuid}/{name}.{kind}.{ext}",
-        "GET gstore.unm.edu/apps/rgis/search/datasets.json",
+        "GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services.json",
+        "GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/metadata/{standard}.xml",
+        "GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/attributes.json",
+        "HEAD gstore.edacnm.org/apps/rgis/datasets/{uuid}/{name}.{kind}.{ext}",
+        "GET gstore.edacnm.org/apps/rgis/search/datasets.json",
         # as_stac: WMS GetCapabilities for the layer names (D7; metadata cache, 24 h).
-        "GET gstore.unm.edu/apps/rgis/datasets/{uuid}/services/ogc/wms",
+        "GET gstore.edacnm.org/apps/rgis/datasets/{uuid}/services/ogc/wms",
     ],
 )
 async def rgis_get_dataset(args: GetDatasetIn, ctx: ToolContext) -> GetDatasetOut:
@@ -574,7 +581,7 @@ async def rgis_get_dataset(args: GetDatasetIn, ctx: ToolContext) -> GetDatasetOu
         ],
         downloads=downloads,
         metadata_standards=standards,
-        metadata=_metadata_out(meta) if meta else None,
+        metadata=_metadata_out(meta, ctx.gstore.base_url) if meta else None,
         fields=fields,
         citation=citation,
         licence=licence,

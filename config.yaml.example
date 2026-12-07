@@ -3,7 +3,11 @@
 # Precedence: CLI flag > environment > this file > defaults. No secrets are needed.
 
 upstream:
-  base_url: https://gstore.unm.edu/apps/rgis/   # or https://rgis.unm.edu/gstore/ (same backend)
+  base_url: https://gstore.edacnm.org/apps/rgis/  # or https://rgis.unm.edu/gstoredev/ (same backend);
+                                                # the pre-move https://gstore.unm.edu/apps/rgis/
+                                                # and https://rgis.unm.edu/gstore/ (503 since
+                                                # 2026-12-04) are accepted values, kept in case
+                                                # EDAC restores them
   requests_per_second: 1.0                      # shared by every tool; be kind to EDAC
   burst: 3
   max_concurrency: 2
@@ -11,6 +15,10 @@ upstream:
   max_attempts: 2                               # metadata GETs only: network errors, 429, 502-504
   breaker_failures: 3                           # consecutive failures that pause a family
   breaker_cooldown_s: 120
+  wfs_propertyname: false                       # false (default): never send WFS PROPERTYNAME; fields
+                                                # are picked locally. The relocated host answers
+                                                # every GetFeature with PROPERTYNAME with HTTP 520
+                                                # (RESEARCH.md E30); true once EDAC fixes it
 
 cache:
   enabled: true                                 # false: no response caching; the D13 index copy

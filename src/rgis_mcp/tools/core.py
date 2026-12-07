@@ -209,7 +209,7 @@ def _health(ctx: ToolContext) -> Health:
     input_model=PingIn,
     output_model=PingResult,
     surface="core",
-    endpoints=["GET gstore.unm.edu/apps/rgis/search/datasets.json"],
+    endpoints=["GET gstore.edacnm.org/apps/rgis/search/datasets.json"],
 )
 async def rgis_ping(args: PingIn, ctx: ToolContext) -> PingResult:
     cfg = ctx.config

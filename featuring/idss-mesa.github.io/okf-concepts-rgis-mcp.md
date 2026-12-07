@@ -43,7 +43,8 @@ System, the state's geospatial data clearinghouse run by the Earth Data Analysis
 (EDAC) at the University of New Mexico. It reads EDAC's public, keyless GSToRE v3 API
 (about 91,600 records: imagery tiles, vector layers and files) and lets AI agents:
 
-- resolve New Mexico places (counties, tribal areas, USGS quads, GNIS names) to boxes;
+- resolve New Mexico places (counties, tribal areas, USGS quads, GNIS names, PLSS
+  townships and sections) to boxes;
 - browse the RGIS theme tree and search datasets by words, folder, type, area and date;
 - read metadata, download links, citations and STAC 1.1 Items;
 - render WMS maps and preview a few WFS features as GeoJSON.

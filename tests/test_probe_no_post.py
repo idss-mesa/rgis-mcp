@@ -63,7 +63,7 @@ def test_allowed_methods_are_read_only(probe: ModuleType) -> None:
 @pytest.mark.parametrize("method", ["POST", "post", "PUT", "DELETE", "PATCH", "OPTIONS"])
 def test_write_methods_refused_before_any_socket(probe: ModuleType, method: str) -> None:
     with pytest.raises(probe.ProbeRefused):
-        probe.http(method, "https://gstore.unm.edu/apps/rgis/folders.json")
+        probe.http(method, "https://gstore.edacnm.org/apps/rgis/folders.json")
 
 
 @pytest.mark.parametrize(
@@ -75,6 +75,10 @@ def test_write_methods_refused_before_any_socket(probe: ModuleType, method: str)
         "https://gstore.unm.edu/apps/rgis/../rgisarchive/search/datasets.json",
         "https://rgis.unm.edu/wp-json/wp/v2/pages",
         "https://edacarc20.unm.edu/arcgis/rest/services/RGIS",
+        "http://gstore.edacnm.org/apps/rgis/folders.json",
+        "https://gstore.edacnm.org/apps/epscor/search/datasets.json",
+        "https://rgis.unm.edu/gstoredevx/folders.json",
+        "https://edacnm.org/apps/rgis/folders.json",
     ],
 )
 def test_hosts_and_paths_outside_allow_list_refused(probe: ModuleType, url: str) -> None:
@@ -85,6 +89,18 @@ def test_hosts_and_paths_outside_allow_list_refused(probe: ModuleType, url: str)
 def test_allow_list_admits_gstore_and_proxy(probe: ModuleType) -> None:
     probe.check_request("GET", "https://gstore.unm.edu/apps/rgis/search/datasets.json?version=3")
     probe.check_request("HEAD", "https://rgis.unm.edu/gstore/folders.json")
+    probe.check_request("GET", "https://gstore.edacnm.org/apps/rgis/search/datasets.json")
+    probe.check_request("HEAD", "https://rgis.unm.edu/gstoredev/folders.json")
+
+
+def test_probe_defaults_to_the_new_host_and_matches_the_server(probe: ModuleType) -> None:
+    from rgis_mcp.gstore.endpoints import ALLOWED_PATHS, GSTORE_BASES
+
+    assert probe.BASE == GSTORE_BASES[0] == "https://gstore.edacnm.org/apps/rgis/"
+    assert probe.ALLOWED_PATHS == ALLOWED_PATHS
+    assert set(probe.PAIRED_BASES) == set(GSTORE_BASES)
+    assert probe.PAIRED_BASES[probe.BASE] == "https://rgis.unm.edu/gstoredev/"
+    assert all(probe.PAIRED_BASES[probe.PAIRED_BASES[b]] == b for b in GSTORE_BASES)
 
 
 def test_selftest_passes(probe: ModuleType, capsys: pytest.CaptureFixture[str]) -> None:
