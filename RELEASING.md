@@ -103,7 +103,7 @@ Tick each item; do not skip ahead.
    5. **`RGIS_DOCS_DEPLOY`:** first set Settings, Pages, Source to "GitHub Actions"; then
       add the variable `RGIS_DOCS_DEPLOY=true`, re-run the Documentation workflow on `main`
       and check `https://idss-mesa.github.io/rgis-mcp/` (pages launch with status draft).
-      The site builds with MkDocs + Material (`mkdocs.yml`, `requirements-docs.txt`).
+      The site builds with Zensical from `mkdocs.yml` (`requirements-docs.txt` pins it).
    6. **MCP registry:** after PyPI shows the version, from a checkout of the tag:
 
       ```bash

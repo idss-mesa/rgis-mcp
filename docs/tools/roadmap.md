@@ -29,7 +29,7 @@ The repository went public on 2026-12-14 with the v0.2 work; the PyPI release fo
 
 | Item | Status |
 |---|---|
-| This documentation site (OKF v0.2, `llms.txt`, MkDocs + Material) | published |
+| This documentation site (OKF v0.2, `llms.txt`, Zensical) | published |
 | Docker image (HTTP on 8080, host allow-list by default, cache volume; see [Install](../getting-started/install.md#docker)) | built (not pushed to any registry) |
 | `server.json` for the MCP registry (`io.github.idss-mesa/rgis-mcp`) | built; published by hand at go-public |
 | Release workflow (PyPI; publishes only from a public repository, behind owner gates) | built |

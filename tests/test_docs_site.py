@@ -1,6 +1,6 @@
 """The documentation site is current, complete, valid OKF v0.2 and free of leaks.
 
-Hermetic: no network, no MkDocs, no upstream fixtures. The generators run offline from
+Hermetic: no network, no Zensical, no upstream fixtures. The generators run offline from
 the registry, config, resources and prompts, so every other workstream that adds a tool,
 setting, resource, prompt, error code or page has to document it here too.
 """

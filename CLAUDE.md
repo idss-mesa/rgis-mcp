@@ -6,7 +6,7 @@ rgis-mcp is a Model Context Protocol server for **RGIS**, the New Mexico Resourc
 
 **Protocol:** MCP **2026-07-28**, stateless core.
 
-**Repository:** <https://github.com/idss-mesa/rgis-mcp>. It is **public since 2026-12-14** (owner decision: go public before Q1 is answered; licence stays "unverified"), with the docs site at <https://idss-mesa.github.io/rgis-mcp/> (MkDocs + Material, the envirodata-mcp framework; deploys from `main` while `RGIS_DOCS_DEPLOY=true`). PyPI and the MCP registry follow `RELEASING.md`.
+**Repository:** <https://github.com/idss-mesa/rgis-mcp>. It is **public since 2026-12-14** (owner decision: go public before Q1 is answered; licence stays "unverified"), with the docs site at <https://idss-mesa.github.io/rgis-mcp/> (Zensical, reading an envirodata-style `mkdocs.yml`; deploys from `main` while `RGIS_DOCS_DEPLOY=true`). PyPI and the MCP registry follow `RELEASING.md`.
 
 **Stack:**
 - Python 3.11+
@@ -70,7 +70,7 @@ RGIS_LIVE=1 uv run pytest -q tests/live -m live -p no:randomly --no-cov
 uv run python scripts/gen_tools_reference.py && uv run python scripts/gen_config_reference.py \
   && uv run python scripts/gen_resource_docs.py && uv run python scripts/gen_llms_txt.py
                                                   # regenerate docs after any tool/config/resource/prompt/guide change
-uv run --with-requirements requirements-docs.txt mkdocs build --clean --strict   # build the site locally (MkDocs + Material)
+uvx --from zensical==0.0.72 zensical build --clean --strict   # build the site locally (reads mkdocs.yml)
 uv run python scripts/check_release.py            # versions, changelog date, mcp-name marker agree
 uv build && uv run python scripts/check_dist.py dist
 uv run python scripts/bump_version.py X.Y.Z --date YYYY-MM-DD [--dry-run]
@@ -118,7 +118,7 @@ Tests use `router` (a `FixtureRouter` serving `tests/fixtures/`), `fake` (`FakeT
 | `crosswalk/` | Pure (stdlib only, D8): `stac.py` (`to_item`, `parse_title_dates`, `Enrichment`, `profile`) and `citation.py`. Shared with rgis-stac. |
 | `places/plss.py`, `places/plss_wfs.py` | PLSS parsing, township snapshot lookup, section numbering and aliquots (pure); the live section probe (D20). |
 | `access/ogc_fetch.py`, `access/geojson.py` | The shared WFS GetCapabilities fetch (one cache key for all callers); the bounded `dataset.geojson` stream parser. |
-| `docs/`, `mkdocs.yml`, `featuring/`, `RELEASING.md` | The OKF docs site (MkDocs + Material) (generated parts between markers: never hand-edit them; run the generators); unsubmitted featuring drafts; the go-public checklist. |
+| `docs/`, `mkdocs.yml`, `featuring/`, `RELEASING.md` | The OKF docs site (Zensical, `mkdocs.yml` config) (generated parts between markers: never hand-edit them; run the generators); unsubmitted featuring drafts; the go-public checklist. |
 | `context.py` | `ToolContext`, with `ctx.server`. |
 | `config.py` | Settings. |
 | `errors.py` | `ToolError`, `RgisApiError` and `map_api_error`. |

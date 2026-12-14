@@ -1,6 +1,6 @@
 name: Documentation
 
-# Validates and builds the docs site (MkDocs + Material, the envirodata-mcp framework) on
+# Validates and builds the docs site (Zensical, reading the envirodata-style mkdocs.yml) on
 # every PR and push. It deploys to GitHub Pages only when every owner gate is open (see the
 # deploy job).
 
@@ -38,9 +38,7 @@ jobs:
       # OKF v0.2 conformance, nav and llms coverage, links, leaks and the gates below.
       - run: uv run pytest -q tests/test_docs_site.py --no-cov
       - name: Strict build
-        env:
-          NO_MKDOCS_2_WARNING: "1"
-        run: uv run --with-requirements requirements-docs.txt mkdocs build --clean --strict
+        run: uvx --with-requirements requirements-docs.txt --from zensical zensical build --clean --strict
       - name: Agent surface (Markdown mirror, okf meta, robots.txt)
         run: |
           uv run python scripts/gen_agent_surface.py site

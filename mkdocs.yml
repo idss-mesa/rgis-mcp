@@ -1,8 +1,9 @@
-# MkDocs + Material site configuration, the same framework as envirodata-mcp.
+# Site configuration in the MkDocs + Material format envirodata-mcp uses, built with
+# Zensical (https://zensical.org), which reads mkdocs.yml natively.
 #
 # Build locally:
-#   uv run --with -r requirements-docs.txt mkdocs serve
-#   uv run --with -r requirements-docs.txt mkdocs build --strict
+#   uvx --from zensical==0.0.72 zensical serve
+#   uvx --from zensical==0.0.72 zensical build --clean --strict
 #
 # .github/workflows/docs.yml builds on every PR and push, and deploys
 # https://idss-mesa.github.io/rgis-mcp/ from main while the repository is public and the
@@ -119,8 +120,8 @@ markdown_extensions:
       custom_checkbox: true
   - pymdownx.tilde
   - pymdownx.emoji:
-      emoji_index: !!python/name:material.extensions.emoji.twemoji
-      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+      emoji_index: !!python/name:zensical.extensions.emoji.twemoji
+      emoji_generator: !!python/name:zensical.extensions.emoji.to_svg
 
 nav:
   - Home: index.md

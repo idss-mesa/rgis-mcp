@@ -21,7 +21,7 @@ All notable changes to this project are recorded here. The format follows
 - `rgis://reference/endpoint-status` lists the move as its first known issue (status `moved`, E28/E29); the STAC profile adds `acceptedBases` and names the configured base.
 
 ### Changed
-- The repository is public (2026-12-14). The documentation site builds with MkDocs + Material (`mkdocs.yml`, `requirements-docs.txt`), the framework envirodata-mcp uses, instead of Zensical, and deploys to <https://idss-mesa.github.io/rgis-mcp/>.
+- The repository is public (2026-12-14). The documentation site is configured in `mkdocs.yml` (the envirodata-mcp layout) instead of `zensical.toml`, still built with Zensical (`requirements-docs.txt`), and deploys to <https://idss-mesa.github.io/rgis-mcp/>.
 - **The default upstream is the relocated host `https://gstore.edacnm.org/apps/rgis/`** (owner decision 2026-12-06). GSToRE moved there unannounced in early December 2026 (first certificate for the new host 2026-12-02; RGIS6 viewer re-pointed 2026-12-03), and the old hosts answer 503 since 2026-12-04. Setting `upstream.base_url` to `https://gstore.unm.edu/apps/rgis/` or `https://rgis.unm.edu/gstore/` switches back. The nightly live check, the D13 index refresh and the `--plss-source gstore` harvest now target the new host.
 - `upstream.base_url` must be exactly one of the four allowed bases; it is normalised (lower-case host, no port), and a deeper path is refused.
 - Links found in records on any allowed base (download, FGDC/ISO `onlineLinks`) are rebuilt on the configured base; tool `_meta` endpoints, `source.endpoints` and the OGC cookbook name the new host.

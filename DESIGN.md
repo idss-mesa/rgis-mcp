@@ -298,7 +298,7 @@ The config's `ogc` timeout covers WMS, WFS and WCS.
 ## 7. Featuring (both routes; prepare at v0.1, submit when the repo goes public)
 
 **A. idss-mesa.github.io** (the neon-mcp precedent)
-1. Make the repo public and deploy the docs site at `https://idss-mesa.github.io/rgis-mcp/`. It is an OKF v0.2 site with `docs/llms.txt`, `docs/llms-full.txt` and `about/ai-agents.md`, started from ameriflux-mcp's `docs/` and built since 2026-12-14 with MkDocs + Material (`mkdocs.yml`), the envirodata-mcp framework. ✅ Public and deployed 2026-12-14.
+1. Make the repo public and deploy the docs site at `https://idss-mesa.github.io/rgis-mcp/`. It is an OKF v0.2 site with `docs/llms.txt`, `docs/llms-full.txt` and `about/ai-agents.md`, started from ameriflux-mcp's `docs/` and configured since 2026-12-14 in the envirodata-mcp `mkdocs.yml` format and built with Zensical. ✅ Public and deployed 2026-12-14.
 2. Open a PR to `idss-mesa/idss-mesa.github.io` that adds:
    - `okf/concepts/rgis-mcp.md` (type "Software Repository", modelled on `okf/concepts/neon-mcp.md`)
    - a bullet in `okf/index.md`

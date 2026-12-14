@@ -226,6 +226,6 @@ tests/fixtures/_raw/
 .coverage*
 probe.json
 
-# MkDocs build output
+# Zensical build output
 site/
 tests/_staged_fixtures/

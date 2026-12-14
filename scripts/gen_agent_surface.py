@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Post-build step: make the rendered rgis-mcp site readable by AI agents.
 
-Run it after ``mkdocs build --strict``. It:
+Run it after ``zensical build --clean --strict``. It:
 
 1. Mirrors every source Markdown page, OKF v0.2 frontmatter intact, into the built site
    at the page's pretty URL plus ``index.md``:
@@ -208,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     site = Path(args.site)
     if not site.is_dir():
-        print(f"error: {site} not found; run `mkdocs build` first", file=sys.stderr)
+        print(f"error: {site} not found; run `zensical build` first", file=sys.stderr)
         return 2
     if args.check:
         problems = check(site)
