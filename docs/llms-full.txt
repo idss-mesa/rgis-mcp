@@ -36,7 +36,7 @@ at the University of New Mexico. It is **not operated or endorsed by EDAC**; see
     Seven tools, four prompts, three guides, the reference resources and STAC 1.1 Items.
     v0.2 adds this documentation site, packaging (Docker, install script, release gates),
     feature counts, the feature-stream fallback, the capped disk cache and PLSS township
-    and section lookup, all built in the private repository; see the
+    and section lookup. Not yet on PyPI: install from git. See the
     [roadmap](tools/roadmap.md).
 
 !!! warning "Licence unverified"
@@ -48,7 +48,7 @@ at the University of New Mexico. It is **not operated or endorsed by EDAC**; see
 ## Install in one minute
 
 ```bash
-uv tool install git+https://github.com/idss-mesa/rgis-mcp   # needs repository access while it is private
+uv tool install git+https://github.com/idss-mesa/rgis-mcp
 claude mcp add rgis -- rgis-mcp
 ```
 
@@ -140,9 +140,9 @@ uv tool install git+https://github.com/idss-mesa/rgis-mcp
 rgis-mcp --version
 ```
 
-While the repository is private this needs read access to
-[idss-mesa/rgis-mcp](https://github.com/idss-mesa/rgis-mcp){target=_blank}[^repo] (an SSH
-key or a GitHub credential helper). `uv tool install` puts `rgis-mcp` on your `PATH`
+This installs from the public repository
+[idss-mesa/rgis-mcp](https://github.com/idss-mesa/rgis-mcp){target=_blank}[^repo]; no
+credentials are needed. `uv tool install` puts `rgis-mcp` on your `PATH`
 (usually `~/.local/bin`).
 
 For development, work from a clone instead:
@@ -163,8 +163,7 @@ uvx rgis-mcp --version
 claude mcp add rgis -- uvx rgis-mcp
 ```
 
-Nothing is published to PyPI while the repository is private; this works after the first
-public release. `uvx` runs rgis-mcp in a temporary environment and puts nothing on your
+rgis-mcp is not on PyPI yet; this works after the first PyPI release. `uvx` runs rgis-mcp in a temporary environment and puts nothing on your
 `PATH`, so register `uvx rgis-mcp` as the command, as above. For a persistent install use
 `uv tool install rgis-mcp` and then `claude mcp add rgis -- rgis-mcp`.
 
@@ -1954,7 +1953,7 @@ layer its hits, files, bytes, size cap and last sweep) and the rate limiter. `ch
 
 ---
 title: "Roadmap"
-description: "What v0.2 adds (built in the private repository), the raster tool in v0.3 and the rgis-stac backend in v0.4."
+description: "What v0.2 adds (the public release), the raster tool in v0.3 and the rgis-stac backend in v0.4."
 type: Reference
 tags:
   - tools
@@ -1979,11 +1978,11 @@ green nightly live checks.
 
 ## v0.2
 
-v0.2 is built in the private repository; it is released when the repository goes public.
+The repository went public on 2026-12-14 with the v0.2 work; the PyPI release follows.
 
 | Item | Status |
 |---|---|
-| This documentation site (OKF v0.2, `llms.txt`) | built; published when the repository is public |
+| This documentation site (OKF v0.2, `llms.txt`, MkDocs + Material) | published |
 | Docker image (HTTP on 8080, host allow-list by default, cache volume; see [Install](../getting-started/install.md#docker)) | built (not pushed to any registry) |
 | `server.json` for the MCP registry (`io.github.idss-mesa/rgis-mcp`) | built; published by hand at go-public |
 | Release workflow (PyPI; publishes only from a public repository, behind owner gates) | built |
@@ -3327,6 +3326,9 @@ to say what the software connects to. This site uses its own original artwork.
 ---8<--- https://idss-mesa.github.io/rgis-mcp/log/
 
 # Directory Update Log
+
+## 2026-12-14
+* **Update**: The repository is public and this site is published at <https://idss-mesa.github.io/rgis-mcp/>. The site now builds with MkDocs + Material (`mkdocs.yml`, `requirements-docs.txt`), the same framework as envirodata-mcp, replacing Zensical; the OKF frontmatter, generators, `llms.txt` and the agent surface are unchanged. Updated the [home page](index.md), [Install](getting-started/install.md) and the [Roadmap](tools/roadmap.md) for the public release.
 
 ## 2026-12-06
 * **Update**: PLSS township and section lookup is built: the township snapshot (3,295 New Mexico townships, 3,299 features) was built from BLM's national CadNSDI service on 2026-12-06, and sections are looked up live on RGIS without `PROPERTYNAME`. Rewrote the PLSS section of [Places](tools/places.md) and marked PLSS built on the [Roadmap](tools/roadmap.md), the [home page](index.md) and [Resources and prompts](tools/resources-and-prompts.md); added PLSS costs to the [Quickstart](getting-started/quickstart.md), the build-time BLM host to [Politeness](guides/politeness.md) and the BLM source to [RGIS and EDAC](about/rgis-and-edac.md).

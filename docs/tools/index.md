@@ -8,4 +8,4 @@
 * [Maps](maps.md) - rgis_render_map: WMS PNG maps in EPSG:4326 with layer names from GetCapabilities, size caps and identify at a point.
 * [Features](features.md) - rgis_preview_features: up to 50 WFS features as GeoJSON for a small area, chosen columns, client-side where, optional counts, nextBoxes and the feature-stream fallback.
 * [Resources and prompts](resources-and-prompts.md) - The guides, reference resources, dataset templates and prompts (generated table), and rgis_ping.
-* [Roadmap](roadmap.md) - What v0.2 adds (built in the private repository), the raster tool in v0.3 and the rgis-stac backend in v0.4.
+* [Roadmap](roadmap.md) - What v0.2 adds (the public release), the raster tool in v0.3 and the rgis-stac backend in v0.4.

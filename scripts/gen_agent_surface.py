@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Post-build step: make the rendered rgis-mcp site readable by AI agents.
 
-Run it after ``zensical build --clean --strict``. It:
+Run it after ``mkdocs build --strict``. It:
 
 1. Mirrors every source Markdown page, OKF v0.2 frontmatter intact, into the built site
    at the page's pretty URL plus ``index.md``:
@@ -16,7 +16,7 @@ Run it after ``zensical build --clean --strict``. It:
 4. Deletes the empty objects.inv stub the build emits.
 
 ``--check`` verifies an already post-processed site (mirrors, head links, robots.txt)
-without changing it. The base URL comes from ``site_url`` in zensical.toml.
+without changing it. The base URL comes from ``site_url`` in mkdocs.yml.
 
 Adapted from idss-mesa/ameriflux-mcp ``scripts/postbuild_agent_surface.py`` (MIT; see
 NOTICE). Needs only the standard library and PyYAML (an rgis_mcp dependency). It writes
@@ -62,10 +62,21 @@ AI_AGENTS = (
 )
 
 
+class _MkdocsLoader(yaml.SafeLoader):
+    """SafeLoader that reads mkdocs.yml's ``!!python/name:`` tags as None."""
+
+
+_MkdocsLoader.add_multi_constructor("tag:yaml.org,2002:python/", lambda _l, _s, _n: None)
+
+
+def mkdocs_config() -> dict[str, Any]:
+    """mkdocs.yml as a dict (``!!python/name:`` tags become None)."""
+    data = yaml.load((ROOT / "mkdocs.yml").read_text(encoding="utf-8"), Loader=_MkdocsLoader)  # noqa: S506
+    return data if isinstance(data, dict) else {}
+
+
 def site_url() -> str:
-    text = (ROOT / "zensical.toml").read_text(encoding="utf-8")
-    m = re.search(r'^site_url\s*=\s*"([^"]+)"', text, re.MULTILINE)
-    return (m.group(1) if m else "/").rstrip("/") + "/"
+    return str(mkdocs_config().get("site_url") or "/").rstrip("/") + "/"
 
 
 def frontmatter(path: Path) -> dict[str, Any]:
@@ -197,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     site = Path(args.site)
     if not site.is_dir():
-        print(f"error: {site} not found; run `zensical build` first", file=sys.stderr)
+        print(f"error: {site} not found; run `mkdocs build` first", file=sys.stderr)
         return 2
     if args.check:
         problems = check(site)

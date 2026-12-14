@@ -43,9 +43,9 @@ uv tool install git+https://github.com/idss-mesa/rgis-mcp
 rgis-mcp --version
 ```
 
-While the repository is private this needs read access to
-[idss-mesa/rgis-mcp](https://github.com/idss-mesa/rgis-mcp){target=_blank}[^repo] (an SSH
-key or a GitHub credential helper). `uv tool install` puts `rgis-mcp` on your `PATH`
+This installs from the public repository
+[idss-mesa/rgis-mcp](https://github.com/idss-mesa/rgis-mcp){target=_blank}[^repo]; no
+credentials are needed. `uv tool install` puts `rgis-mcp` on your `PATH`
 (usually `~/.local/bin`).
 
 For development, work from a clone instead:
@@ -66,8 +66,7 @@ uvx rgis-mcp --version
 claude mcp add rgis -- uvx rgis-mcp
 ```
 
-Nothing is published to PyPI while the repository is private; this works after the first
-public release. `uvx` runs rgis-mcp in a temporary environment and puts nothing on your
+rgis-mcp is not on PyPI yet; this works after the first PyPI release. `uvx` runs rgis-mcp in a temporary environment and puts nothing on your
 `PATH`, so register `uvx rgis-mcp` as the command, as above. For a persistent install use
 `uv tool install rgis-mcp` and then `claude mcp add rgis -- rgis-mcp`.
 

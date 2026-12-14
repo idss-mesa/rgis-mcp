@@ -60,7 +60,8 @@ Tick each item; do not skip ahead.
    rgis-mcp, so no Q9 note or acknowledgement wait is needed (research/questions.md).
 2. **Q1 decision (licence).** The owner decides whether Q1 (RGIS terms of use and
    redistribution) must be answered before going public, and records the decision in
-   DESIGN.md §8 and research/questions.md so the two agree. Until Q1 is settled:
+   DESIGN.md §8 and research/questions.md so the two agree. **Done (2026-12-14): the owner
+   decided to go public before Q1 is answered.** Until Q1 is settled:
    - the sdist ships no tests or recorded fixtures (`pyproject.toml` sdist `include`,
      enforced by `scripts/check_dist.py`);
    - the licence block stays `"status": "unverified"` (D10).
@@ -73,7 +74,7 @@ Tick each item; do not skip ahead.
 
    It reads the leak regex and exemptions from the `leak-check` step of ci.yml and scans
    every blob of every commit on every ref (decompressing `*.gz`), plus commit messages and
-   annotated tags. It must print `history clean`. If it reports findings, stop: the history
+   annotated tags. It must print `history clean` (done 2026-12-14: clean, 9 commits). If it reports findings, stop: the history
    has to be rewritten (an owner decision) before the visibility flip, then re-run the scan.
 4. **Owner review of `research/`.** Read the dossier, `evidence.json`, the probe output,
    `questions.md`, any EDAC email draft, and the RESEARCH.md wording about what the upstream
@@ -102,6 +103,7 @@ Tick each item; do not skip ahead.
    5. **`RGIS_DOCS_DEPLOY`:** first set Settings, Pages, Source to "GitHub Actions"; then
       add the variable `RGIS_DOCS_DEPLOY=true`, re-run the Documentation workflow on `main`
       and check `https://idss-mesa.github.io/rgis-mcp/` (pages launch with status draft).
+      The site builds with MkDocs + Material (`mkdocs.yml`, `requirements-docs.txt`).
    6. **MCP registry:** after PyPI shows the version, from a checkout of the tag:
 
       ```bash

@@ -3,14 +3,14 @@
 
 llms.txt       A linked outline of the site (the llmstxt.org convention): every page with
                its frontmatter description, grouped by section, with absolute URLs built
-               from ``site_url`` in zensical.toml.
+               from ``site_url`` in mkdocs.yml.
 llms-full.txt  The whole corpus as Markdown, frontmatter included, each page prefixed by
                ``---8<--- <url>``, so an agent can read the bundle in one file.
 
 Both files live in docs/ so the build serves them at the site root. They are committed;
 ``--check`` (run by the tests and by docs.yml) fails when they drift from the pages.
 
-Sections follow ``SECTION_ORDER`` and pages the zensical.toml nav; a directory missing from it is still included, after
+Sections follow ``SECTION_ORDER`` and pages the mkdocs.yml nav; a directory missing from it is still included, after
 the listed ones, so a new section can never drop out of llms.txt silently. Pages at the
 root of docs/ other than index.md and log.md are listed under "More".
 
@@ -28,7 +28,6 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -59,10 +58,21 @@ INTRO = (
 )
 
 
+class _MkdocsLoader(yaml.SafeLoader):
+    """SafeLoader that reads mkdocs.yml's ``!!python/name:`` tags as None."""
+
+
+_MkdocsLoader.add_multi_constructor("tag:yaml.org,2002:python/", lambda _l, _s, _n: None)
+
+
+def mkdocs_config() -> dict[str, Any]:
+    """mkdocs.yml as a dict (``!!python/name:`` tags become None)."""
+    data = yaml.load((ROOT / "mkdocs.yml").read_text(encoding="utf-8"), Loader=_MkdocsLoader)  # noqa: S506
+    return data if isinstance(data, dict) else {}
+
+
 def site_url() -> str:
-    text = (ROOT / "zensical.toml").read_text(encoding="utf-8")
-    m = re.search(r'^site_url\s*=\s*"([^"]+)"', text, re.MULTILINE)
-    return (m.group(1) if m else "/").rstrip("/") + "/"
+    return str(mkdocs_config().get("site_url") or "/").rstrip("/") + "/"
 
 
 def frontmatter(path: Path) -> dict[str, Any]:
@@ -78,8 +88,8 @@ def frontmatter(path: Path) -> dict[str, Any]:
 
 
 def nav_order() -> dict[str, int]:
-    """Position of each page in the zensical.toml nav (pages keep the site's order)."""
-    nav = tomllib.loads((ROOT / "zensical.toml").read_text(encoding="utf-8"))["project"]["nav"]
+    """Position of each page in the mkdocs.yml nav (pages keep the site's order)."""
+    nav = mkdocs_config()["nav"]
     out: dict[str, int] = {}
 
     def walk(node: object) -> None:

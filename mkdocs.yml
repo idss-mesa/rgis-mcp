@@ -1,0 +1,160 @@
+# MkDocs + Material site configuration, the same framework as envirodata-mcp.
+#
+# Build locally:
+#   uv run --with -r requirements-docs.txt mkdocs serve
+#   uv run --with -r requirements-docs.txt mkdocs build --strict
+#
+# .github/workflows/docs.yml builds on every PR and push, and deploys
+# https://idss-mesa.github.io/rgis-mcp/ from main while the repository is public and the
+# repository variable RGIS_DOCS_DEPLOY is true (unset it to stop deploys).
+
+site_name: rgis-mcp
+site_description: >-
+  rgis-mcp is a Model Context Protocol (MCP 2026-07-28) server for RGIS, New Mexico's
+  geospatial data clearinghouse (EDAC GSToRE v3): find, describe, cite, map and preview
+  the state's public datasets.
+site_author: idss-mesa
+site_url: https://idss-mesa.github.io/rgis-mcp/
+repo_url: https://github.com/idss-mesa/rgis-mcp
+repo_name: idss-mesa/rgis-mcp
+edit_uri: edit/main/docs/
+copyright: >-
+  Copyright &copy; 2026 The Regents of the University of New Mexico. Developed by
+  <a href="https://github.com/idss-mesa">IDSS-MESA</a>. Code released under the
+  <a href="https://github.com/idss-mesa/rgis-mcp/blob/main/LICENSE">MIT license</a>;
+  documentation CC-BY-4.0. RGIS data belong to EDAC (UNM) and each dataset's originator;
+  rgis-mcp is not operated or endorsed by EDAC.
+
+docs_dir: docs
+strict: true
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+theme:
+  name: material
+  language: en
+  logo: assets/logo.svg
+  favicon: assets/favicon.svg
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: amber
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: amber
+      toggle:
+        icon: material/brightness-4
+        name: Switch to system preference
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - content.action.edit
+    - content.action.view
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/idss-mesa
+
+extra_css:
+  - stylesheets/extra.css
+
+plugins:
+  - search
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.betterem
+  - pymdownx.caret
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.magiclink
+  - pymdownx.mark
+  - pymdownx.smartsymbols
+  - pymdownx.snippets
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.tilde
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - getting-started/index.md
+      - getting-started/install.md
+      - getting-started/quickstart.md
+      - getting-started/clients.md
+      - getting-started/http.md
+      - getting-started/configuration.md
+  - Tools:
+      - tools/index.md
+      - tools/reference.md
+      - tools/places.md
+      - tools/discovery.md
+      - tools/search-parameters.md
+      - tools/datasets.md
+      - tools/maps.md
+      - tools/features.md
+      - tools/resources-and-prompts.md
+      - tools/roadmap.md
+  - Guides and policies:
+      - guides/index.md
+      - guides/agent-workflow.md
+      - guides/data-policy.md
+      - guides/tribal-data.md
+      - guides/stac-crosswalk.md
+      - guides/politeness.md
+      - guides/ogc-cookbook.md
+      - guides/troubleshooting.md
+  - About:
+      - about/index.md
+      - about/ai-agents.md
+      - about/rgis-and-edac.md
+      - about/citing.md
+      - about/license.md
+      - Changelog: log.md

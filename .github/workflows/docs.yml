@@ -1,8 +1,8 @@
 name: Documentation
 
-# Validates and builds the docs site on every PR and push. It deploys to GitHub Pages
-# only when every owner gate is open (see the deploy job). Nothing is published while
-# the repository is private.
+# Validates and builds the docs site (MkDocs + Material, the envirodata-mcp framework) on
+# every PR and push. It deploys to GitHub Pages only when every owner gate is open (see the
+# deploy job).
 
 on:
   push:
@@ -17,9 +17,6 @@ concurrency:
   group: docs-${{ github.ref }}
   # Only superseded PR runs are cancelled; a run on main (and its deploy) always finishes.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-env:
-  ZENSICAL_VERSION: "0.0.72"
 
 jobs:
   build:
@@ -41,7 +38,9 @@ jobs:
       # OKF v0.2 conformance, nav and llms coverage, links, leaks and the gates below.
       - run: uv run pytest -q tests/test_docs_site.py --no-cov
       - name: Strict build
-        run: uvx --from "zensical==${ZENSICAL_VERSION}" zensical build --clean --strict
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+        run: uv run --with-requirements requirements-docs.txt mkdocs build --clean --strict
       - name: Agent surface (Markdown mirror, okf meta, robots.txt)
         run: |
           uv run python scripts/gen_agent_surface.py site
@@ -75,9 +74,8 @@ jobs:
     #   - a push or manual dispatch on main (never a pull request);
     #   - the repository is public (a string compare: a missing field never passes);
     #   - the owner has set the repository variable RGIS_DOCS_DEPLOY=true.
-    # Go-live: send Q9 to EDAC and wait for acknowledgement (or about 30 days), make the
-    # repository public, set Settings > Pages > Source to "GitHub Actions", set
-    # RGIS_DOCS_DEPLOY=true, then re-run this workflow. Unset the variable to stop deploys.
+    # Live since 2026-12-14: the repository is public, Settings > Pages > Source is
+    # "GitHub Actions" and RGIS_DOCS_DEPLOY=true. Unset the variable to stop deploys.
     if: >-
       github.event_name != 'pull_request'
       && github.ref == 'refs/heads/main'

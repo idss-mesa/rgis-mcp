@@ -30,7 +30,7 @@ Current contents
    None of these is in the wheel or the sdist.
 
 3. Documentation tooling adapted from idss-mesa/ameriflux-mcp (MIT, same copyright
-   holder): zensical.toml, scripts/gen_llms_txt.py, gen_tools_reference.py,
+   holder): the docs site configuration (now mkdocs.yml, in the style of envirodata-mcp), scripts/gen_llms_txt.py, gen_tools_reference.py,
    gen_config_reference.py, gen_agent_surface.py (from postbuild_agent_surface.py),
    docs/stylesheets/extra.css and the structure of about/ai-agents.md,
    getting-started/clients.md and about/license.md. The docs text is CC-BY-4.0. The

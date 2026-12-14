@@ -6,7 +6,7 @@ rgis-mcp is a Model Context Protocol server for **RGIS**, the New Mexico Resourc
 
 **Protocol:** MCP **2026-07-28**, stateless core.
 
-**Repository:** <https://github.com/idss-mesa/rgis-mcp>. It stays private through the v0.1.0 tag and goes public in v0.2, together with the docs site, following `RELEASING.md` (EDAC already knows about the project; owner, 2026-12-06).
+**Repository:** <https://github.com/idss-mesa/rgis-mcp>. It is **public since 2026-12-14** (owner decision: go public before Q1 is answered; licence stays "unverified"), with the docs site at <https://idss-mesa.github.io/rgis-mcp/> (MkDocs + Material, the envirodata-mcp framework; deploys from `main` while `RGIS_DOCS_DEPLOY=true`). PyPI and the MCP registry follow `RELEASING.md`.
 
 **Stack:**
 - Python 3.11+
@@ -37,9 +37,9 @@ Done:
 
 - **M5:** the pure STAC 1.1 crosswalk (`crosswalk/stac.py`, `crosswalk/citation.py`; D8 import-boundary test), `rgis_get_dataset(as_stac=true)`, `rgis://dataset/{uuid}/stac` and `rgis://reference/stac-profile`, golden and schema tests against vendored STAC schemas, and the nightly live check (`tests/live/`, `.github/workflows/live.yml`, at most 12 requests).
 
-- **v0.2 (in progress, uncommitted until the owner asks):** packaging and release gates (D19), the docs site, PLSS (D20, done: the township snapshot was built from BLM CadNSDI at build time on 2026-12-06, 3,295 townships from 3,299 features, and is bundled; sections are looked up live on GSToRE without PROPERTYNAME, with the approximate fallback), `with_count`, `nextBoxes` and the `dataset.geojson` fallback, the WFS parameter allow-list, the capped disk cache, three more prompts. STARTINDEX paging dropped (E27). The move to the relocated host (D1 amended 2026-12-06, E29): four allow-listed bases, the new host by default, cross-base redirects only within a route family, record links rebuilt on the configured base, fixtures keyed on one canonical base, STAC profile 1.2.0, 502–504 mapped to `upstream_unavailable`, and wider `sanitize()` redaction (IPv6, private host names). The PROPERTYNAME workaround (D5 amended, E30): the new host answers every WFS GetFeature carrying PROPERTYNAME with a UTF-8 520, so `upstream.wfs_propertyname` defaults to false, fields are selected locally, a 520 is retried once without it when the switch is on, and the client refuses PROPERTYNAME while it is off; the two PLSS section fixtures without PROPERTYNAME were recorded on the new host on 2026-12-06 (both 200), and the two 520 recordings with it are kept as E30 evidence.
+- **v0.2 (committed and pushed; public since 2026-12-14):** packaging and release gates (D19), the docs site, PLSS (D20, done: the township snapshot was built from BLM CadNSDI at build time on 2026-12-06, 3,295 townships from 3,299 features, and is bundled; sections are looked up live on GSToRE without PROPERTYNAME, with the approximate fallback), `with_count`, `nextBoxes` and the `dataset.geojson` fallback, the WFS parameter allow-list, the capped disk cache, three more prompts. STARTINDEX paging dropped (E27). The move to the relocated host (D1 amended 2026-12-06, E29): four allow-listed bases, the new host by default, cross-base redirects only within a route family, record links rebuilt on the configured base, fixtures keyed on one canonical base, STAC profile 1.2.0, 502–504 mapped to `upstream_unavailable`, and wider `sanitize()` redaction (IPv6, private host names). The PROPERTYNAME workaround (D5 amended, E30): the new host answers every WFS GetFeature carrying PROPERTYNAME with a UTF-8 520, so `upstream.wfs_propertyname` defaults to false, fields are selected locally, a 520 is retried once without it when the switch is on, and the client refuses PROPERTYNAME while it is off; the two PLSS section fixtures without PROPERTYNAME were recorded on the new host on 2026-12-06 (both 200), and the two 520 recordings with it are kept as E30 evidence.
 
-**Next:** commit the v0.2 work and push it (only when the owner asks); ask EDAC, with the owner's confirmation, to confirm the new host, that programmatic traffic is welcome there, and to fix the PROPERTYNAME bug (E30). Tag **v0.1.0** (private) after 3 green nightly runs. Go public only per `RELEASING.md` (the Q1 decision, the history scan, the switches).
+**Next:** ask EDAC, with the owner's confirmation, to confirm the new host, that programmatic traffic is welcome there, and to fix the PROPERTYNAME bug (E30). Tag **v0.1.0** after 3 green nightly runs. The remaining `RELEASING.md` switches (the `pypi` environment, tag ruleset, trusted publisher, `PUBLISH_ENABLED`, the MCP registry, the featuring PRs) are the owner's.
 
 ## Commands
 
@@ -70,7 +70,7 @@ RGIS_LIVE=1 uv run pytest -q tests/live -m live -p no:randomly --no-cov
 uv run python scripts/gen_tools_reference.py && uv run python scripts/gen_config_reference.py \
   && uv run python scripts/gen_resource_docs.py && uv run python scripts/gen_llms_txt.py
                                                   # regenerate docs after any tool/config/resource/prompt/guide change
-uvx --from zensical==0.0.72 zensical build --clean --strict   # build the site locally
+uv run --with-requirements requirements-docs.txt mkdocs build --clean --strict   # build the site locally (MkDocs + Material)
 uv run python scripts/check_release.py            # versions, changelog date, mcp-name marker agree
 uv build && uv run python scripts/check_dist.py dist
 uv run python scripts/bump_version.py X.Y.Z --date YYYY-MM-DD [--dry-run]
@@ -118,7 +118,7 @@ Tests use `router` (a `FixtureRouter` serving `tests/fixtures/`), `fake` (`FakeT
 | `crosswalk/` | Pure (stdlib only, D8): `stac.py` (`to_item`, `parse_title_dates`, `Enrichment`, `profile`) and `citation.py`. Shared with rgis-stac. |
 | `places/plss.py`, `places/plss_wfs.py` | PLSS parsing, township snapshot lookup, section numbering and aliquots (pure); the live section probe (D20). |
 | `access/ogc_fetch.py`, `access/geojson.py` | The shared WFS GetCapabilities fetch (one cache key for all callers); the bounded `dataset.geojson` stream parser. |
-| `docs/`, `featuring/`, `RELEASING.md` | The OKF docs site (generated parts between markers: never hand-edit them; run the generators); unsubmitted featuring drafts; the go-public checklist. |
+| `docs/`, `mkdocs.yml`, `featuring/`, `RELEASING.md` | The OKF docs site (MkDocs + Material) (generated parts between markers: never hand-edit them; run the generators); unsubmitted featuring drafts; the go-public checklist. |
 | `context.py` | `ToolContext`, with `ctx.server`. |
 | `config.py` | Settings. |
 | `errors.py` | `ToolError`, `RgisApiError` and `map_api_error`. |

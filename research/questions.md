@@ -2,6 +2,8 @@
 
 **Draft:** 2026-12-02. Not sent as a list: on 2026-12-06 the owner confirmed that EDAC knows about rgis-mcp, so no email is planned; questions are raised with EDAC directly as needed.
 
+**Q1 decision (owner, 2026-12-14):** the repository went public before Q1 is answered. The licence stays "unverified" and the sdist ships no tests or fixtures until it is settled (DESIGN.md §8).
+
 **Contacts found during research:**
 - `clearinghouse@edac.unm.edu` (RGIS)
 - `gstore@edac.unm.edu` (GSToRE)

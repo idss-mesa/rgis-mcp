@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-14
+* **Update**: The repository is public and this site is published at <https://idss-mesa.github.io/rgis-mcp/>. The site now builds with MkDocs + Material (`mkdocs.yml`, `requirements-docs.txt`), the same framework as envirodata-mcp, replacing Zensical; the OKF frontmatter, generators, `llms.txt` and the agent surface are unchanged. Updated the [home page](index.md), [Install](getting-started/install.md) and the [Roadmap](tools/roadmap.md) for the public release.
+
 ## 2026-12-06
 * **Update**: PLSS township and section lookup is built: the township snapshot (3,295 New Mexico townships, 3,299 features) was built from BLM's national CadNSDI service on 2026-12-06, and sections are looked up live on RGIS without `PROPERTYNAME`. Rewrote the PLSS section of [Places](tools/places.md) and marked PLSS built on the [Roadmap](tools/roadmap.md), the [home page](index.md) and [Resources and prompts](tools/resources-and-prompts.md); added PLSS costs to the [Quickstart](getting-started/quickstart.md), the build-time BLM host to [Politeness](guides/politeness.md) and the BLM source to [RGIS and EDAC](about/rgis-and-edac.md).
 * **Update**: The relocated host answers every WFS request that carries `PROPERTYNAME` with an HTTP 520 (RESEARCH E30): [Features](tools/features.md) describes the workaround (`upstream.wfs_propertyname`, off by default; fields selected locally; one retry without it when the setting is on; the client guard) and [Troubleshooting](guides/troubleshooting.md) has a new entry.

@@ -8,13 +8,12 @@ RGIS is the state's geospatial data clearinghouse, run by the
 [Earth Data Analysis Center (EDAC)](https://edac.unm.edu) at the University of New Mexico:
 <https://rgis.unm.edu>.
 
-<!-- prerelease-banner: replace this status block when the repository goes public (RELEASING.md) -->
-> **Status: v0.2 in progress (pre-alpha, private).** Version 0.1.0, not yet tagged. Built:
-> the seven tools, the guides, four prompts, STAC 1.1 Items (`as_stac`), feature counts and
-> the feature-stream fallback, PLSS township and section lookup, the capped disk cache, the
-> Docker image and the release gates. The v0.1.0 tag follows three green nightly live
-> checks; the repository goes public in v0.2
-> ([DESIGN.md §8](https://github.com/idss-mesa/rgis-mcp/blob/main/DESIGN.md#8-milestones)).
+> **Status: v0.2 (pre-alpha, public).** Built: the seven tools, the guides, four prompts,
+> STAC 1.1 Items (`as_stac`), feature counts and the feature-stream fallback, PLSS township
+> and section lookup, the capped disk cache, the Docker image and the release gates. Not yet
+> on PyPI; install from git. Documentation: <https://idss-mesa.github.io/rgis-mcp/>.
+> rgis-mcp is an independent client by IDSS-MESA (UNM); it is not operated or endorsed by
+> EDAC.
 
 ## What RGIS exposes
 

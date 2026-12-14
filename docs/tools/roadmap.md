@@ -1,6 +1,6 @@
 ---
 title: "Roadmap"
-description: "What v0.2 adds (built in the private repository), the raster tool in v0.3 and the rgis-stac backend in v0.4."
+description: "What v0.2 adds (the public release), the raster tool in v0.3 and the rgis-stac backend in v0.4."
 type: Reference
 tags:
   - tools
@@ -25,11 +25,11 @@ green nightly live checks.
 
 ## v0.2
 
-v0.2 is built in the private repository; it is released when the repository goes public.
+The repository went public on 2026-12-14 with the v0.2 work; the PyPI release follows.
 
 | Item | Status |
 |---|---|
-| This documentation site (OKF v0.2, `llms.txt`) | built; published when the repository is public |
+| This documentation site (OKF v0.2, `llms.txt`, MkDocs + Material) | published |
 | Docker image (HTTP on 8080, host allow-list by default, cache volume; see [Install](../getting-started/install.md#docker)) | built (not pushed to any registry) |
 | `server.json` for the MCP registry (`io.github.idss-mesa/rgis-mcp`) | built; published by hand at go-public |
 | Release workflow (PyPI; publishes only from a public repository, behind owner gates) | built |

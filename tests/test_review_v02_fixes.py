@@ -338,8 +338,10 @@ async def test_ping_formats_the_last_sweep_as_iso(
 
 def test_readme_status_and_prompts_are_current() -> None:
     readme = _flat(ROOT / "README.md")
-    assert "Status: M5" not in readme and "v0.2 in progress" in readme and "private" in readme
-    assert "prerelease-banner" in readme  # release.yml refuses to publish it
+    assert "Status: M5" not in readme and "Status: v0.2" in readme and "public" in readme
+    # Removed when the repository went public (RELEASING.md item 5); release.yml refuses it.
+    assert "prerelease-banner" not in readme
+    assert "https://idss-mesa.github.io/rgis-mcp/" in readme
     for prompt in (
         "rgis_find_data_for_place",
         "rgis_sample_vector_data",

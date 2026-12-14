@@ -1,6 +1,6 @@
-/* rgis-mcp documentation: small tweaks on top of Zensical's defaults.
-   Adapted from idss-mesa/ameriflux-mcp (MIT; see NOTICE). The palette (indigo / orange,
-   light and dark) lives in zensical.toml; keep site-wide styling there and use this file
+/* rgis-mcp documentation: small tweaks on top of Material for MkDocs.
+   Adapted from idss-mesa/ameriflux-mcp (MIT; see NOTICE). The palette (indigo / amber,
+   light and dark) lives in mkdocs.yml; keep site-wide styling there and use this file
    only for what the theme cannot express. */
 
 /* Tables quote many paths, URIs and environment variables; keep code in cells on one line. */

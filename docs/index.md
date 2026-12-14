@@ -30,7 +30,7 @@ at the University of New Mexico. It is **not operated or endorsed by EDAC**; see
     Seven tools, four prompts, three guides, the reference resources and STAC 1.1 Items.
     v0.2 adds this documentation site, packaging (Docker, install script, release gates),
     feature counts, the feature-stream fallback, the capped disk cache and PLSS township
-    and section lookup, all built in the private repository; see the
+    and section lookup. Not yet on PyPI: install from git. See the
     [roadmap](tools/roadmap.md).
 
 !!! warning "Licence unverified"
@@ -42,7 +42,7 @@ at the University of New Mexico. It is **not operated or endorsed by EDAC**; see
 ## Install in one minute
 
 ```bash
-uv tool install git+https://github.com/idss-mesa/rgis-mcp   # needs repository access while it is private
+uv tool install git+https://github.com/idss-mesa/rgis-mcp
 claude mcp add rgis -- rgis-mcp
 ```
 

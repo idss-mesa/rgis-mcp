@@ -1,6 +1,6 @@
 """The documentation site is current, complete, valid OKF v0.2 and free of leaks.
 
-Hermetic: no network, no Zensical, no upstream fixtures. The generators run offline from
+Hermetic: no network, no MkDocs, no upstream fixtures. The generators run offline from
 the registry, config, resources and prompts, so every other workstream that adds a tool,
 setting, resource, prompt, error code or page has to document it here too.
 """
@@ -12,7 +12,6 @@ import importlib.util
 import re
 import subprocess
 import sys
-import tomllib
 from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
@@ -78,6 +77,13 @@ def _corpus(*, without_generated: bool = False) -> str:
     if without_generated:
         texts = [GENERATED_BLOCK.sub("", t) for t in texts]
     return "\n".join(texts)
+
+
+class _MkdocsLoader(yaml.SafeLoader):
+    """SafeLoader that reads mkdocs.yml's ``!!python/name:`` tags as None."""
+
+
+_MkdocsLoader.add_multi_constructor("tag:yaml.org,2002:python/", lambda _l, _s, _n: None)
 
 
 def _nav_paths(node: Any) -> Iterator[str]:
@@ -226,13 +232,13 @@ def test_okf_bundle_is_valid() -> None:
 
 
 def test_nav_and_llms_cover_every_page() -> None:
-    config = tomllib.loads(_text(ROOT / "zensical.toml"))
-    nav = set(_nav_paths(config["project"]["nav"]))
+    config = yaml.load(_text(ROOT / "mkdocs.yml"), Loader=_MkdocsLoader)  # noqa: S506
+    nav = set(_nav_paths(config["nav"]))
     pages = {p.relative_to(DOCS).as_posix() for p in _pages()}
     assert nav == pages, {"not in nav": pages - nav, "nav without a page": nav - pages}
     llms = _text(DOCS / "llms.txt")
     full = _text(DOCS / "llms-full.txt")
-    base = config["project"]["site_url"].rstrip("/") + "/"
+    base = config["site_url"].rstrip("/") + "/"
     for rel in pages:
         if rel.endswith("index.md"):
             continue
@@ -288,7 +294,7 @@ def test_docs_contain_no_leaks() -> None:
     files = [
         *sorted(p for p in DOCS.rglob("*") if p.is_file()),
         *sorted(p for p in (ROOT / "featuring").rglob("*") if p.is_file()),
-        ROOT / "zensical.toml",
+        ROOT / "mkdocs.yml",
     ]
     problems: list[str] = []
     for path in files:
